@@ -100,6 +100,43 @@ class EngineTests(unittest.TestCase):
         self.assertIn("followups", self.e.validate(answers(followups={"r_nose": "maybe"})))
         self.assertIn("followups", self.e.validate(answers(followups=["r_nose"])))
 
+    def test_zone_and_since(self):  # v3: 3D 부위 선택 + 6단계 시작 시점
+        r = self.dx(zone="chest", since="d3_6", symptoms=["cough", "sputum"])
+        self.assertEqual(r["summary"]["region"], "가슴")
+        self.assertEqual(r["summary"]["duration"], "3~6일 전부터(급성)")
+        self.assertTrue(any("시작 시점" in x for c in r["candidates"] for x in c["reasons"]))
+        # 얼굴·목 부위에서는 기침도 고를 수 있다 (영역이 달라도 부위 목록에 있으면 허용)
+        self.assertEqual(self.e.validate(answers(zone="ent", region="ent", symptoms=["cough", "sore_throat"])), [])
+        self.assertEqual(self.e.validate(answers(zone="pelvis", region="ent", symptoms=["dysuria", "rlq"])), [])
+        self.assertIn("zone", self.e.validate(answers(zone="chest", region="gi", symptoms=["epigastric"])))
+        self.assertIn("zone", self.e.validate(answers(zone="nope")))
+        self.assertIn("symptoms", self.e.validate(answers(zone="pelvis", region="ent", symptoms=["sore_throat"])))
+        self.assertIn("since", self.e.validate(answers(since="w3_8", duration="acute")))
+        self.assertIn("since", self.e.validate(answers(since="x")))
+        self.assertEqual(self.e.validate(answers(since="w3_8", duration="subacute")), [])
+        # 시작 시점이 맹장염 가능성을 바꾼다: 오늘 시작 > 1~3주 전
+        base = dict(age="u20", zone="abdomen", region="gi", symptoms=["rlq", "nausea"], onset="gradual", course="worse")
+        today = self.dx(since="today", duration="acute", **base)
+        weeks = self.dx(since="w1_3", duration="acute", **base)
+        pct = lambda r: next((c["pct"] for c in r["candidates"] if c["id"] == "appendicitis"), 0)
+        self.assertEqual(today["candidates"][0]["id"], "appendicitis")
+        self.assertGreater(pct(today), pct(weeks))
+
+    def test_body3d_matches_kb(self):  # 3D 렌더러의 부위·장기 번호는 KB 순서와 같아야 한다
+        import re
+        src = open(os.path.join(ROOT, "tools", "body3d.js"), encoding="utf-8").read()
+        arr = lambda name: re.findall(r'"([a-z_]+)"', re.search(r"var %s = \[(.*?)\];" % name, src, re.S).group(1))
+        kb = self.e.kb
+        self.assertEqual(arr("ZONES"), [z["id"] for z in kb["zones"]])
+        self.assertEqual(arr("ORGANS"), [o["id"] for o in kb["organs"]])
+        organs = {o["id"] for o in kb["organs"]}
+        for c in kb["conditions"]:
+            self.assertIn(c["organ"], organs)
+            self.assertTrue(c["short"])
+        html = open(os.path.join(ROOT, "Newdiagnosis.html"), encoding="utf-8").read()
+        self.assertIn('<script id="medinavi-body3d">', html)
+        self.assertIn("Body3D", html)
+
     def test_js_engine_parity(self):
         node = shutil.which("node")
         if not node:
@@ -122,6 +159,18 @@ class EngineTests(unittest.TestCase):
                                  duration=rnd.choice(["acute", "subacute", "chronic"]), course=rnd.choice(["worse", "same", "better", "waxing"]),
                                  risks=rnd.sample(["fever", "smoking", "weight_loss", "night_sweats"], rnd.randint(0, 2)),
                                  nrs=rnd.randint(0, 10), followups={k: rnd.choice(["yes", "no", "unsure"]) for k in rnd.sample(fu_ids, rnd.randint(0, 6))}))
+        for _ in range(400):  # v3 화면처럼: 3D 부위 + 6단계 시작 시점
+            z = rnd.choice(kb["zones"])
+            since = rnd.choice(kb["since"])
+            cases.append(answers(age=rnd.choice(["u20", "30_40", "50_60", "70p"]), sex=rnd.choice(["m", "f"]), zone=z["id"], region=z["region"],
+                                 symptoms=rnd.sample(z["syms"], rnd.randint(1, min(3, len(z["syms"])))), since=since["id"], duration=since["dur"],
+                                 onset=rnd.choice(["sudden", "gradual"]), course=rnd.choice(["worse", "same", "better", "waxing"]),
+                                 chronics=rnd.sample(["htn", "dm", "heart", "lung", "immuno", "anticoag"], rnd.randint(0, 2)),
+                                 risks=rnd.sample(["fever", "smoking", "weight_loss", "night_sweats"], rnd.randint(0, 2)),
+                                 pregnancy=rnd.choice([None, "yes", "no", "unknown"]),
+                                 nrs=rnd.randint(0, 10), followups={k: rnd.choice(["yes", "no", "unsure"]) for k in rnd.sample(fu_ids, rnd.randint(0, 6))}))
+        for c in cases:
+            self.assertEqual(self.e.validate(c), [], c)
         with tempfile.TemporaryDirectory() as d:
             open(os.path.join(d, "e.js"), "w", encoding="utf-8").write(js)
             open(os.path.join(d, "c.json"), "w", encoding="utf-8").write(json.dumps({"kb": self.e.kb, "cases": cases}, ensure_ascii=False))
@@ -176,6 +225,16 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertTrue(j["ok"])
 
+    def test_zone_since_roundtrip(self):  # v3 화면이 보내는 답변(부위 · 시작 시점)도 저장된다
+        a = answers(zone="chest", since="today", symptoms=["chest_pain"], onset="sudden", followups={})
+        st, j = self.req("/api/diagnose", "POST", {"user_id": "tester3d", "answers": a})
+        self.assertEqual(st, 200)
+        self.assertEqual(j["result"]["triage"]["level"], "emergency")
+        self.assertEqual(j["result"]["summary"]["region"], "가슴")
+        st, j2 = self.req("/api/history/" + j["session_id"])
+        self.assertEqual(j2["answers"]["zone"], "chest")
+        self.assertEqual(j2["answers"]["since"], "today")
+
     def test_diagnose_store_history_delete(self):  # 명세 5-5
         st, j = self.req("/api/diagnose", "POST", {"user_id": "tester", "answers": answers(duration="chronic", finding="ggo")})
         self.assertEqual(st, 200)
@@ -196,6 +255,9 @@ class ServerTests(unittest.TestCase):
     def test_rejects_invalid(self):
         st, j = self.req("/api/diagnose", "POST", {"user_id": "tester", "answers": answers(region="nope")})
         self.assertEqual(st, 422)
+        st, j = self.req("/api/diagnose", "POST", {"user_id": "tester", "answers": answers(zone="head")})  # 부위와 영역이 안 맞음
+        self.assertEqual(st, 422)
+        self.assertIn("zone", j["details"])
         st, j = self.req("/api/diagnose", "POST", {"user_id": "<script>", "answers": answers()})
         self.assertEqual(st, 400)
 

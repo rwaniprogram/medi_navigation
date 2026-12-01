@@ -1,12 +1,15 @@
-# 지식베이스(kb_gen.py) + 엔진(engine.js) + 화면(template.html) 을 합쳐 Newdiagnosis.html 과 공유용 share/medinavi-share.html 을 만든다.
+# 지식베이스(kb_gen.py) + 엔진(engine.js) + 3D 인체(body3d.js) + 화면(template.html) 을 합쳐 Newdiagnosis.html 과 공유용 share/medinavi-share.html 을 만든다.
 # 사용법: python tools/build.py
 import subprocess, sys, os
 d=os.path.dirname(os.path.abspath(__file__))
 kb=subprocess.check_output([sys.executable, os.path.join(d,'kb_gen.py')]).decode()
 eng=open(os.path.join(d,'engine.js')).read()
+b3d=open(os.path.join(d,'body3d.js')).read()
 t=open(os.path.join(d,'template.html')).read()
-assert '</script' not in kb
-out=t.replace('__KB_JSON__',kb).replace('__ENGINE_JS__',eng)
+for part in (kb, eng, b3d):
+    assert '</script' not in part
+out=t.replace('__KB_JSON__',kb).replace('__ENGINE_JS__',eng).replace('__BODY3D_JS__',b3d)
+assert '__' + 'BODY3D_JS__' not in out and '__' + 'ENGINE_JS__' not in out
 open(os.path.join(d, '..', 'Newdiagnosis.html'),'w').write(out)
 print(len(out))
 # Shareable static variant (no server; artifact host wraps the skeleton)

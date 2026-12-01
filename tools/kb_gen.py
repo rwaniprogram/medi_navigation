@@ -1,7 +1,7 @@
 # Authoring helper: builds the MediNavi knowledge base JSON that is embedded in Newdiagnosis.html.
 import json, sys
 
-KB = {"version": "2026.11-2"}
+KB = {"version": "2026.12-1"}
 
 KB["ages"] = [
     {"id": "u20", "label": "20대 이하"},
@@ -104,8 +104,17 @@ KB["symptoms"] = {
 }
 
 KB["onsets"] = [
-    {"id": "sudden", "label": "갑자기 시작됐어요", "desc": "시작된 때가 분명해요"},
-    {"id": "gradual", "label": "서서히 생겼어요", "desc": "언제부터인지 애매해요"},
+    {"id": "sudden", "label": "갑자기 시작(몇 분 ~ 몇 시간 만에)", "short": "어느 순간 확", "desc": "시작된 순간이 기억나요"},
+    {"id": "gradual", "label": "서서히 시작(며칠에 걸쳐)", "short": "조금씩 점점", "desc": "언제부터인지 애매해요"},
+]
+# 처음 아프기 시작한 때(화면용 6단계). dur = 엔진이 쓰는 3단계 지속 기간.
+KB["since"] = [
+    {"id": "today", "label": "오늘", "desc": "몇 시간 전부터", "dur": "acute"},
+    {"id": "d1_2", "label": "1~2일 전", "desc": "어제 · 그제", "dur": "acute"},
+    {"id": "d3_6", "label": "3~6일 전", "desc": "이번 주", "dur": "acute"},
+    {"id": "w1_3", "label": "1~3주 전", "desc": "보름쯤", "dur": "acute"},
+    {"id": "w3_8", "label": "3주~2달 전", "desc": "한두 달", "dur": "subacute"},
+    {"id": "m2p", "label": "2달 넘게", "desc": "오래됐어요", "dur": "chronic"},
 ]
 KB["durations"] = [
     {"id": "acute", "label": "3주 안 됨", "desc": "급성"},
@@ -113,10 +122,10 @@ KB["durations"] = [
     {"id": "chronic", "label": "2달 넘음", "desc": "만성 · 8주 이상"},
 ]
 KB["courses"] = [
-    {"id": "worse", "label": "점점 심해져요"},
-    {"id": "same", "label": "비슷해요"},
-    {"id": "better", "label": "나아지고 있어요"},
-    {"id": "waxing", "label": "좋아졌다 나빠졌다 해요"},
+    {"id": "worse", "label": "점점 심해져요", "short": "점점 심해져요"},
+    {"id": "same", "label": "비슷해요", "short": "그대로예요"},
+    {"id": "better", "label": "나아지고 있어요", "short": "나아지고 있어요"},
+    {"id": "waxing", "label": "좋아졌다 나빠졌다 해요", "short": "좋았다 나빴다"},
 ]
 KB["findings"] = [
     {"id": "ggo", "label": "간유리 음영(GGO)이 있대요"},
@@ -125,18 +134,18 @@ KB["findings"] = [
     {"id": "none", "label": "이상 없음 · 검진 안 받음"},
 ]
 KB["risks"] = [
-    {"id": "fever", "label": "38℃ 넘는 열 · 오한"},
-    {"id": "smoking", "label": "담배를 피움(피웠음) · 가족 폐질환"},
-    {"id": "weight_loss", "label": "살이 저절로 빠짐"},
-    {"id": "night_sweats", "label": "밤에 식은땀 · 심한 피로"},
+    {"id": "fever", "label": "38℃ 넘는 열 · 오한", "icon": "🌡️"},
+    {"id": "smoking", "label": "담배를 피움(피웠음) · 가족 폐질환", "icon": "🚬"},
+    {"id": "weight_loss", "label": "살이 저절로 빠짐", "icon": "⚖️"},
+    {"id": "night_sweats", "label": "밤에 식은땀 · 심한 피로", "icon": "💦"},
 ]
 KB["chronics"] = [
-    {"id": "htn", "label": "고혈압"},
-    {"id": "dm", "label": "당뇨"},
-    {"id": "heart", "label": "심장병"},
-    {"id": "lung", "label": "천식 · 폐질환"},
-    {"id": "immuno", "label": "항암·스테로이드 치료 중"},
-    {"id": "anticoag", "label": "피 묽게 하는 약(아스피린 등)"},
+    {"id": "htn", "label": "고혈압", "icon": "🩺"},
+    {"id": "dm", "label": "당뇨", "icon": "🍬"},
+    {"id": "heart", "label": "심장병", "icon": "❤️"},
+    {"id": "lung", "label": "천식 · 폐질환", "icon": "🫁"},
+    {"id": "immuno", "label": "항암·스테로이드 치료 중", "icon": "💊"},
+    {"id": "anticoag", "label": "피 묽게 하는 약(아스피린 등)", "icon": "🩸"},
 ]
 KB["pregnancy"] = [
     {"id": "yes", "label": "임신 중이거나 가능성 있음"},
@@ -630,6 +639,131 @@ for c in KB["conditions"]:
         c["fu"] = m
 KB["followups"] = [{k: v for k, v in q.items() if k != "w"} for q in FOLLOWUPS]
 KB["fuConfig"] = {"min": 3, "max": 7, "temp": 3, "topK": 5, "minGain": 0.5, "stopShare": 92}
+
+# ---------------- 화면용: 증상 짧은 이름 · 아이콘 ----------------
+SYM_UI = {
+    "cough": ("기침", "😷"), "sputum": ("가래", "💧"), "night_cough": ("밤·새벽 기침", "🌙"), "wheeze": ("쌕쌕 숨소리", "🌬️"),
+    "postnasal": ("목 뒤로 콧물", "👃"), "reflux_cough": ("기침할 때 신물", "🔥"), "palpitation": ("가슴 두근거림", "💓"),
+    "edema": ("다리·발목 부기", "🦶"), "hemoptysis": ("피 섞인 가래", "🩸"), "chest_pain": ("가슴 통증·조임", "💔"), "dyspnea": ("숨이 많이 참", "🫁"),
+    "headache": ("두통", "🤕"), "photophobia": ("빛·소리에 예민", "💡"), "nausea_h": ("메스꺼움·구토", "🤢"), "dizziness_spin": ("빙글빙글 어지럼", "💫"),
+    "lightheaded": ("일어설 때 핑 돎", "😵"), "numbness": ("손발 저림", "✋"), "syncope": ("잠깐 정신 잃음", "😶"), "neck_stiff": ("목이 뻣뻣함", "🧣"),
+    "thunderclap": ("벼락 같은 두통", "⚡"), "weakness": ("한쪽 마비·말 어눌", "🧠"),
+    "epigastric": ("명치 통증·속쓰림", "😣"), "reflux": ("신물 올라옴", "🌋"), "bloating": ("더부룩·체함", "🎈"), "nausea": ("메스꺼움·구토", "🤢"),
+    "diarrhea": ("설사", "🚽"), "constipation": ("변비·배변 변화", "🧻"), "rlq": ("오른쪽 아랫배 통증", "📍"), "ruq": ("오른쪽 윗배 통증", "📌"),
+    "jaundice": ("눈·피부가 노래짐", "🟡"), "severe_abd": ("참기 힘든 복통", "😖"), "gi_bleed": ("검은 변·혈변·토혈", "🩸"),
+    "low_back": ("허리 통증", "🦴"), "radiating": ("다리로 뻗치는 통증", "⚡"), "neck_shoulder": ("목·어깨 결림", "💆"), "muscle": ("근육통", "💪"),
+    "joint_pain": ("관절 통증", "🦵"), "joint_swelling": ("관절이 붓고 뜨거움", "🔴"), "morning_stiff": ("아침에 관절 뻣뻣", "🌅"),
+    "trauma": ("다친 뒤 통증", "🩹"), "saddle": ("엉덩이 감각·대소변 이상", "🚨"),
+    "sore_throat": ("목 아픔", "🗣️"), "nasal": ("콧물·코막힘", "🤧"), "sinus_pain": ("누런 콧물·얼굴 통증", "😤"), "ear_pain": ("귀 통증·먹먹함", "👂"),
+    "rash": ("발진·가려움", "🔸"), "hives": ("두드러기", "🔶"), "dysuria": ("소변 볼 때 아픔", "🚻"), "hematuria": ("소변에 피", "🩸"),
+    "flank": ("옆구리 통증", "🎯"), "hearing": ("한쪽 귀 안 들림", "🔇"), "swelling_face": ("입술·혀·목 부음", "👄"),
+    "insomnia": ("잠들기 힘듦", "🛌"), "snoring": ("코골이·숨 멈춤", "😪"), "fatigue": ("계속 피곤함", "🔋"), "anxiety": ("불안·걱정", "😟"),
+    "panic": ("갑자기 숨 막힘", "😰"), "low_mood": ("우울·의욕 없음", "🌧️"), "cold_intol": ("추위·더위 탐", "🌡️"), "suicidal": ("죽고 싶은 생각", "🆘"),
+}
+for _r, _items in KB["symptoms"].items():
+    for _s in _items:
+        _s["short"], _s["icon"] = SYM_UI[_s["id"]]
+
+# ---------------- 화면용: 몸 부위(3D 인체에서 누르는 곳) ----------------
+# 순서는 화면의 3D 렌더러 부위 번호(0~8)와 같아야 한다. region = 엔진이 쓰는 6개 영역.
+KB["zones"] = [
+    {"id": "head", "label": "머리", "desc": "두통 · 어지럼", "icon": "🧠", "region": "neuro",
+     "syms": ["headache", "dizziness_spin", "lightheaded", "nausea_h", "photophobia", "syncope", "neck_stiff", "thunderclap", "weakness"]},
+    {"id": "ent", "label": "얼굴 · 목", "desc": "코 · 귀 · 목", "icon": "👂", "region": "ent",
+     "syms": ["sore_throat", "nasal", "sinus_pain", "ear_pain", "cough", "postnasal", "hearing", "swelling_face"]},
+    {"id": "chest", "label": "가슴", "desc": "기침 · 숨 · 심장", "icon": "🫁", "region": "resp",
+     "syms": ["cough", "sputum", "night_cough", "wheeze", "palpitation", "reflux_cough", "postnasal", "edema", "chest_pain", "dyspnea", "hemoptysis"]},
+    {"id": "abdomen", "label": "배", "desc": "소화 · 복통", "icon": "🍽️", "region": "gi",
+     "syms": ["epigastric", "reflux", "bloating", "nausea", "diarrhea", "constipation", "ruq", "rlq", "jaundice", "severe_abd", "gi_bleed"]},
+    {"id": "pelvis", "label": "아랫배 · 소변", "desc": "방광 · 콩팥", "icon": "🚻", "region": "ent",
+     "syms": ["dysuria", "hematuria", "flank", "rlq", "severe_abd"]},
+    {"id": "back", "label": "허리 · 등", "desc": "허리 · 목덜미", "icon": "🦴", "region": "msk",
+     "syms": ["low_back", "radiating", "neck_shoulder", "flank", "muscle", "trauma", "saddle"]},
+    {"id": "limbs", "label": "팔다리 · 관절", "desc": "관절 · 근육 · 저림", "icon": "🦵", "region": "msk",
+     "syms": ["joint_pain", "joint_swelling", "morning_stiff", "muscle", "numbness", "radiating", "edema", "trauma"]},
+    {"id": "skin", "label": "피부", "desc": "발진 · 두드러기", "icon": "🔸", "region": "ent",
+     "syms": ["rash", "hives", "jaundice", "swelling_face"]},
+    {"id": "mind", "label": "잠 · 마음 · 피로", "desc": "몸 전체", "icon": "🌙", "region": "mind",
+     "syms": ["insomnia", "snoring", "fatigue", "anxiety", "panic", "low_mood", "cold_intol", "suicidal"]},
+]
+_all_syms = {x["id"]: r for r, items in KB["symptoms"].items() for x in items}
+_covered = set()
+for z in KB["zones"]:
+    assert z["region"] in {r["id"] for r in KB["regions"]}
+    for sid in z["syms"]:
+        assert sid in _all_syms, (z["id"], sid)
+        _covered.add(sid)
+assert _covered == set(_all_syms), set(_all_syms) - _covered
+
+# ---------------- 화면용: 결과에서 3D로 빛나는 장기 ----------------
+ORGAN = {
+    "uri": "throat", "pneumonia": "lungs", "asthma_cva": "lungs", "uacs": "sinus", "gerd_cough": "esophagus", "lung_lesion": "lungs",
+    "tb": "lungs", "copd": "lungs", "acs": "heart", "arrhythmia": "heart", "heart_failure": "heart",
+    "tension": "neck_muscle", "migraine": "brain", "sah": "brain", "stroke": "brain", "bppv": "ear", "vestibular": "ear",
+    "orthostatic": "heart", "meningitis": "brain", "neuropathy": "hand",
+    "gerd": "esophagus", "gastritis": "stomach", "pud": "stomach", "gastroenteritis": "intestine", "appendicitis": "appendix",
+    "biliary": "gallbladder", "ibs": "intestine", "gi_malig": "intestine", "preg_abd": "uterus",
+    "lbp_mech": "spine", "disc": "spine", "cauda": "spine", "spine_red": "spine", "oa": "knee", "ra": "hand", "gout": "toe",
+    "septic_arthritis": "knee", "myalgia": "neck_muscle", "fracture": "knee",
+    "pharyngitis": "throat", "rhinitis": "sinus", "sinusitis": "sinus", "otitis": "ear", "ssnhl": "ear", "derm": "skin",
+    "urticaria": "skin", "anaphylaxis": "throat", "uti": "bladder", "pyelo": "kidney", "stone": "kidney",
+    "insomnia_d": "brain", "osa": "throat", "gad": "brain", "depression": "brain", "thyroid": "thyroid", "anemia": "heart", "crisis": "brain",
+}
+KB["organs"] = [
+    {"id": "brain", "label": "뇌"}, {"id": "ear", "label": "귀(속귀)"}, {"id": "sinus", "label": "코 · 부비동"}, {"id": "throat", "label": "목 · 기도"},
+    {"id": "thyroid", "label": "갑상선"}, {"id": "lungs", "label": "폐"}, {"id": "heart", "label": "심장"}, {"id": "esophagus", "label": "식도"},
+    {"id": "stomach", "label": "위"}, {"id": "gallbladder", "label": "간 · 담낭"}, {"id": "intestine", "label": "장"}, {"id": "appendix", "label": "충수(맹장)"},
+    {"id": "kidney", "label": "콩팥"}, {"id": "bladder", "label": "방광"}, {"id": "uterus", "label": "자궁 · 난소"}, {"id": "spine", "label": "척추"},
+    {"id": "knee", "label": "무릎 관절"}, {"id": "hand", "label": "손 관절 · 신경"}, {"id": "toe", "label": "발가락 관절"}, {"id": "neck_muscle", "label": "목 · 어깨 근육"},
+    {"id": "skin", "label": "피부"},
+]
+_organ_ids = [o["id"] for o in KB["organs"]]
+for c in KB["conditions"]:
+    assert ORGAN[c["id"]] in _organ_ids, c["id"]
+    c["organ"] = ORGAN[c["id"]]
+
+# ---------------- 시작 시점(6단계)별 가중치 ----------------
+SINCE = {
+    "uri": {"today": -1, "d1_2": 1, "d3_6": 2},
+    "pneumonia": {"d1_2": 1, "d3_6": 1, "w1_3": 1},
+    "acs": {"today": 3, "d1_2": 1}, "arrhythmia": {"today": 1},
+    "sah": {"today": 3}, "stroke": {"today": 3, "d1_2": 1},
+    "bppv": {"today": 1, "d1_2": 1}, "vestibular": {"today": 1, "d1_2": 1, "d3_6": 1}, "meningitis": {"today": 2, "d1_2": 2},
+    "gastroenteritis": {"today": 2, "d1_2": 2, "d3_6": 1, "w1_3": -1},
+    "appendicitis": {"today": 2, "d1_2": 2, "d3_6": -1, "w1_3": -3},
+    "biliary": {"today": 1, "d1_2": 1}, "preg_abd": {"today": 1, "d1_2": 1},
+    "lbp_mech": {"today": 1, "d1_2": 1, "d3_6": 1}, "gout": {"today": 2, "d1_2": 2, "w1_3": -1},
+    "septic_arthritis": {"d1_2": 1, "d3_6": 1}, "fracture": {"today": 2, "d1_2": 1},
+    "pharyngitis": {"d1_2": 1, "d3_6": 1, "w1_3": -1}, "sinusitis": {"today": -2, "d1_2": -1, "w1_3": 2},
+    "otitis": {"d1_2": 1, "d3_6": 1}, "ssnhl": {"today": 2, "d1_2": 2, "d3_6": 1},
+    "urticaria": {"today": 2, "d1_2": 1}, "anaphylaxis": {"today": 4}, "derm": {"d3_6": 1, "w1_3": 1},
+    "uti": {"d1_2": 1, "d3_6": 1}, "pyelo": {"d1_2": 1, "d3_6": 1}, "stone": {"today": 2, "d1_2": 1},
+}
+_since_ids = {x["id"] for x in KB["since"]}
+for c in KB["conditions"]:
+    if c["id"] in SINCE:
+        assert set(SINCE[c["id"]]) <= _since_ids
+        c["since"] = SINCE[c["id"]]
+
+# ---------------- 화면에 보여 줄 짧은 이름 (쉬운 말) ----------------
+SHORT = {
+    "uri": "감기 · 급성 기관지염", "pneumonia": "폐렴", "asthma_cva": "기침형 천식", "uacs": "후비루 증후군", "gerd_cough": "역류성 기침",
+    "lung_lesion": "폐 결절 · 간유리 음영", "tb": "폐결핵 등 만성 폐 감염", "copd": "만성 폐쇄성 폐질환", "acs": "협심증 · 심근경색",
+    "arrhythmia": "부정맥", "heart_failure": "심부전", "tension": "긴장형 두통", "migraine": "편두통", "sah": "뇌출혈(지주막하출혈)",
+    "stroke": "뇌졸중", "bppv": "이석증", "vestibular": "전정신경염 · 메니에르병", "orthostatic": "기립성 저혈압", "meningitis": "뇌수막염",
+    "neuropathy": "말초신경병증", "gerd": "역류성 식도염", "gastritis": "위염 · 소화불량", "pud": "위 · 십이지장 궤양",
+    "gastroenteritis": "급성 장염", "appendicitis": "맹장염(충수염)", "biliary": "담석증 · 담낭염", "ibs": "과민성 장증후군",
+    "gi_malig": "위장관 출혈 · 종양", "preg_abd": "임신 관련 복통", "lbp_mech": "근육성 요통", "disc": "허리 디스크 · 협착증",
+    "cauda": "마미증후군", "spine_red": "척추 감염 · 종양", "oa": "퇴행성 관절염", "ra": "류마티스 관절염", "gout": "통풍",
+    "septic_arthritis": "감염성 관절염", "myalgia": "근막통증증후군", "fracture": "골절 · 인대 손상", "pharyngitis": "인두염 · 편도염",
+    "rhinitis": "알레르기 비염", "sinusitis": "축농증(부비동염)", "otitis": "중이염 · 외이도염", "ssnhl": "돌발성 난청",
+    "derm": "피부염 · 습진", "urticaria": "두드러기", "anaphylaxis": "아나필락시스", "uti": "방광염", "pyelo": "신우신염",
+    "stone": "요로결석", "insomnia_d": "불면증", "osa": "수면무호흡증", "gad": "불안장애 · 공황장애", "depression": "우울증",
+    "thyroid": "갑상선 기능 이상", "anemia": "빈혈 등 피로 원인", "crisis": "정신건강 위기",
+}
+assert set(SHORT) == {c["id"] for c in KB["conditions"]}
+for c in KB["conditions"]:
+    c["short"] = SHORT[c["id"]]
 
 out = json.dumps(KB, ensure_ascii=False, separators=(",", ":"))
 sys.stdout.write(out)

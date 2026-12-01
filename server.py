@@ -95,6 +95,8 @@ class Engine:
                     self.sym_flag[s["id"]] = s
         self.fu = kb.get("followups", [])
         self.fu_by_id = {q["id"]: q for q in self.fu}
+        self.zone_by_id = {z["id"]: z for z in kb.get("zones", [])}
+        self.since_by_id = {x["id"]: x for x in kb.get("since", [])}
         self.fuc = kb.get("fuConfig") or {"min": 3, "max": 7, "temp": 3, "topK": 5, "minGain": 0.5, "stopShare": 92}
 
     # helpers -------------------------------------------------------------------------
@@ -110,6 +112,18 @@ class Engine:
             if d["id"] == id_:
                 return "%s(%s)" % (d["label"], d["desc"])
         return id_
+
+    def _region_label(self, a):
+        z = a.get("zone")
+        if isinstance(z, str) and z in self.zone_by_id:
+            return self.zone_by_id[z]["label"]
+        return self._lab(self.kb["regions"], a["region"])
+
+    def _duration_label(self, a):
+        x = a.get("since")
+        if isinstance(x, str) and x in self.since_by_id:
+            return self.since_by_id[x]["label"] + "부터(" + next((d["desc"] for d in self.kb["durations"] if d["id"] == a["duration"]), a["duration"]) + ")"
+        return self._dur_label(a["duration"])
 
     @staticmethod
     def _ids(lst):
@@ -153,6 +167,14 @@ class Engine:
         if region not in self._ids(kb["regions"]):
             errs.append("region")
         region_syms = self._ids(kb["symptoms"].get(region, [])) if isinstance(region, str) else []
+        zone = a.get("zone")
+        if zone is not None:
+            z = self.zone_by_id.get(zone) if isinstance(zone, str) else None
+            if not z or z["region"] != region:
+                errs.append("zone")
+                region_syms = []
+            else:
+                region_syms = z["syms"]
         syms = a.get("symptoms")
         if not isinstance(syms, list) or len(syms) < 1 or any(s not in region_syms for s in syms):
             errs.append("symptoms")
@@ -160,6 +182,11 @@ class Engine:
             errs.append("onset")
         if a.get("duration") not in self._ids(kb["durations"]):
             errs.append("duration")
+        since = a.get("since")
+        if since is not None:
+            x = self.since_by_id.get(since) if isinstance(since, str) else None
+            if not x or x["dur"] != a.get("duration"):
+                errs.append("since")
         if a.get("course") not in self._ids(kb["courses"]):
             errs.append("course")
         if a.get("finding") is not None and a.get("finding") not in self._ids(kb["findings"]):
@@ -315,6 +342,8 @@ class Engine:
                     reasons.append(prefix + labeler(val) + (" (불일치 · 감점)" if w < 0 else ""))
 
             apply(c.get("dur"), [a["duration"]], "지속 기간: ", self._dur_label)
+            since = a.get("since") if isinstance(a.get("since"), str) and a.get("since") in self.since_by_id else None
+            apply(c.get("since"), [since] if since else [], "시작 시점: ", lambda x: self.since_by_id[x]["label"])
             apply(c.get("onset"), [a["onset"]], "발병 양상: ", lambda x: lab(kb["onsets"], x))
             apply(c.get("course"), [a["course"]], "경과: ", lambda x: lab(kb["courses"], x))
             apply(c.get("risk"), risks, "동반 위험 인자: ", lambda x: lab(kb["risks"], x))
@@ -432,9 +461,9 @@ class Engine:
         triage = {"level": level, "title": TRIAGE[level][0], "message": TRIAGE[level][1]}
 
         summary = {
-            "age": lab(kb["ages"], a["age"]), "sex": lab(kb["sexes"], a["sex"]), "region": lab(kb["regions"], a["region"]),
+            "age": lab(kb["ages"], a["age"]), "sex": lab(kb["sexes"], a["sex"]), "region": self._region_label(a),
             "symptoms": [self.sym_label[i] for i in sym], "text_symptoms": [self.sym_label[i] for i in text_sym],
-            "onset": lab(kb["onsets"], a["onset"]), "duration": self._dur_label(a["duration"]),
+            "onset": lab(kb["onsets"], a["onset"]), "duration": self._duration_label(a),
             "course": lab(kb["courses"], a["course"]),
             "finding": lab(kb["findings"], a["finding"]) if a.get("finding") else "해당 없음(질문 생략)",
             "text_findings": [lab(kb["findings"], f) for f in finding if f != a.get("finding")],

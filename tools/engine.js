@@ -25,6 +25,13 @@
     function idsOf(list) { return list.map(function (x) { return x.id; }); }
     var FU = KB.followups || [], FUC = KB.fuConfig || { min: 3, max: 7, temp: 3, topK: 5, minGain: 0.5, stopShare: 92 }, fuById = {};
     FU.forEach(function (q) { fuById[q.id] = q; });
+    var zoneById = {}, sinceById = {};
+    (KB.zones || []).forEach(function (z) { zoneById[z.id] = z; });
+    (KB.since || []).forEach(function (x) { sinceById[x.id] = x; });
+    function durDesc(id) { for (var i = 0; i < KB.durations.length; i++) if (KB.durations[i].id === id) return KB.durations[i].desc; return id; }
+    function hasKey(o, k) { return typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k); }
+    function regionLabel(a) { return hasKey(zoneById, a.zone) ? zoneById[a.zone].label : lab(KB.regions, a.region); }
+    function durationLabel(a) { return hasKey(sinceById, a.since) ? sinceById[a.since].label + "부터(" + durDesc(a.duration) + ")" : durLabel(a.duration); }
 
     function textHas(text, word) {
       var w = word.toLowerCase(), from = 0, i;
@@ -56,9 +63,14 @@
       if (!inArr(idsOf(KB.sexes), a.sex)) errs.push("sex");
       if (!inArr(idsOf(KB.regions), a.region)) errs.push("region");
       var regionSyms = KB.symptoms[a.region] ? idsOf(KB.symptoms[a.region]) : [];
+      if (a.zone !== null && a.zone !== undefined) {
+        if (!hasKey(zoneById, a.zone) || zoneById[a.zone].region !== a.region) { errs.push("zone"); regionSyms = []; }
+        else regionSyms = zoneById[a.zone].syms;
+      }
       if (!Array.isArray(a.symptoms) || a.symptoms.length < 1 || a.symptoms.some(function (s) { return !inArr(regionSyms, s); })) errs.push("symptoms");
       if (!inArr(idsOf(KB.onsets), a.onset)) errs.push("onset");
       if (!inArr(idsOf(KB.durations), a.duration)) errs.push("duration");
+      if (a.since !== null && a.since !== undefined && (!hasKey(sinceById, a.since) || sinceById[a.since].dur !== a.duration)) errs.push("since");
       if (!inArr(idsOf(KB.courses), a.course)) errs.push("course");
       if (a.finding !== null && a.finding !== undefined && !inArr(idsOf(KB.findings), a.finding)) errs.push("finding");
       if (!Array.isArray(a.risks) || a.risks.some(function (s) { return !inArr(idsOf(KB.risks), s); })) errs.push("risks");
@@ -153,6 +165,7 @@
           });
         }
         apply(c.dur, [a.duration], "지속 기간: ", durLabel);
+        apply(c.since, hasKey(sinceById, a.since) ? [a.since] : [], "시작 시점: ", function (x) { return sinceById[x].label; });
         apply(c.onset, [a.onset], "발병 양상: ", function (x) { return lab(KB.onsets, x); });
         apply(c.course, [a.course], "경과: ", function (x) { return lab(KB.courses, x); });
         apply(c.risk, risks, "동반 위험 인자: ", function (x) { return lab(KB.risks, x); });
@@ -242,10 +255,10 @@
 
       // ---- Summary & note ----
       var summary = {
-        age: lab(KB.ages, a.age), sex: lab(KB.sexes, a.sex), region: lab(KB.regions, a.region),
+        age: lab(KB.ages, a.age), sex: lab(KB.sexes, a.sex), region: regionLabel(a),
         symptoms: sym.map(function (id) { return symLabel[id]; }),
         text_symptoms: textSym.map(function (id) { return symLabel[id]; }),
-        onset: lab(KB.onsets, a.onset), duration: durLabel(a.duration), course: lab(KB.courses, a.course),
+        onset: lab(KB.onsets, a.onset), duration: durationLabel(a), course: lab(KB.courses, a.course),
         finding: a.finding ? lab(KB.findings, a.finding) : "해당 없음(질문 생략)",
         text_findings: finding.filter(function (f) { return f !== a.finding; }).map(function (f) { return lab(KB.findings, f); }),
         risks: risks.map(function (id) { return lab(KB.risks, id); }),
