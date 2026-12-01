@@ -25,12 +25,18 @@
     function idsOf(list) { return list.map(function (x) { return x.id; }); }
     var FU = KB.followups || [], FUC = KB.fuConfig || { min: 3, max: 7, temp: 3, topK: 5, minGain: 0.5, stopShare: 92 }, fuById = {};
     FU.forEach(function (q) { fuById[q.id] = q; });
-    var zoneById = {}, sinceById = {};
+    var zoneById = {}, sinceById = {}, spotById = {}, SIDE_KO = { left: "왼쪽", right: "오른쪽" };
     (KB.zones || []).forEach(function (z) { zoneById[z.id] = z; });
     (KB.since || []).forEach(function (x) { sinceById[x.id] = x; });
+    (KB.spots || []).forEach(function (x) { spotById[x.id] = x; });
     function durDesc(id) { for (var i = 0; i < KB.durations.length; i++) if (KB.durations[i].id === id) return KB.durations[i].desc; return id; }
     function hasKey(o, k) { return typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k); }
     function regionLabel(a) { return hasKey(zoneById, a.zone) ? zoneById[a.zone].label : lab(KB.regions, a.region); }
+    function spotName(a) {
+      if (!hasKey(spotById, a.spot)) return null;
+      var x = spotById[a.spot];
+      return (x.lat && hasKey(SIDE_KO, a.side) ? SIDE_KO[a.side] + " " : "") + x.label;
+    }
     function durationLabel(a) { return hasKey(sinceById, a.since) ? sinceById[a.since].label + "부터(" + durDesc(a.duration) + ")" : durLabel(a.duration); }
 
     function textHas(text, word) {
@@ -63,9 +69,19 @@
       if (!inArr(idsOf(KB.sexes), a.sex)) errs.push("sex");
       if (!inArr(idsOf(KB.regions), a.region)) errs.push("region");
       var regionSyms = KB.symptoms[a.region] ? idsOf(KB.symptoms[a.region]) : [];
-      if (a.zone !== null && a.zone !== undefined) {
-        if (!hasKey(zoneById, a.zone) || zoneById[a.zone].region !== a.region) { errs.push("zone"); regionSyms = []; }
-        else regionSyms = zoneById[a.zone].syms;
+      var hasSpot = a.spot !== null && a.spot !== undefined, hasSide = a.side !== null && a.side !== undefined;
+      if (hasSpot) {
+        // 세부 부위: zone 과 영역이 그 부위와 맞아야 하고, 증상은 그 부위에서 고를 수 있는 것만
+        var sp = hasKey(spotById, a.spot) ? spotById[a.spot] : null;
+        if (!sp || sp.zone !== a.zone || sp.region !== a.region) { errs.push("spot"); regionSyms = []; }
+        else regionSyms = sp.syms;
+        if (sp && (sp.lat ? !hasKey(SIDE_KO, a.side) : hasSide)) errs.push("side");
+      } else {
+        if (hasSide) errs.push("side");
+        if (a.zone !== null && a.zone !== undefined) {
+          if (!hasKey(zoneById, a.zone) || zoneById[a.zone].region !== a.region) { errs.push("zone"); regionSyms = []; }
+          else regionSyms = zoneById[a.zone].syms;
+        }
       }
       if (!Array.isArray(a.symptoms) || a.symptoms.length < 1 || a.symptoms.some(function (s) { return !inArr(regionSyms, s); })) errs.push("symptoms");
       if (!inArr(idsOf(KB.onsets), a.onset)) errs.push("onset");
@@ -131,7 +147,7 @@
       if (typeof hr === "number" && (hr >= 130 || hr <= 40)) flag("urgent", "hr", "맥박 " + hr + "회/분", "안정 시 맥박이 130회 이상이거나 40회 이하이면 당일 평가가 필요합니다.");
       if (inArr(risks, "fever") && inArr(allSym, "neck_stiff")) flag("emergency", "combo:meningitis", "발열 + 목 경직", "발열과 목 경직이 함께 있으면 뇌수막염 등 응급 질환을 배제해야 합니다.");
       if (inArr(risks, "fever") && inArr(a.chronics, "immuno")) flag("urgent", "combo:immuno_fever", "면역 저하 상태의 발열", "항암치료·면역억제제 사용 중 발열은 중증 감염 위험이 높아 당일 진료가 필요합니다.");
-      if ((a.pregnancy === "yes" || a.pregnancy === "unknown") && ["rlq", "ruq", "severe_abd", "epigastric"].some(function (x) { return inArr(allSym, x); }))
+      if ((a.pregnancy === "yes" || a.pregnancy === "unknown") && ["rlq", "llq", "ruq", "abd_pain", "severe_abd", "epigastric"].some(function (x) { return inArr(allSym, x); }))
         flag("urgent", "combo:preg_abd", "임신 가능성이 있는 상태의 복통", "가임기 복통은 자궁외 임신 등 응급 질환 배제를 위해 임신 검사와 당일 진료가 권장됩니다.");
       flags.sort(function (x, y) { return LEVEL_RANK[y.level] - LEVEL_RANK[x.level]; });
 
@@ -166,6 +182,7 @@
         }
         apply(c.dur, [a.duration], "지속 기간: ", durLabel);
         apply(c.since, hasKey(sinceById, a.since) ? [a.since] : [], "시작 시점: ", function (x) { return sinceById[x].label; });
+        apply(c.spot, hasKey(spotById, a.spot) ? [a.spot] : [], "아픈 곳: ", function () { return spotName(a); });
         apply(c.onset, [a.onset], "발병 양상: ", function (x) { return lab(KB.onsets, x); });
         apply(c.course, [a.course], "경과: ", function (x) { return lab(KB.courses, x); });
         apply(c.risk, risks, "동반 위험 인자: ", function (x) { return lab(KB.risks, x); });
@@ -255,7 +272,7 @@
 
       // ---- Summary & note ----
       var summary = {
-        age: lab(KB.ages, a.age), sex: lab(KB.sexes, a.sex), region: regionLabel(a),
+        age: lab(KB.ages, a.age), sex: lab(KB.sexes, a.sex), region: regionLabel(a), spot: spotName(a),
         symptoms: sym.map(function (id) { return symLabel[id]; }),
         text_symptoms: textSym.map(function (id) { return symLabel[id]; }),
         onset: lab(KB.onsets, a.onset), duration: durationLabel(a), course: lab(KB.courses, a.course),
@@ -288,7 +305,7 @@
       L.push("작성: " + r.created_at);
       L.push("");
       L.push("■ 기본 정보: " + s.age + " / " + s.sex + (s.pregnancy ? " / 임신: " + s.pregnancy : ""));
-      L.push("■ 주요 불편 영역: " + s.region);
+      L.push(s.spot ? "■ 아픈 곳: " + s.spot + " (" + s.region + ")" : "■ 주요 불편 영역: " + s.region);
       L.push("■ 주요 증상: " + list(s.symptoms) + (s.text_symptoms.length ? " (서술에서 추가: " + s.text_symptoms.join(", ") + ")" : ""));
       L.push("■ 발병 · 경과: " + s.onset + " / " + s.duration + " / " + s.course);
       L.push("■ 통증·불편 강도: NRS " + s.nrs + "/10");

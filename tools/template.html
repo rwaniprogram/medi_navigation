@@ -2,71 +2,65 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#04080c">
 <title>메디내비 온라인 진료실</title>
 <style>
-:root{
-  --bg:#edf2fa; --bg-2:#dfe7f7; --surface:rgba(255,255,255,.84); --surface-solid:#ffffff; --surface-2:rgba(233,239,251,.92); --text:#0d1733; --muted:#5b6788; --line:rgba(99,120,180,.22);
-  --brand:#0891b2; --brand-2:#6366f1; --brand-3:rgba(8,145,178,.10); --focus:#6366f1; --on-brand:#ffffff;
-  --glow:rgba(8,145,178,.22); --grid:rgba(67,56,202,.055); --orb-a:rgba(34,211,238,.28); --orb-b:rgba(129,140,248,.28);
-  --em:#e02d48; --em-bg:rgba(224,45,72,.10); --ur:#c25e04; --ur-bg:rgba(210,106,6,.11); --soon:#4f46e5; --soon-bg:rgba(79,70,229,.10); --ok:#0f8a5f; --ok-bg:rgba(15,138,95,.10);
-  --shadow:0 16px 44px rgba(30,40,90,.12); --shadow-sm:0 2px 10px rgba(30,40,90,.07); --hdr:56px;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){color-scheme:dark; --bg:#050915; --bg-2:#0b1229; --surface:rgba(18,27,54,.78); --surface-solid:#111a34; --surface-2:rgba(25,36,70,.78); --text:#e7eeff; --muted:#93a1c6; --line:rgba(120,150,230,.2);
-    --brand:#22d3ee; --brand-2:#a78bfa; --brand-3:rgba(34,211,238,.12); --focus:#a78bfa; --on-brand:#04111c;
-    --glow:rgba(34,211,238,.3); --grid:rgba(120,150,255,.05); --orb-a:rgba(34,211,238,.18); --orb-b:rgba(167,139,250,.18);
-    --em:#ff5c74; --em-bg:rgba(255,92,116,.13); --ur:#ffad4d; --ur-bg:rgba(255,173,77,.12); --soon:#a5b4fc; --soon-bg:rgba(165,180,252,.12); --ok:#4ade9b; --ok-bg:rgba(74,222,155,.11);
-    --shadow:0 16px 44px rgba(0,0,0,.45); --shadow-sm:0 2px 10px rgba(0,0,0,.3); }
-}
-:root[data-theme="dark"]{color-scheme:dark; --bg:#050915; --bg-2:#0b1229; --surface:rgba(18,27,54,.78); --surface-solid:#111a34; --surface-2:rgba(25,36,70,.78); --text:#e7eeff; --muted:#93a1c6; --line:rgba(120,150,230,.2);
-    --brand:#22d3ee; --brand-2:#a78bfa; --brand-3:rgba(34,211,238,.12); --focus:#a78bfa; --on-brand:#04111c;
-    --glow:rgba(34,211,238,.3); --grid:rgba(120,150,255,.05); --orb-a:rgba(34,211,238,.18); --orb-b:rgba(167,139,250,.18);
-    --em:#ff5c74; --em-bg:rgba(255,92,116,.13); --ur:#ffad4d; --ur-bg:rgba(255,173,77,.12); --soon:#a5b4fc; --soon-bg:rgba(165,180,252,.12); --ok:#4ade9b; --ok-bg:rgba(74,222,155,.11);
-    --shadow:0 16px 44px rgba(0,0,0,.45); --shadow-sm:0 2px 10px rgba(0,0,0,.3); }
+/* 판독실 콘셉트: 어두운 모니터 패널 · 청록 MRI 빛 · 노란 표시 상자 · 주황 소견 · 콘솔 버튼 */
+:root{color-scheme:dark;
+  --bg:#03070b;--panel:#08111a;--panel-2:#0c1720;--panel-3:#11202b;--line:#1a2b38;--line-2:#284252;
+  --text:#e4eef5;--muted:#869bac;--dim:#5b6f80;
+  --teal:#2ee6d6;--teal-2:#17b6c3;--teal-bg:rgba(46,230,214,.1);--teal-glow:rgba(46,230,214,.3);
+  --blue:#3b82f6;--blue-2:#8db8ff;--blue-glow:rgba(59,130,246,.5);
+  --orange:#ff8a3d;--orange-bg:rgba(255,138,61,.13);--yellow:#f5c518;
+  --em:#ff4d5e;--em-bg:rgba(255,77,94,.14);--ur:#ffae42;--ur-bg:rgba(255,174,66,.12);--soon:#7cb0ff;--soon-bg:rgba(124,176,255,.12);--ok:#3ee39a;--ok-bg:rgba(62,227,154,.1);
+  --hdr:50px;--gut:16px;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Noto Sans KR",monospace}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{color:var(--text);background:var(--bg);font:16px/1.5 "Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none;word-break:keep-all}
 button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:disabled{cursor:default}
 a{color:inherit}
-:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 h1:focus,h2:focus,b:focus{outline:none}
 [hidden]{display:none !important}
 .num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* 살아 있는 배경: 격자 + 떠다니는 빛 */
+/* 배경: 판독실 벽의 격자 + MRI 갠트리처럼 빛나는 고리 */
 .bg-fx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:
-  linear-gradient(var(--grid) 1px,transparent 1px) 0 0/40px 40px,
-  linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/40px 40px,
-  radial-gradient(900px 600px at 50% -10%,var(--bg-2),var(--bg) 70%)}
-.bg-fx i{position:absolute;border-radius:50%;filter:blur(70px);animation:drift 24s ease-in-out infinite alternate}
-.bg-fx i:nth-child(1){width:420px;height:420px;left:-140px;top:12%;background:var(--orb-a)}
-.bg-fx i:nth-child(2){width:480px;height:480px;right:-180px;top:46%;background:var(--orb-b);animation-duration:30s;animation-delay:-8s}
-@keyframes drift{50%{transform:translate(50px,-40px) scale(1.1)}100%{transform:translate(-30px,40px) scale(.95)}}
+  linear-gradient(rgba(110,170,195,.032) 1px,transparent 1px) 0 0/36px 36px,
+  linear-gradient(90deg,rgba(110,170,195,.032) 1px,transparent 1px) 0 0/36px 36px,
+  radial-gradient(120% 80% at 50% 0%,#081621,#03070b 62%)}
+.bg-fx i{position:absolute;left:50%;top:46%;width:min(140vw,1150px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle,transparent 56%,rgba(46,230,214,.05) 59.5%,rgba(46,230,214,.15) 62%,rgba(46,230,214,.04) 64%,transparent 67%);animation:gantry 8s ease-in-out infinite}
+.bg-fx i+i{width:min(90vw,760px);background:radial-gradient(circle,rgba(23,182,195,.08),transparent 66%);animation:none}
+@keyframes gantry{50%{opacity:.5}}
 #root{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column}
-/* 머리줄 */
-header.top{flex:none;position:relative;z-index:20;display:flex;align-items:center;gap:8px;height:calc(var(--hdr) + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--surface-solid) 66%,transparent);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);border-bottom:1px solid var(--line)}
-header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--brand),var(--brand-2),transparent);background-size:200% 100%;animation:sweep 7s linear infinite;opacity:.8}
-@keyframes sweep{from{background-position:200% 0}to{background-position:-200% 0}}
+/* 머리줄: 판독 콘솔 상단 막대 */
+header.top{flex:none;position:relative;z-index:20;display:flex;align-items:center;gap:10px;height:calc(var(--hdr) + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));background:linear-gradient(180deg,rgba(11,21,30,.94),rgba(6,12,18,.9));border-bottom:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--teal),transparent);opacity:.5}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto;border:0;background:none;padding:4px 2px;text-align:left;line-height:1.15;min-width:0}
-.logo{position:relative;flex:none;width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#22d3ee,#6366f1);display:grid;place-items:center;box-shadow:0 4px 14px rgba(34,211,238,.4)}
-.logo::after{content:"";position:absolute;inset:-4px;border-radius:14px;border:1.5px solid rgba(34,211,238,.55);animation:pulse 2.6s ease-out infinite}
-@keyframes pulse{0%{transform:scale(.88);opacity:1}100%{transform:scale(1.3);opacity:0}}
-.bt b{display:block;font-size:17px;letter-spacing:-.03em}
-.bt small{display:block;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.02em}
-.status{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
-.status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.6}
-.status.on::before{background:var(--ok);opacity:1;box-shadow:0 0 0 3px var(--ok-bg)}
-.hbtn{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:700;transition:border-color .2s,box-shadow .2s}
-.hbtn:hover{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-3)}
-.hbtn svg,.ib svg,.zc svg,.sbtn svg{flex:none}
+.logo{position:relative;flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#0d2e33,#061317);box-shadow:0 0 0 1.5px var(--teal),0 0 14px var(--teal-glow),inset 0 0 9px rgba(46,230,214,.35)}
+.logo::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid rgba(46,230,214,.45);animation:pulse 2.8s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.86);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.bt b{display:block;font-size:16.5px;letter-spacing:-.03em}
+.bt small{display:block;font-size:10.5px;color:var(--muted);font-weight:600;letter-spacing:.06em}
+.status{display:flex;align-items:center;gap:6px;font:600 11px/1 var(--mono);color:var(--muted);white-space:nowrap}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.status.on::before{background:var(--ok);box-shadow:0 0 0 3px var(--ok-bg),0 0 8px var(--ok)}
+.hbtn{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel-2);border-radius:10px;padding:7px 11px;font-size:13px;font-weight:700;transition:border-color .2s,box-shadow .2s}
+.hbtn:hover{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-bg)}
+.hbtn svg,.ib svg,.zc svg,.vt svg{flex:none}
 /* 화면 */
 #app{position:relative;flex:1;min-height:0;width:100%;max-width:560px;margin:0 auto}
-.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:4px max(16px,env(safe-area-inset-left,0px)) calc(14px + env(safe-area-inset-bottom,0px));overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:6px max(var(--gut),env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
 .scr::-webkit-scrollbar{display:none}
+.side{display:contents}
+.scr>.vp{order:1}
+.af{order:2}
 .scr.enter{animation:scrIn .42s cubic-bezier(.2,.8,.2,1)}
 .scr.enter.back{animation-name:scrInB}
 .scr.leave{animation:scrOut .28s ease forwards;pointer-events:none}
@@ -75,304 +69,403 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 @keyframes scrInB{from{opacity:0;transform:translateX(-32px)}}
 @keyframes scrOut{to{opacity:0;transform:translateX(-32px)}}
 @keyframes scrOutB{to{opacity:0;transform:translateX(32px)}}
-.nav{flex:none;display:flex;align-items:center;gap:12px;min-height:46px}
-.ib{position:relative;overflow:hidden;flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--muted);transition:border-color .2s,color .2s}
-.ib:hover{border-color:var(--brand);color:var(--brand)}
+.nav{flex:none;display:flex;align-items:center;gap:10px;min-height:44px}
+.ib{position:relative;overflow:hidden;flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);display:grid;place-items:center;color:var(--muted);transition:border-color .2s,color .2s}
+.ib:hover{border-color:var(--teal);color:var(--teal)}
 .prog{flex:1;min-width:0}
-.pl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted);font-weight:600}
-.pl b{color:var(--text);font-size:13px}
+.pl{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:var(--muted);font-weight:700}
+.pl b{color:var(--teal);font-size:12.5px;letter-spacing:.02em}
+.pl span{font-family:var(--mono);font-size:11px}
 .segs{display:flex;gap:4px;margin-top:6px}
-.segs i{position:relative;flex:1;height:5px;border-radius:5px;background:color-mix(in srgb,var(--line) 80%,transparent);overflow:hidden}
-.segs i::after{content:"";position:absolute;inset:0;width:calc(var(--p,0) * 100%);border-radius:inherit;background:linear-gradient(90deg,var(--brand),var(--brand-2));transition:width .5s cubic-bezier(.2,.8,.2,1)}
-.lk{flex:none;border:0;background:none;color:var(--brand);font-weight:800;font-size:13.5px;padding:8px 4px}
-.q{flex:none;margin:12px 0 14px}
-.q h2{margin:0;font-size:23px;line-height:1.32;letter-spacing:-.035em}
-.q p{margin:5px 0 0;color:var(--muted);font-size:14px;font-weight:500}
+.segs i{position:relative;flex:1;height:4px;border-radius:2px;background:#132230;overflow:hidden}
+.segs i::after{content:"";position:absolute;inset:0;width:calc(var(--p,0) * 100%);background:linear-gradient(90deg,var(--teal-2),var(--teal));box-shadow:0 0 8px var(--teal);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.lk{flex:none;border:0;background:none;color:var(--teal);font-weight:800;font-size:13.5px;padding:8px 4px}
+.q{flex:none;margin:8px 0 10px}
+.q h2{margin:0;font-size:22px;line-height:1.3;letter-spacing:-.035em}
+.q p{margin:4px 0 0;color:var(--muted);font-size:13.5px;font-weight:500}
 .q.c{text-align:center}
 .body{flex:none}
 .mid{margin-top:auto;margin-bottom:auto;padding:4px 0}
-.gl{font-size:13px;font-weight:800;color:var(--muted);margin:4px 2px 8px;letter-spacing:.02em}
-.gl+.grid{margin-bottom:18px}
+.gl{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:var(--muted);margin:4px 2px 8px;letter-spacing:.04em}
+.gl::before,.ph i{content:"";width:6px;height:6px;background:var(--teal);box-shadow:0 0 6px var(--teal);flex:none}
+.gl+.grid{margin-bottom:16px}
 .grid{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:8px}
-/* 선택 타일 */
-.tile{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:62px;padding:10px 8px;border-radius:18px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow-sm);text-align:center;font-weight:700;font-size:15px;line-height:1.28;transition:border-color .2s,background .2s,box-shadow .2s,transform .15s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.tile:hover{border-color:color-mix(in srgb,var(--brand) 60%,var(--line))}
+/* 선택 타일 = 콘솔 키 */
+.tile{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:60px;padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(180deg,#0f1c26,#09131b);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 2px 0 rgba(0,0,0,.45);text-align:center;font-weight:700;font-size:15px;line-height:1.28;transition:border-color .2s,background .2s,box-shadow .2s,transform .15s}
+.tile:hover{border-color:var(--line-2)}
 .tile:active{transform:scale(.97)}
-.tile .ic{font-size:23px;line-height:1;transition:transform .3s}
-.tile:hover .ic{transform:scale(1.12)}
+.tile .ic{font-size:22px;line-height:1;transition:transform .3s}
 .tile small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
-.tile[aria-pressed="true"],.tile[aria-checked="true"]{border-color:var(--brand);background:linear-gradient(160deg,color-mix(in srgb,var(--brand) 14%,var(--surface-solid)),color-mix(in srgb,var(--brand-2) 10%,var(--surface-solid)));box-shadow:inset 0 0 0 1px var(--brand),0 8px 22px var(--glow)}
+.tile[aria-pressed="true"],.tile[aria-checked="true"]{border-color:var(--teal);background:linear-gradient(180deg,rgba(46,230,214,.17),rgba(46,230,214,.05));box-shadow:inset 0 0 0 1px var(--teal),0 0 18px rgba(46,230,214,.22)}
 .tile[aria-pressed="true"] .ic,.tile[aria-checked="true"] .ic{transform:scale(1.1)}
-.tile .ck{position:absolute;top:7px;right:7px;width:19px;height:19px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;color:transparent;transition:all .2s}
-.tile[aria-checked="true"] .ck{background:var(--brand);border-color:var(--brand);color:var(--on-brand);transform:scale(1.08)}
-.tile.red::before{content:"";position:absolute;top:9px;left:9px;width:7px;height:7px;border-radius:50%;background:var(--em);box-shadow:0 0 0 3px var(--em-bg)}
-.tile.row{flex-direction:row;justify-content:flex-start;text-align:left;padding:14px 16px;gap:12px;min-height:58px}
-.tile.big{min-height:74px;font-size:16.5px}
-.c3 .tile{font-size:13.5px;min-height:66px;padding:9px 5px;gap:4px;border-radius:16px}
-.c3 .tile .ic{font-size:21px}
-.c3 .tile .ck{top:5px;right:5px;width:17px;height:17px}
-.st>*{opacity:0;animation:rise .44s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i,0) * 32ms + 90ms)}
+.tile .ck{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:#1c2d3a;box-shadow:inset 0 0 0 1px #2c4454;transition:all .2s}
+.tile .ck svg{display:none}
+.tile[aria-checked="true"] .ck{background:var(--teal);box-shadow:0 0 0 3px rgba(46,230,214,.2),0 0 10px var(--teal)}
+.tile.red::before{content:"";position:absolute;top:8px;left:8px;width:7px;height:7px;border-radius:50%;background:var(--em);box-shadow:0 0 0 3px var(--em-bg),0 0 8px var(--em)}
+.tile.row{flex-direction:row;justify-content:flex-start;text-align:left;padding:13px 15px;gap:12px;min-height:56px}
+.tile.big{min-height:70px;font-size:16.5px}
+.c3 .tile{font-size:13.5px;min-height:58px;padding:9px 5px;gap:4px;border-radius:11px}
+.c3 .tile .ic{font-size:20px}
+.c3 .tile .ck{top:5px;right:5px}
+.st>*{opacity:0;animation:rise .44s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i,0) * 30ms + 90ms)}
 @keyframes rise{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
-/* 아래 버튼 */
-.foot{flex:none;display:flex;gap:10px;padding-top:14px;margin-top:auto}
-.btn{position:relative;overflow:hidden;min-height:52px;border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:10px 16px;font-weight:800;font-size:16px;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,border-color .2s,box-shadow .2s,opacity .2s}
-.btn:hover{border-color:var(--brand)}
+/* 아래 버튼 = 파랗게 빛나는 콘솔 버튼 */
+.foot{flex:none;display:flex;gap:10px;padding-top:12px;margin-top:auto}
+.btn{position:relative;overflow:hidden;min-height:50px;border:1px solid var(--line-2);background:linear-gradient(180deg,#112130,#0b1620);border-radius:12px;padding:10px 16px;font-weight:800;font-size:16px;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,border-color .2s,box-shadow .2s,opacity .2s}
+.btn:hover{border-color:var(--teal)}
 .btn:active{transform:scale(.97)}
-.btn.primary{flex:1;background:linear-gradient(120deg,var(--brand),var(--brand-2),var(--brand));background-size:200% 100%;border-color:transparent;color:var(--on-brand);box-shadow:0 10px 26px var(--glow);animation:flow 7s linear infinite}
-@keyframes flow{from{background-position:0 0}to{background-position:200% 0}}
-.btn.primary:disabled{opacity:.38;box-shadow:none;animation:none}
-.btn.sm{min-height:40px;font-size:14px;border-radius:12px;padding:6px 12px}
+.btn.primary{flex:1;color:#eef5ff;border-color:#3a7df0;background:linear-gradient(180deg,#16427a,#0d2a4d);box-shadow:0 0 0 1px rgba(59,130,246,.35),0 0 22px rgba(59,130,246,.42),inset 0 1px 0 rgba(255,255,255,.14)}
+.btn.primary::before{content:"";position:absolute;inset:-1px;border-radius:inherit;background:linear-gradient(110deg,transparent 30%,rgba(141,184,255,.28) 50%,transparent 70%) 0 0/250% 100%;animation:shine 3.6s linear infinite;pointer-events:none}
+@keyframes shine{from{background-position:150% 0}to{background-position:-100% 0}}
+.btn.primary:disabled{opacity:.42;box-shadow:none;border-color:var(--line-2);background:linear-gradient(180deg,#132332,#0c1824);color:var(--muted)}
+.btn.primary:disabled::before{display:none}
+.btn.sm{min-height:38px;font-size:14px;border-radius:10px;padding:6px 12px}
 .btn.danger{color:var(--em)}
 .ripple{position:absolute;border-radius:50%;transform:scale(0);background:currentColor;opacity:.2;pointer-events:none;animation:rip .6s ease-out forwards}
 @keyframes rip{to{transform:scale(4);opacity:0}}
-/* 3D 무대 */
-.stage{position:relative;flex:1 1 0;min-height:110px;margin:0 -16px}
-.stage.sm{min-height:96px}
-.stage>canvas.b3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-.stage .flat{position:absolute;inset:6px 0;width:100%;height:calc(100% - 12px)}
-.flat .fb{fill:color-mix(in srgb,var(--brand) 22%,transparent);stroke:color-mix(in srgb,var(--brand) 55%,transparent);stroke-width:1}
-.flat .fl{stroke:color-mix(in srgb,var(--brand) 30%,transparent);stroke-linecap:round;fill:none}
-.flat .fdot{fill:var(--em);filter:drop-shadow(0 0 6px var(--em));animation:breathe 1.4s ease-in-out infinite}
+/* 판독 화면(뷰포트) */
+.vp{position:relative;flex:1 1 0;min-height:118px;border:1px solid var(--line);border-radius:14px;overflow:hidden;isolation:isolate;
+  background:radial-gradient(70% 60% at 50% 46%,rgba(18,70,78,.32),transparent 72%),linear-gradient(rgba(110,170,195,.045) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(110,170,195,.045) 1px,transparent 1px) 0 0/22px 22px,#040a0f;
+  box-shadow:inset 0 0 40px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.4)}
+.vp.sm{min-height:96px}
+.vp.amb{display:none}
+.vp>canvas.b3d{position:absolute;inset:0;z-index:0;width:100%;height:100%;display:block;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.vp .flat{position:absolute;inset:0;z-index:0;width:100%;height:100%}
+.flat .fb{fill:rgba(46,230,214,.13);stroke:rgba(46,230,214,.5);stroke-width:.8}
+.flat .fl{stroke:rgba(46,230,214,.24);stroke-linecap:round;fill:none}
+.flat.skin .fb{fill:rgba(255,138,61,.22);stroke:rgba(255,138,61,.6)}
+.flat .fheat{opacity:.85;filter:blur(1.5px)}
+.flat .fdot{fill:var(--orange);filter:drop-shadow(0 0 4px var(--orange));animation:breathe 1.4s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.45}}
-.hot{position:absolute;left:0;top:0;z-index:2;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;padding:0;background:none;border-radius:50%;transition:opacity .25s;will-change:transform}
-.hot>i{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent),0 0 14px var(--brand);transition:transform .25s}
-.hot::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid var(--brand);animation:ping 2.4s cubic-bezier(0,.5,.4,1) infinite;animation-delay:var(--d,0s)}
-@keyframes ping{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.3);opacity:0}}
-.hot:hover>i{transform:scale(1.25)}
-.hot.hid{opacity:0;pointer-events:none}
-.hot.on>i{background:#fff;transform:scale(1.2);box-shadow:0 0 0 4px var(--brand),0 0 18px var(--brand)}
-.hot.on::after{animation-duration:1.4s}
-.co{position:absolute;left:0;top:0;z-index:3;pointer-events:none;will-change:transform}
-.co .in{display:flex;align-items:center;transform:translate(-6px,-50%);animation:coIn .35s cubic-bezier(.2,.8,.2,1)}
-.co.l .in{flex-direction:row-reverse;transform:translate(calc(-100% + 6px),-50%)}
+.vch{position:absolute;inset:0;z-index:2;pointer-events:none;font:600 10.5px/1.25 var(--mono);color:var(--dim);letter-spacing:.03em}
+.vch .c{position:absolute;white-space:nowrap}
+.vch .tl{left:12px;top:9px}
+.vch .tl b{color:var(--teal);font-weight:800;margin-right:2px}
+.vch .tr{right:12px;top:9px;text-align:right;color:var(--muted)}
+.vch .bl{left:12px;bottom:8px;color:var(--teal);font-size:12px;font-weight:800}
+.vch .br{right:12px;bottom:8px;text-align:right;color:var(--teal);font-size:12px;font-weight:800}
+.vch small{font-size:9.5px;color:var(--dim);font-weight:700;margin:0 4px}
+.vch .tk{position:absolute;left:6px;top:6px;width:12px;height:12px;border-left:1.5px solid rgba(46,230,214,.5);border-top:1.5px solid rgba(46,230,214,.5)}
+.vch .tk+.tk{left:auto;top:auto;right:6px;bottom:6px;border:0;border-right:1.5px solid rgba(46,230,214,.5);border-bottom:1.5px solid rgba(46,230,214,.5)}
+.vp.pick .vch .tl,.vp.pick .vch .tr,.vp.pick .vch .tk{display:none}
+/* 노란 표시 상자(판독 표시) */
+.ann{position:absolute;left:0;top:0;z-index:3;pointer-events:none;will-change:transform;--s:40px}
+.ann .bx{position:absolute;left:calc(var(--s) / -2);top:calc(var(--s) / -2);width:var(--s);height:var(--s);border:1.5px solid var(--yellow);box-shadow:0 0 10px rgba(245,197,24,.35),inset 0 0 10px rgba(245,197,24,.12);animation:annIn .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes annIn{from{transform:scale(1.6);opacity:0}}
+.ann .tg{position:absolute;left:calc(var(--s) / 2 + 7px);top:calc(var(--s) / -2 - 1px);padding:3px 8px 4px;background:rgba(18,15,3,.9);border:1px solid rgba(245,197,24,.7);color:var(--yellow);font-size:12.5px;font-weight:800;white-space:nowrap;line-height:1.25;border-radius:3px}
+.ann .tg small{display:block;font-size:10px;color:rgba(245,197,24,.72);font-weight:700;letter-spacing:.02em}
+.ann.l .tg{left:auto;right:calc(var(--s) / 2 + 7px)}
+/* 부위 이름표 + 지시선 */
+.ldl{position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none;overflow:visible}
+.ldl path{fill:none;stroke:rgba(46,230,214,.5);stroke-width:1}
+.ldl circle{fill:var(--teal)}
+.ldl .on path{stroke:var(--yellow);stroke-width:1.4}
+.ldl .on circle{fill:var(--yellow)}
+.lbls{position:absolute;inset:0;z-index:3;pointer-events:none}
+.lb{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;min-height:34px;padding:6px 10px;border-radius:8px;border:1px solid var(--line-2);background:rgba(6,14,20,.88);font-size:13.5px;font-weight:700;white-space:nowrap;line-height:1.15;color:var(--text);will-change:transform;transition:border-color .2s,background .2s,box-shadow .2s,color .2s;animation:coIn .3s ease}
 @keyframes coIn{from{opacity:0}}
-.co .dot{flex:none;width:12px;height:12px;margin:0;border-radius:50%;background:var(--em);box-shadow:0 0 0 4px color-mix(in srgb,var(--em) 25%,transparent),0 0 12px var(--em)}
-.co.z .dot{background:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 25%,transparent),0 0 12px var(--brand)}
-.co .ln{flex:none;width:24px;height:2px;background:linear-gradient(90deg,var(--em),transparent);opacity:.8}
-.co.l .ln{background:linear-gradient(270deg,var(--em),transparent)}
-.co.z .ln{background:linear-gradient(90deg,var(--brand),transparent)}
-.co.z.l .ln{background:linear-gradient(270deg,var(--brand),transparent)}
-.co .tx{padding:6px 11px;border-radius:12px;background:color-mix(in srgb,var(--surface-solid) 90%,transparent);border:1px solid var(--line);box-shadow:var(--shadow-sm);font-size:14px;font-weight:800;white-space:nowrap;line-height:1.25;backdrop-filter:blur(8px)}
-.co .tx small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.02em}
-.shint{position:absolute;left:0;right:0;bottom:6px;z-index:2;margin:0;text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);pointer-events:none;animation:breathe 2.4s ease-in-out infinite}
-.sbtn{position:absolute;right:14px;bottom:10px;z-index:3;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface-solid) 85%,transparent);font-size:13px;font-weight:700;box-shadow:var(--shadow-sm);backdrop-filter:blur(8px)}
-.zchips{flex:none;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
-.zc{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:14px;box-shadow:var(--shadow-sm);transition:all .2s}
-.zc[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-3);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
-.halo{position:absolute;left:50%;top:50%;width:min(78vw,380px);aspect-ratio:1;transform:translate(-50%,-52%);border-radius:50%;background:radial-gradient(circle,var(--brand-3),transparent 65%);pointer-events:none}
+.lb small{font-size:10.5px;color:var(--muted);font-weight:700;margin-right:4px}
+.lb:hover,.lb.hv{border-color:var(--teal);color:#fff}
+.lb[aria-pressed="true"]{border-color:var(--yellow);background:rgba(36,29,4,.92);color:#fff6cf;box-shadow:inset 0 0 0 1px var(--yellow),0 0 14px rgba(245,197,24,.28)}
+.lb[aria-pressed="true"] small{color:rgba(255,236,160,.8)}
+.vtools{position:absolute;left:8px;right:8px;top:8px;z-index:4;display:flex;gap:6px;align-items:center;pointer-events:none}
+.vtools .sp{flex:1}
+.vt{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line-2);background:rgba(8,16,22,.9);font-size:12.5px;font-weight:700;color:var(--text);transition:border-color .2s}
+.vt:hover{border-color:var(--teal)}
+.seg2{pointer-events:auto;display:inline-flex;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;background:rgba(8,16,22,.9)}
+.seg2 button{height:32px;padding:0 11px;border:0;background:none;font-size:12.5px;font-weight:800;color:var(--muted)}
+.seg2 button[aria-pressed="true"]{background:var(--teal-bg);color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.zchips{flex:none;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.zchips .zc{padding:0 12px}
+.zc{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);font-weight:700;font-size:13.5px;transition:all .2s}
+.zc:hover{border-color:var(--line-2)}
+.zc[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-bg);color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+/* 열지도 눈금(통증) */
+.cbar{position:absolute;right:12px;top:30px;bottom:30px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:4px;font:700 10px/1 var(--mono);color:var(--muted);pointer-events:none}
+.cbar i{position:relative;flex:1;width:8px;border-radius:2px;background:linear-gradient(0deg,#0000a0,#0050ff 18%,#00e0ff 36%,#7dff7a 52%,#ffe600 68%,#ff5a00 84%,#c00000)}
+.cbar b{position:absolute;left:-5px;right:-5px;height:2px;background:#fff;box-shadow:0 0 6px #fff;transform:translateY(1px);transition:bottom .25s}
 /* 시작 화면 */
-.hero{flex:none;text-align:center;padding:0 4px}
-.hero .tag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.1em;color:var(--brand);padding:4px 11px;border-radius:999px;background:var(--brand-3);border:1px solid color-mix(in srgb,var(--brand) 25%,transparent)}
-.hero .tag i{width:6px;height:6px;border-radius:50%;background:var(--brand);animation:breathe 1.4s ease-in-out infinite}
-.hero h1{margin:10px 0 6px;font-size:27px;line-height:1.28;letter-spacing:-.04em}
-.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--brand),var(--brand-2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{margin:0 auto;max-width:340px;color:var(--muted);font-size:14.5px}
+.hero{flex:none;text-align:center;padding:4px 4px 0}
+.hero .tag{display:inline-flex;align-items:center;gap:6px;font:800 11px/1 var(--mono);letter-spacing:.08em;color:var(--teal);padding:6px 11px;border-radius:999px;background:var(--teal-bg);border:1px solid rgba(46,230,214,.3)}
+.hero .tag i{width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal);animation:breathe 1.4s ease-in-out infinite}
+.hero h1{margin:10px 0 6px;font-size:26px;line-height:1.28;letter-spacing:-.04em}
+.hero h1 em{font-style:normal;color:var(--teal);text-shadow:0 0 22px rgba(46,230,214,.45)}
+.hero p{margin:0 auto;max-width:340px;color:var(--muted);font-size:14px}
+.flow{flex:none;display:flex;align-items:center;justify-content:center;gap:0;margin:12px 0 0;padding:0;list-style:none}
+.flow li{display:flex;align-items:center;font-size:12px;font-weight:800;color:var(--muted)}
+.flow li span{padding:6px 8px;border:1px solid var(--line-2);border-radius:7px;background:var(--panel);white-space:nowrap}
+.flow li:nth-child(1) span{border-color:rgba(46,230,214,.55);color:var(--teal)}
+.flow li:last-child span{border-color:rgba(255,138,61,.6);color:var(--orange)}
+.flow li+li::before{content:"";width:12px;height:1px;background:var(--line-2)}
 .fine{flex:none;text-align:center;font-size:12px;color:var(--muted);margin:10px 0 0}
 .fine a{color:var(--em);font-weight:800;text-decoration:none}
+/* 환자 정보 패널 */
+.panel{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,rgba(13,24,33,.92),rgba(8,15,22,.92))}
+.ph{display:flex;align-items:center;gap:7px;margin:0;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.06em}
+.pinfo{display:none;flex:none;margin:6px 0 2px}
+.pinfo dl{margin:0;padding:4px 12px 6px}
+.pinfo dl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed rgba(40,66,82,.6);font-size:13px}
+.pinfo dl div:last-child{border-bottom:0}
+.pinfo dt{color:var(--muted);font-weight:600}
+.pinfo dd{margin:0;font-weight:800;text-align:right}
+.pinfo dd.na{color:var(--dim);font-weight:600}
 /* 언제부터 */
-.sv{align-items:flex-start;justify-content:center;text-align:left;padding:12px 14px;min-height:78px;gap:1px}
-.sv b{font-size:18px;letter-spacing:-.03em}
-.sv .tlb{display:block;width:100%;height:6px;border-radius:6px;background:color-mix(in srgb,var(--line) 75%,transparent);margin-top:8px;overflow:hidden}
-.sv .tlb i{display:block;height:100%;width:var(--w);border-radius:inherit;background:linear-gradient(90deg,var(--brand),var(--brand-2));transform-origin:left;animation:grow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms + 250ms)}
+.sv{align-items:flex-start;justify-content:center;text-align:left;padding:11px 13px;min-height:74px;gap:1px}
+.sv b{font-size:17.5px;letter-spacing:-.03em}
+.sv .tlb{display:block;width:100%;height:4px;border-radius:2px;background:#132230;margin-top:8px;overflow:hidden}
+.sv .tlb i{display:block;height:100%;width:var(--w);background:linear-gradient(90deg,var(--teal-2),var(--teal));box-shadow:0 0 6px var(--teal);transform-origin:left;animation:grow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms + 250ms)}
 @keyframes grow{from{transform:scaleX(0)}}
-/* 그래프 카드 */
-.gc{align-items:stretch;justify-content:flex-start;text-align:left;padding:12px 12px 13px;gap:2px}
-.gc svg{display:block;width:100%;height:auto;margin-bottom:8px;overflow:visible}
-.gc .ax{fill:none;stroke:color-mix(in srgb,var(--muted) 45%,transparent);stroke-width:1.2;stroke-linecap:round}
-.gc .ar{fill:var(--brand);opacity:0;animation:arIn .5s ease forwards;animation-delay:calc(var(--i,0) * 70ms + 550ms)}
-@keyframes arIn{to{opacity:.1}}
-.gc .cv{fill:none;stroke:var(--brand);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1;animation:draw .85s cubic-bezier(.3,.7,.3,1) forwards;animation-delay:calc(var(--i,0) * 70ms + 120ms)}
+/* 그래프 카드 = 모니터 파형 */
+.gc{align-items:stretch;justify-content:flex-start;text-align:left;padding:10px 10px 12px;gap:2px}
+.gc svg{display:block;width:100%;height:auto;margin-bottom:8px;overflow:visible;background:#040a0e;border:1px solid #142431;border-radius:7px}
+.gc .gr path{stroke:rgba(110,170,195,.1);stroke-width:.6}
+.gc .ax{fill:none;stroke:rgba(134,155,172,.45);stroke-width:1;stroke-linecap:round}
+.gc .ar{fill:var(--teal);opacity:0;animation:arIn .5s ease forwards;animation-delay:calc(var(--i,0) * 70ms + 550ms)}
+@keyframes arIn{to{opacity:.08}}
+.gc .cv{fill:none;stroke:var(--teal);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1;filter:drop-shadow(0 0 3px rgba(46,230,214,.8));animation:draw .85s cubic-bezier(.3,.7,.3,1) forwards;animation-delay:calc(var(--i,0) * 70ms + 120ms)}
 @keyframes draw{to{stroke-dashoffset:0}}
-.gc .lb{font-size:8.5px;font-weight:700;fill:var(--muted)}
-.gc b{font-size:16.5px;letter-spacing:-.03em}
-.gc[aria-pressed="true"] .cv{stroke-width:3.8;filter:drop-shadow(0 0 4px var(--brand))}
-.gc.tall{min-height:0}
-/* 측정 */
-.vrs{display:grid;gap:10px}
-.vr{border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow-sm);overflow:hidden;transition:border-color .2s,box-shadow .2s}
-.vr.on{border-color:color-mix(in srgb,var(--brand) 55%,var(--line));box-shadow:0 8px 22px var(--glow)}
-.vh{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;background:none;text-align:left}
-.vh .vi{flex:none;font-size:24px;width:32px;text-align:center}
-.vh .vl{flex:1;min-width:0;font-weight:800;font-size:15.5px;line-height:1.3}
+.gc .lb2{font-size:8px;font-weight:700;fill:var(--muted)}
+.gc b{font-size:16px;letter-spacing:-.03em}
+.gc[aria-pressed="true"] .cv{stroke:#9ffff6;stroke-width:3.2}
+/* 측정 = 환자 모니터 */
+.vrs{display:grid;gap:9px}
+.vr{--c:var(--teal);border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#07111a,#050c12);overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.vr[data-k="temp"]{--c:var(--orange)} .vr[data-k="hr"]{--c:var(--ok)}
+.vr.on{border-color:color-mix(in srgb,var(--c) 55%,var(--line));box-shadow:0 0 16px color-mix(in srgb,var(--c) 16%,transparent)}
+.vh{display:flex;align-items:center;gap:12px;width:100%;padding:11px 13px;border:0;background:none;text-align:left}
+.vh .vi{flex:none;font-size:22px;width:30px;text-align:center}
+.vh .vl{flex:1;min-width:0;font-weight:800;font-size:15px;line-height:1.3;color:var(--c)}
 .vh .vl small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
-.vh .vv{font-weight:800;font-size:21px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
-.vh .vv em{font-style:normal;font-size:12px;color:var(--muted);margin-left:2px;font-weight:700}
-.vh .vv.off{font-size:13px;color:var(--muted);font-weight:700}
+.vh .vv{font:800 24px/1 var(--mono);color:var(--c);white-space:nowrap;text-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent);letter-spacing:-.03em}
+.vh .vv em{font:700 11px var(--mono);font-style:normal;color:var(--muted);margin-left:3px;text-shadow:none}
+.vh .vv.off{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--dim);text-shadow:none}
 .vh .vv.warn{color:var(--ur)} .vh .vv.bad{color:var(--em)}
-.vh .vt{flex:none;font-size:12px;font-weight:800;color:var(--brand);padding:6px 10px;border-radius:999px;background:var(--brand-3)}
-.vc{display:none;align-items:center;gap:10px;padding:0 14px 14px}
+.vh .vt2{flex:none;font-size:12px;font-weight:800;color:var(--c);padding:6px 10px;border-radius:7px;border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
+.vc{display:none;align-items:center;gap:10px;padding:0 13px 13px}
 .vr.on .vc{display:flex;animation:rise .3s ease}
 .vc input{flex:1;min-width:0}
-.stp{flex:none;width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:var(--surface-2);font-size:21px;font-weight:800;line-height:1}
-input[type=range]{-webkit-appearance:none;appearance:none;height:8px;border-radius:8px;background:linear-gradient(90deg,var(--brand),var(--brand-2));outline-offset:6px;margin:0}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--brand);box-shadow:0 0 0 6px var(--brand-3),0 2px 10px var(--glow)}
-input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--brand)}
+.stp{flex:none;width:42px;height:42px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel-2);font-size:21px;font-weight:800;line-height:1}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--teal-2),var(--teal));outline-offset:6px;margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#e9fbff;border:3px solid var(--teal);box-shadow:0 0 0 5px rgba(46,230,214,.15),0 0 12px var(--teal)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#e9fbff;border:3px solid var(--teal)}
+.vr .vc input[type=range]{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 45%,#000),var(--c))}
 /* 통증 */
-.nrs{text-align:center}
-.face{display:block;width:118px;height:118px;margin:0 auto;filter:drop-shadow(0 10px 22px rgba(0,0,0,.15))}
+.nrs{text-align:center;padding-top:6px}
+.nrow{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}
+.face{flex:none;display:block;width:52px;height:52px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.4))}
 .face path,.face ellipse{transition:all .3s cubic-bezier(.2,.8,.2,1)}
 .face #fBg{transition:fill .3s}
-.nv{font-weight:800;margin-top:8px;color:var(--muted)}
-.nv b{font-size:42px;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-.nl{color:var(--muted);font-weight:700;min-height:1.5em;margin:0 0 16px}
-.nr{width:100%;height:12px !important;background:linear-gradient(90deg,#2dd4bf,#facc15 50%,#f43f5e) !important}
-.ticks{display:flex;justify-content:space-between;margin:10px -4px 0}
-.ticks button{width:28px;height:28px;border:0;background:none;font-size:12.5px;color:var(--muted);font-weight:700;border-radius:50%;padding:0;transition:all .2s}
+.nv{display:flex;align-items:baseline;gap:6px;text-align:left;flex-wrap:wrap;max-width:230px}
+.nv b{font:800 40px/1 var(--mono);color:var(--text);letter-spacing:-.04em}
+.nv span{font:700 14px var(--mono);color:var(--muted)}
+.nv em{flex-basis:100%;font-style:normal;font-size:13px;font-weight:700;color:var(--muted);min-height:1.4em}
+.nr{width:100%;height:10px !important;background:linear-gradient(90deg,#0050ff,#00e0ff 25%,#7dff7a 45%,#ffe600 62%,#ff5a00 80%,#c00000) !important}
+.ticks{display:flex;justify-content:space-between;margin:8px -4px 0}
+.ticks button{width:28px;height:28px;border:0;background:none;font:700 12px var(--mono);color:var(--muted);border-radius:6px;padding:0;transition:all .2s}
 .ticks button.on{background:var(--text);color:var(--bg);transform:scale(1.1)}
 /* 하고 싶은 말 */
-textarea{display:block;width:100%;min-height:128px;max-height:38vh;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);resize:none;line-height:1.6;font-size:16px;transition:border-color .2s,box-shadow .2s}
-textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-3)}
+textarea{display:block;width:100%;min-height:128px;max-height:38vh;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#060d13;resize:none;line-height:1.6;font-size:16px;transition:border-color .2s,box-shadow .2s}
+textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-bg)}
 .kw{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12.5px;color:var(--muted);font-weight:600}
-.kw .cnt{margin-left:auto}
-.chip{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--brand-3);color:var(--brand);font-weight:800;border:1px solid color-mix(in srgb,var(--brand) 25%,transparent);animation:rise .3s ease}
-.chip.off{background:var(--surface-2);color:var(--muted);font-weight:600;border-color:var(--line)}
-/* 분석 */
-.slist{flex:none;list-style:none;margin:0 auto 8px;padding:0;display:grid;gap:9px;font-size:14.5px;color:var(--muted);font-weight:600;min-width:210px}
-.slist li{display:flex;gap:10px;align-items:center;opacity:.35;transition:opacity .3s,color .3s}
-.slist li i{flex:none;width:19px;height:19px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:10px;font-style:normal;transition:all .3s}
+.kw .cnt{margin-left:auto;font-family:var(--mono);font-size:11.5px}
+.chip{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--teal-bg);color:var(--teal);font-weight:800;border:1px solid rgba(46,230,214,.3);animation:rise .3s ease}
+.chip.off{background:var(--panel-2);color:var(--muted);font-weight:600;border-color:var(--line)}
+/* 분석 = 콘솔 로그 */
+.slist{flex:none;list-style:none;margin:2px auto 6px;padding:10px 12px;display:grid;gap:8px;font:600 13px/1.3 var(--mono);color:var(--muted);width:min(100%,320px);border:1px solid var(--line);border-radius:10px;background:rgba(5,11,16,.85)}
+.slist li{display:flex;gap:10px;align-items:center;opacity:.4;transition:opacity .3s,color .3s}
+.slist li i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--dim)}
+.slist li em{margin-left:auto;font-style:normal;font-size:11px;color:var(--dim)}
 .slist li.on,.slist li.ok{opacity:1;color:var(--text)}
-.slist li.on i{border-color:var(--brand);border-top-color:transparent;animation:spin .8s linear infinite}
-.slist li.ok i{background:var(--brand);border-color:var(--brand);color:var(--on-brand);animation:none}
-@keyframes spin{to{transform:rotate(360deg)}}
+.slist li.on i{background:var(--yellow);box-shadow:0 0 8px var(--yellow);animation:breathe .7s ease-in-out infinite}
+.slist li.on em{color:var(--yellow)}
+.slist li.ok i{background:var(--teal);box-shadow:0 0 8px var(--teal);animation:none}
+.slist li.ok em{color:var(--teal)}
 /* 정밀 문진 */
-.dtag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--brand-2);background:color-mix(in srgb,var(--brand-2) 12%,transparent);border:1px solid color-mix(in srgb,var(--brand-2) 30%,transparent);padding:3px 10px;border-radius:999px;margin-bottom:8px}
-.dtag i{width:6px;height:6px;border-radius:50%;background:var(--brand-2);animation:breathe 1s ease-in-out infinite}
-.ldr{position:absolute;left:14px;right:14px;bottom:6px;z-index:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px 12px;border-radius:16px;background:color-mix(in srgb,var(--surface-solid) 80%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.dtag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--orange);background:var(--orange-bg);border:1px solid rgba(255,138,61,.35);padding:3px 10px;border-radius:999px;margin-bottom:8px}
+.dtag i{width:6px;height:6px;border-radius:50%;background:var(--orange);box-shadow:0 0 6px var(--orange);animation:breathe 1s ease-in-out infinite}
+.ldr{position:absolute;left:10px;right:10px;bottom:8px;z-index:4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 11px;border-radius:10px;background:rgba(5,11,16,.88);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .ldr>div{min-width:0}
 .ldr span{display:block;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
-.ldr>div:first-child span{color:var(--text)}
-.ldr b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--brand)}
-.ldr .tr{height:4px;border-radius:4px;background:color-mix(in srgb,var(--line) 80%,transparent);margin-top:3px;overflow:hidden}
-.ldr .tr i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--brand),var(--brand-2));transition:width .9s cubic-bezier(.2,.8,.2,1)}
-.yn{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.yn .tile{min-height:66px;font-size:18px;flex-direction:row;gap:8px}
+.ldr>div:first-child span{color:#ffd9bf}
+.ldr b{font:800 14px var(--mono);color:var(--teal)}
+.ldr>div:first-child b{color:var(--orange)}
+.ldr .tr{height:3px;border-radius:2px;background:#152634;margin-top:3px;overflow:hidden}
+.ldr .tr i{display:block;height:100%;background:var(--teal);box-shadow:0 0 6px var(--teal);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.ldr>div:first-child .tr i{background:var(--orange);box-shadow:0 0 6px var(--orange)}
+.yn{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.yn .tile{min-height:62px;font-size:18px;flex-direction:row;gap:8px}
 .yn .yes:hover{border-color:var(--ok)} .yn .no:hover{border-color:var(--em)}
 .yn .yes .ic{color:var(--ok)} .yn .no .ic{color:var(--em)}
-.yn .un{grid-column:1/-1;min-height:46px;font-size:14.5px;color:var(--muted);box-shadow:none}
-/* 결과 */
-.rh{flex:none;display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:10px 2px 8px}
+.yn .un{grid-column:1/-1;min-height:44px;font-size:14.5px;color:var(--muted);box-shadow:none}
+/* 결과 = 판독 리포트 */
+.rh{flex:none;display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:8px 2px 8px}
 .rh b{font-size:19px;letter-spacing:-.03em}
-.rh small{font-size:12px;color:var(--muted);font-weight:600}
-.tri{flex:none;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:18px;border:1px solid transparent}
-.tri .ti{font-size:26px;line-height:1.1}
-.tri h2{margin:0;font-size:16.5px;letter-spacing:-.025em;line-height:1.3}
-.tri p{margin:3px 0 0;font-size:13px;color:var(--text);opacity:.8;line-height:1.45}
-.tri.emergency{background:linear-gradient(var(--em-bg),var(--em-bg)),var(--surface-solid);border-color:color-mix(in srgb,var(--em) 40%,transparent);animation:alarm 1.6s ease-in-out infinite} .tri.emergency h2{color:var(--em)}
-@keyframes alarm{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--em) 14%,transparent)}}
-.tri.urgent{background:linear-gradient(var(--ur-bg),var(--ur-bg)),var(--surface-solid);border-color:color-mix(in srgb,var(--ur) 35%,transparent)} .tri.urgent h2{color:var(--ur)}
-.tri.soon{background:linear-gradient(var(--soon-bg),var(--soon-bg)),var(--surface-solid);border-color:color-mix(in srgb,var(--soon) 35%,transparent)} .tri.soon h2{color:var(--soon)}
-.tri.routine{background:linear-gradient(var(--ok-bg),var(--ok-bg)),var(--surface-solid);border-color:color-mix(in srgb,var(--ok) 35%,transparent)} .tri.routine h2{color:var(--ok)}
+.rh small{font:600 11px var(--mono);color:var(--muted)}
+.tri{--c:var(--ok);flex:none;display:flex;gap:11px;align-items:flex-start;padding:10px 13px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 40%,var(--line));background:linear-gradient(90deg,color-mix(in srgb,var(--c) 13%,transparent),transparent 75%),var(--panel)}
+.tri .led{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent),0 0 12px var(--c)}
+.tri h2{margin:0;font-size:16px;letter-spacing:-.025em;line-height:1.3;color:var(--c)}
+.tri p{margin:2px 0 0;font-size:12.5px;color:var(--text);opacity:.82;line-height:1.45}
+.tri.emergency{--c:var(--em);animation:alarm 1.6s ease-in-out infinite}
+@keyframes alarm{50%{box-shadow:0 0 0 5px rgba(255,77,94,.14)}}
+.tri.urgent{--c:var(--ur)} .tri.soon{--c:var(--soon)} .tri.routine{--c:var(--ok)}
 .calls{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.calls a{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:12px;background:var(--em);color:#fff;font-weight:800;text-decoration:none;font-size:14px;box-shadow:0 0 16px color-mix(in srgb,var(--em) 45%,transparent)}
-.rc{flex:none;position:relative;display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:20px;background:linear-gradient(160deg,color-mix(in srgb,var(--brand) 10%,var(--surface-solid)),color-mix(in srgb,var(--brand-2) 8%,var(--surface-solid)));border:1px solid var(--brand);box-shadow:0 10px 30px var(--glow)}
-.rc.none{display:block;border-color:var(--line);box-shadow:var(--shadow-sm);font-size:14.5px;background:var(--surface)}
-.ring{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--brand),var(--brand-2) calc(var(--p) * 1%),color-mix(in srgb,var(--line) 80%,transparent) 0);box-shadow:0 0 18px var(--glow)}
-.ring b{width:51px;height:51px;border-radius:50%;background:var(--surface-solid);display:grid;place-items:center;font-size:16px;color:var(--brand);font-variant-numeric:tabular-nums}
+.calls a{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;background:#3a0a12;border:1px solid var(--em);color:#fff;font-weight:800;text-decoration:none;font-size:14px;box-shadow:0 0 0 1px rgba(255,77,94,.3),0 0 18px rgba(255,77,94,.45)}
+.pi4{flex:none;display:grid;grid-template-columns:1.2fr 1.15fr 1fr .8fr;margin:8px 0 0;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+.pi4 div{min-width:0;padding:6px 8px;border-left:1px solid var(--line)}
+.pi4 div:first-child{border-left:0}
+.pi4 dt{font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.pi4 dd{margin:1px 0 0;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rflow{display:none;flex:none;list-style:none;margin:10px 0 0;padding:0;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.rflow li{position:relative;padding:8px 10px;border-radius:9px;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--c,var(--teal));min-width:0}
+.rflow li:nth-child(2){--c:var(--blue)} .rflow li:nth-child(3){--c:var(--orange)}
+.rflow b{display:block;font-size:11px;color:var(--c,var(--teal));letter-spacing:.04em}
+.rflow span{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rflow li+li::before{content:"";position:absolute;left:-7px;top:50%;width:6px;height:1px;background:var(--line-2)}
+.rc{flex:none;position:relative;display:flex;gap:14px;align-items:center;margin-top:8px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,138,61,.5);background:linear-gradient(135deg,rgba(255,138,61,.12),transparent 62%),var(--panel);box-shadow:0 0 22px rgba(255,138,61,.12)}
+.rc.none{display:block;border-color:var(--line);box-shadow:none;font-size:14.5px;background:var(--panel)}
+.ring{flex:none;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--orange) calc(var(--p) * 1%),#1a2a35 0);box-shadow:0 0 16px rgba(255,138,61,.35)}
+.ring b{width:48px;height:48px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font:800 15px var(--mono);color:var(--orange)}
 .rt{min-width:0}
-.rt small{display:block;font-size:11.5px;font-weight:800;color:var(--brand);letter-spacing:.04em}
-.rt h3{margin:1px 0 6px;font-size:19px;line-height:1.3;letter-spacing:-.03em}
-.dept{display:inline-block;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--brand-3);color:var(--brand);border:1px solid color-mix(in srgb,var(--brand) 28%,transparent)}
+.rt small{display:block;font-size:11px;font-weight:800;color:var(--orange);letter-spacing:.04em}
+.rt h3{margin:1px 0 6px;font-size:18px;line-height:1.3;letter-spacing:-.03em}
+.dept{display:inline-block;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--teal-bg);color:var(--teal);border:1px solid rgba(46,230,214,.3)}
 .oth{flex:none;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
-.oth span{font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
-.oth span b{color:var(--brand);margin-left:3px;font-variant-numeric:tabular-nums}
-.oth em{font-style:normal;font-size:11.5px;color:var(--muted);margin-left:auto}
+.oth span{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.oth span b{color:var(--teal);margin-left:4px;font-family:var(--mono);font-size:11.5px}
+.oth em{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto}
 .acts{flex:none;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px;margin-top:10px}
-.acts .btn{min-height:50px;font-size:15px;padding:8px 6px}
+.acts .btn{min-height:48px;font-size:15px;padding:8px 6px}
 /* 시트 · 대화상자 */
-.ov{position:fixed;inset:0;z-index:50;display:none;background:rgba(3,8,22,.52);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.ov{position:fixed;inset:0;z-index:50;display:none;background:rgba(1,4,8,.66);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .ov.open{display:flex;animation:fadeIn .2s ease}
 @keyframes fadeIn{from{opacity:0}}
 #sheet.open{align-items:flex-end;justify-content:center}
-.panel{position:relative;width:100%;max-width:560px;max-height:88vh;max-height:88dvh;overflow-y:auto;background:var(--surface-solid);border-radius:26px 26px 0 0;padding:4px 18px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px rgba(0,0,0,.25);animation:sheetUp .36s cubic-bezier(.2,.8,.2,1)}
+.sheet{position:relative;width:100%;max-width:560px;max-height:88vh;max-height:88dvh;overflow-y:auto;background:#0a141c;border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:4px 18px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px rgba(0,0,0,.5);animation:sheetUp .36s cubic-bezier(.2,.8,.2,1)}
 @keyframes sheetUp{from{transform:translateY(48px);opacity:.3}}
-.grab{width:44px;height:5px;border-radius:5px;background:var(--line);margin:8px auto 12px}
-.panel h2{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:19px;letter-spacing:-.03em}
-.panel h2 .ib{margin-left:auto;width:36px;height:36px}
-.panel .acts2{display:flex;gap:8px;margin-top:14px}
-.panel .acts2 .btn{flex:1}
-@media (min-width:720px){#sheet.open{align-items:center}.panel{border-radius:26px;max-height:84vh}}
+.grab{width:44px;height:4px;border-radius:4px;background:var(--line-2);margin:8px auto 12px}
+.sheet h2{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:19px;letter-spacing:-.03em}
+.sheet h2 .ib{margin-left:auto;width:36px;height:36px}
+.sheet .acts2{display:flex;gap:8px;margin-top:14px}
+.sheet .acts2 .btn{flex:1}
+@media (min-width:720px){#sheet.open{align-items:center}.sheet{border-radius:20px;border-bottom:1px solid var(--line);max-height:84vh}}
 .dlg.open{align-items:center;justify-content:center;padding:16px}
-.dlg .box{background:var(--surface-solid);border:1px solid var(--line);border-radius:24px;max-width:440px;width:100%;max-height:86vh;overflow:auto;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:zoomIn .3s cubic-bezier(.2,.8,.2,1)}
+.dlg .box{background:#0a141c;border:1px solid var(--line);border-radius:18px;max-width:440px;width:100%;max-height:86vh;overflow:auto;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:zoomIn .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes zoomIn{from{opacity:0;transform:scale(.94) translateY(10px)}}
-.dlg .box.em{border-top:6px solid var(--em);box-shadow:0 0 40px color-mix(in srgb,var(--em) 30%,transparent)}
-.dlg .box.ur{border-top:6px solid var(--ur)}
+.dlg .box.em{border-top:4px solid var(--em);box-shadow:0 0 40px rgba(255,77,94,.3)}
+.dlg .box.ur{border-top:4px solid var(--ur)}
 .dlg h2{margin:0 0 6px;font-size:19px;letter-spacing:-.02em}
 .dlg p{color:var(--muted);font-size:14px;margin:10px 0 0}
 .dlg .acts2{display:flex;gap:8px;margin-top:16px}
 .dlg .acts2 .btn{flex:1}
 #askModal{z-index:55}
 .flags{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}
-.flags li{background:var(--surface-2);border-radius:14px;padding:10px 12px;font-size:13.5px;border:1px solid var(--line)}
+.flags li{background:var(--panel-2);border-radius:10px;padding:10px 12px;font-size:13.5px;border:1px solid var(--line)}
 .flags li b{display:block;font-size:14.5px}
 .lvl{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 8px;border-radius:999px;margin-right:6px;vertical-align:2px;color:#fff}
-.lvl.emergency{background:var(--em)} .lvl.urgent{background:var(--ur)}
+.lvl.emergency{background:var(--em)} .lvl.urgent{background:#b86a00}
+.slab{font-size:12px;font-weight:800;color:var(--muted);margin:14px 2px 6px;display:flex;align-items:center;gap:7px}
+.slab::before{content:"";width:6px;height:6px;background:var(--teal);box-shadow:0 0 6px var(--teal)}
+.slab:first-of-type{margin-top:2px}
+.srow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed rgba(40,66,82,.55)}
+.srow>span{flex:1;min-width:0;font-weight:700;font-size:14.5px}
+.srow .btn{min-height:36px;font-size:13.5px;padding:4px 12px;border-radius:9px}
+.srow .btn[aria-pressed="true"]{border-color:var(--teal);color:var(--teal);background:var(--teal-bg)}
 .cands{display:grid;gap:10px}
-.cand{border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:var(--surface-2)}
-.cand.first{border-color:var(--brand)}
+.cand{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel-2)}
+.cand.first{border-color:rgba(255,138,61,.55)}
 .cand h3{margin:0;font-size:16px;line-height:1.35;letter-spacing:-.02em;display:flex;gap:8px;align-items:baseline}
-.cand h3 b{margin-left:auto;color:var(--brand);font-variant-numeric:tabular-nums}
+.cand h3 b{margin-left:auto;color:var(--orange);font-family:var(--mono);font-size:14px}
 .cand p{margin:8px 0;font-size:14px;color:var(--muted)}
 .kvl{font-size:12px;color:var(--muted);font-weight:800;margin-top:10px}
 .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.pill{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--surface-solid);border:1px solid var(--line)}
-.pill.dpt{background:var(--brand-3);border-color:color-mix(in srgb,var(--brand) 30%,transparent);color:var(--brand);font-weight:800}
+.pill{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.pill.dpt{background:var(--teal-bg);border-color:rgba(46,230,214,.3);color:var(--teal);font-weight:800}
 details{margin-top:10px;font-size:13.5px}
 details summary{cursor:pointer;color:var(--muted);font-weight:800}
 details ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
-.note{white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:16px;padding:16px;font:13.5px/1.75 ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans KR",monospace;margin:0;border-left:3px solid var(--brand)}
+.note{white-space:pre-wrap;background:#060d13;border:1px solid var(--line);border-radius:10px;padding:16px;font:13.5px/1.75 var(--mono);margin:0;border-left:3px solid var(--teal)}
 .disc{font-size:12px;color:var(--muted);margin:12px 0 0}
-.uidrow{display:flex;gap:8px;align-items:center;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted)}
-.uidrow input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-solid);font-weight:700;font-size:15px}
+.uidrow{display:flex;gap:8px;align-items:center;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted)}
+.uidrow input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#060d13;font-weight:700;font-size:15px}
 .hist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-.hist li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--surface-2)}
+.hist li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel-2)}
 .hist .open{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0}
 .hist .open b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hist .sub{display:block;font-size:12px;color:var(--muted)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .dot.emergency{background:var(--em)} .dot.urgent{background:var(--ur)} .dot.soon{background:var(--soon)} .dot.routine{background:var(--ok)}
-.src{font-size:10.5px;padding:1px 7px;border-radius:999px;background:var(--surface-solid);color:var(--muted);margin-left:4px}
+.src{font-size:10.5px;padding:1px 7px;border-radius:999px;background:var(--panel);color:var(--muted);margin-left:4px}
 .empty{color:var(--muted);text-align:center;padding:24px 0}
-.notice{border-radius:12px;padding:10px 12px;font-size:13px;background:var(--soon-bg);margin-bottom:10px}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);background:#0d1733;border:1px solid rgba(140,170,255,.3);color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.notice{border-radius:10px;padding:10px 12px;font-size:13px;background:var(--soon-bg);margin-bottom:10px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);background:#0b1720;border:1px solid var(--line-2);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media (max-width:380px){
-  .q h2{font-size:21px}
-  .q{margin:8px 0 10px}
-  .tile{font-size:14px;min-height:58px}
-  .hero h1{font-size:24px}
-  .status{display:none}
-}
-@media (max-height:680px){
-  .q{margin:6px 0 10px}
+  :root{--gut:12px}
   .q h2{font-size:20.5px}
-  .q p{font-size:13px;margin-top:3px}
-  .nav{min-height:42px}
-  .btn{min-height:48px}
-  .foot{padding-top:10px}
-  .c3 .tile{min-height:58px}
-  .sv{min-height:68px;padding:10px 12px}
-  .sv b{font-size:16.5px}
-  .vh{padding:10px 12px}
-  .face{width:96px;height:96px}
-  .nv b{font-size:34px}
-  .nl{margin-bottom:10px}
-  .hero h1{font-size:23px;margin:8px 0 4px}
-  .hero p{font-size:13.5px}
-  .gc{padding:10px}
-  .gc svg{margin-bottom:4px}
-  .tri{padding:10px 12px}
-  .tri p{font-size:12.5px}
-  .rc{padding:11px 14px}
-  .ring{width:56px;height:56px}
-  .ring b{width:45px;height:45px;font-size:14.5px}
-  .rt h3{font-size:17px;margin-bottom:4px}
+  .tile{font-size:14px;min-height:56px}
+  .hero h1{font-size:23.5px}
+  .status{display:none}
+  .lb{font-size:13px;padding:6px 8px}
+  .flow li span{padding:5px 6px;font-size:11.5px}
+  .flow li+li::before{width:7px}
 }
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}.st>*{opacity:1;transform:none}.gc .cv{stroke-dashoffset:0}.gc .ar{opacity:.1}}
+@media (max-height:700px){
+  .q{margin:6px 0 8px}
+  .q h2{font-size:20px}
+  .q p{font-size:12.5px;margin-top:2px}
+  .nav{min-height:40px}
+  .btn{min-height:46px}
+  .foot{padding-top:10px}
+  .c3 .tile{min-height:54px}
+  .sv{min-height:64px;padding:9px 12px}
+  .sv b{font-size:16.5px}
+  .vh{padding:9px 12px}
+  .hero h1{font-size:22px;margin:8px 0 4px}
+  .hero p{font-size:13px}
+  .gc{padding:8px}
+  .gc svg{margin-bottom:4px}
+  .tri{padding:8px 11px}
+  .tri p{font-size:12px}
+  .rc{padding:9px 12px}
+  .ring{width:52px;height:52px}
+  .ring b{width:41px;height:41px;font-size:13.5px}
+  .rt h3{font-size:16.5px;margin-bottom:4px}
+  .nv b{font-size:34px}
+  .acts .btn{min-height:44px}
+  .zchips{margin-top:6px}
+  .zc{height:36px}
+}
+/* 넓은 화면: 판독 워크스테이션(왼쪽 영상 · 오른쪽 환자 정보와 질문) */
+@media (min-width:1000px) and (min-height:560px){
+  :root{--hdr:56px}
+  #app{max-width:1320px}
+  .scr{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,420px);column-gap:20px;padding:16px 24px 20px;overflow:hidden}
+  .side{display:flex;flex-direction:column;min-height:0;grid-column:2;grid-row:1;overflow-y:auto;scrollbar-width:none}
+  .side::-webkit-scrollbar{display:none}
+  .scr>.vp{grid-column:1;grid-row:1;min-height:0;margin:0}
+  .vp.amb{display:block}
+  .pinfo{display:block}
+  .rflow{display:grid}
+  .q h2{font-size:25px}
+  .hero{text-align:left;margin-top:auto}
+  .hero h1{font-size:34px}
+  .hero p{margin:0;font-size:15px}
+  .flow{justify-content:flex-start;margin-top:18px}
+  .fine{text-align:left;margin-bottom:auto}
+  .s-intro .foot{margin-top:18px}
+  .s-scan .q{margin-top:auto}
+  .s-scan .slist{margin:6px 0 auto}
+  .vch{font-size:11.5px}
+  .lb{font-size:14px;min-height:36px}
+}
+@media (min-height:780px) and (max-width:999px){.rflow{display:grid}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}.st>*{opacity:1;transform:none}.gc .cv{stroke-dashoffset:0}.gc .ar{opacity:.08}}
 @media print{
   #root,.toast,.dlg,.bg-fx,.no-print{display:none !important}
   body{overflow:visible;background:#fff;color:#000;height:auto}
   #sheet{position:static;display:block !important;background:none;backdrop-filter:none}
-  .panel{max-height:none;box-shadow:none;animation:none;border-radius:0;max-width:none;overflow:visible}
+  .sheet{max-height:none;box-shadow:none;animation:none;border-radius:0;max-width:none;overflow:visible;background:#fff;border:0}
+  .note{background:#fff;color:#000}
   .grab{display:none}
 }
 </style>
@@ -382,7 +475,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
 <div id="root">
   <header class="top">
     <button class="brand" id="btnHome" type="button" aria-label="메디내비 처음 화면으로">
-      <span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="#ffffff"/></svg></span>
+      <span class="logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="#2ee6d6"/></svg></span>
       <span class="bt"><b>메디내비</b><small>온라인 진료실</small></span>
     </button>
     <span id="status" class="status">연결 확인 중</span>
@@ -393,7 +486,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
   </main>
 </div>
 
-<div class="ov" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="panel" id="sheetBox"></div></div>
+<div class="ov" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet" id="sheetBox"></div></div>
 <div class="ov dlg" id="flagModal" role="dialog" aria-modal="true" aria-labelledby="flagTitle"><div class="box" id="flagBox"></div></div>
 <div class="ov dlg" id="askModal" role="alertdialog" aria-modal="true" aria-labelledby="askText">
   <div class="box"><p id="askText" style="margin:0;font-size:16px;color:var(--text);font-weight:600"></p><div class="acts2"><button class="btn" type="button" id="askNo">취소</button><button class="btn primary" type="button" id="askYes">확인</button></div></div>
@@ -410,7 +503,7 @@ __BODY3D_JS__
 <script>
 (function () {
   "use strict";
-  var KB, ENGINE, B3D = null;
+  var KB, ENGINE, B3D = null, BD = null;
   var LS_HIST = "medinavi.history.v1", LS_UID = "medinavi.user", LS_KEY = "medinavi.key";
   var memStore = {};
   var store = {
@@ -418,7 +511,7 @@ __BODY3D_JS__
     set: function (k, v) { memStore[k] = v; try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
     del: function (k) { delete memStore[k]; try { localStorage.removeItem(k); } catch (e) {} }
   };
-  var state = { server: false, answers: null, cur: null, trail: [], view: "intro", fuTrail: [], leaders: {}, busy: false, uid: "guest", flip: false, coOrgan: null, coTag: "" };
+  var state = { server: false, answers: null, cur: null, trail: [], view: "intro", fuTrail: [], leaders: {}, busy: false, uid: "guest", flip: false, coOrgan: null, coTag: "", coSel: null };
   var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var $ = function (id) { return document.getElementById(id); };
   function qa(el, sel) { return Array.prototype.slice.call(el.querySelectorAll(sel)); }
@@ -427,8 +520,9 @@ __BODY3D_JS__
     back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
     restart: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
     check: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-    turn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.4 6.4"/><path d="M3 12a9 9 0 0 1 15.4-6.4"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg>',
-    list: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+    turn: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.4 6.4"/><path d="M3 12a9 9 0 0 1 15.4-6.4"/><path d="M18 2v4h-4"/><path d="M6 22v-4h4"/></svg>',
+    full: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg>',
+    list: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
     close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
   };
 
@@ -458,42 +552,135 @@ __BODY3D_JS__
   function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
   function lab(list, id) { var x = byId(list, id); return x ? x.label : id; }
   function findSym(id) { var out = null; Object.keys(KB.symptoms).forEach(function (r) { KB.symptoms[r].forEach(function (s) { if (s.id === id) out = s; }); }); return out; }
-  var condById = {}, organLabel = {};
+  var condById = {}, organLabel = {}, spotById = {};
   function organOf(cid) { var c = condById[cid]; return c && c.organ ? c.organ : null; }
   function shortName(c) { var k = condById[c.id]; return k && k.short ? k.short : c.name; }
 
+  // ---------------- 아픈 곳(세부 부위) ----------------
+  var SIDE_KO = { left: "왼쪽", right: "오른쪽" };
+  function spotName(id, side) { var x = spotById[id]; if (!x) return ""; return (x.lat && SIDE_KO[side] ? SIDE_KO[side] + " " : "") + x.label; }
+  function spotShort(id, side) { var x = spotById[id]; if (!x) return ""; return (x.lat && SIDE_KO[side] ? SIDE_KO[side] + " " : "") + (x.short || x.label); }
+  // 3D 화면 이름표에 쓰는 아주 짧은 이름 ([작은 글씨, 이름] = 이름 자체에 좌우가 들어 있는 부위)
+  var TAG = {
+    head_front: "이마", head_side: "옆머리", head_back: "뒷머리", eye: "눈", ear: "귀", nose: "코 · 볼", jaw: "입 · 턱 · 이", throat: "목구멍",
+    chest_c: "가슴 가운데", chest_side: "갈비뼈 쪽", epigastric: "명치", ruq: ["오른쪽", "윗배"], luq: ["왼쪽", "윗배"], umbilical: "배꼽 주변",
+    rlq: ["오른쪽", "아랫배"], llq: ["왼쪽", "아랫배"], suprapubic: "아랫배 가운데", groin: "사타구니", neck_back: "뒷목", upper_back: "등",
+    flank: "옆구리", low_back: "허리", buttock: "엉덩이", shoulder: "어깨", upper_arm: "위팔", elbow: "팔꿈치", forearm: "아래팔", wrist: "손목",
+    hand: "손 · 손가락", hip: "고관절", thigh: "허벅지", knee: "무릎", calf: "종아리", ankle: "발목", foot: "발 · 뒤꿈치", toe: "발가락"
+  };
+  function tagHtml(id, side, withSide) {
+    var t = TAG[id] || spotShort(id);
+    if (Object.prototype.toString.call(t) === "[object Array]") return '<small>' + t[0] + '</small>' + esc(t[1]);
+    return (withSide && SIDE_KO[side] ? '<small>' + SIDE_KO[side] + '</small>' : "") + esc(t);
+  }
+  var GLAB = { arm: { left: "왼팔", right: "오른팔" }, leg: { left: "왼다리", right: "오른다리" } };
+  function groupLabel(gi, side) { var g = BD.GROUPS[gi]; return g.lat ? GLAB[g.id][side || "left"] : g.label; }
+  var SEX_ONLY = { period_pain: "f" };
+  function selOf(a) { return a && a.spot && BD && BD.SPOT_POS[a.spot] && BD.groupOfSpot(a.spot) >= 0 ? { spot: a.spot, side: a.side || null } : null; }
+  function symList(a) {
+    var sp = spotById[a.spot] || byId(KB.zones, a.zone);
+    return (sp ? sp.syms : []).filter(function (id) { return !(SEX_ONLY[id] && SEX_ONLY[id] !== a.sex); }).map(findSym).filter(Boolean);
+  }
+
   function freshAnswers() {
-    return { age: null, sex: null, zone: null, region: null, symptoms: [], since: null, onset: null, duration: null, course: null, finding: null,
+    return { age: null, sex: null, zone: null, spot: null, side: null, region: null, symptoms: [], since: null, onset: null, duration: null, course: null, finding: null,
       vitals: { temp: null, hr: null, spo2: null }, risks: [], chronics: [], pregnancy: null, nrs: 0, text: "", followups: {} };
   }
   function needsFinding(a) { return a.region === "resp" || a.symptoms.indexOf("cough") !== -1 || a.symptoms.indexOf("hemoptysis") !== -1; }
   function needsPreg(a) { return a.sex === "f" && (a.age === "u20" || a.age === "30_40"); }
 
-  // ---------------- 3D 무대 ----------------
-  var frameHook = null;
+  // ---------------- 3D 판독 화면 ----------------
+  var frameHook = null, stageOpts = null, FLAT = { vb: [0, 0, 120, 220], back: false };
   function has3d() { return !!(B3D && B3D.supported); }
-  function stageHtml(inner, cls) { return '<div class="stage' + (cls ? " " + cls : "") + '" id="stage">' + (inner || "") + '</div>'; }
-  function coHtml(zoneStyle) { return '<div class="co' + (zoneStyle ? " z" : "") + '" id="co" hidden><div class="in"><i class="dot"></i><i class="ln"></i><span class="tx" id="coTx"></span></div></div>'; }
-  function use3d(opts, hook) {
+  function ptag(a) { a = a || state.answers; return a && a.age && a.sex ? lab(KB.ages, a.age) + " · " + (a.sex === "f" ? "여" : "남") : "접수 전"; }
+  function stageHtml(inner, cls, name, a) {
+    return '<div class="vp' + (cls ? " " + cls : "") + '" id="stage">' +
+      '<div class="vch" aria-hidden="true"><i class="tk"></i><i class="tk"></i><span class="c tl"><b>3D</b> ' + esc(name || "인체") + ' · <span class="zm"></span></span>' +
+      '<span class="c tr">' + esc(ptag(a)) + '</span><span class="c bl o1"></span><span class="c br o2"></span></div>' + (inner || "") + '</div>';
+  }
+  function annHtml() { return '<div class="ann" id="co" hidden><i class="bx"></i><span class="tg" id="coTx"></span></div>'; }
+  function use3d(opts, hook) { stageOpts = opts || {}; frameHook = hook || null; mountStage(); }
+  function mountStage() {
     var el = $("stage");
-    frameHook = hook || null;
     if (!el) return;
-    if (has3d()) { B3D.mount(el); B3D.set(opts); }
-    else { el.insertAdjacentHTML("afterbegin", flatBody(opts)); if (hook) requestAnimationFrame(function () { hook(); }); }
+    var vis = el.offsetWidth > 0 && el.offsetHeight > 0;
+    el._vis = vis;
+    if (!vis) { if (B3D && B3D.canvas.parentNode) B3D.canvas.parentNode.removeChild(B3D.canvas); return; }
+    if (has3d()) { B3D.mount(el); B3D.set(stageOpts); }
+    else flatRender(el, stageOpts);
+    el._ck = null;
+    requestAnimationFrame(tickHook);
+  }
+  function tickHook() { chromeTick(); if (frameHook) frameHook(); }
+  function setStage(o) { // 카메라를 옮기지 않고 상태만 바꿀 때
+    stageOpts = o;
+    var el = $("stage");
+    if (!el || !el._vis) return;
+    if (has3d()) B3D.set(o); else { flatRender(el, o); tickHook(); }
+  }
+  window.addEventListener("resize", function () {
+    var el = $("stage");
+    if (!el) return;
+    if ((el.offsetWidth > 0 && el.offsetHeight > 0) !== !!el._vis) { mountStage(); return; }
+    if (!has3d() && el._vis) { flatRender(el, stageOpts || {}); tickHook(); }
+  });
+  function isBack() { return has3d() ? Math.cos(B3D.yaw()) < 0 : FLAT.back; }
+  function zoomVal() { return has3d() ? B3D.zoom() : 220 / FLAT.vb[3]; }
+  function pxPerM() {
+    var st = $("stage"); if (!st) return 100;
+    if (has3d()) return 2 * st.clientHeight * B3D.zoom() / BD.FULL.d;
+    return 115 * Math.min(st.clientWidth / FLAT.vb[2], st.clientHeight / FLAT.vb[3]);
+  }
+  function chromeTick() {
+    var st = $("stage"); if (!st) return;
+    var back = isBack(), z = zoomVal(), key = (back ? "b" : "f") + z.toFixed(1);
+    if (st._ck === key) return;
+    st._ck = key;
+    var o1 = st.querySelector(".o1"), o2 = st.querySelector(".o2"), zm = st.querySelector(".zm");
+    // 판독실처럼 화면 양쪽에 환자의 오른쪽(R)·왼쪽(L)을 표시한다
+    if (o1) o1.innerHTML = back ? "L<small>왼쪽</small>" : "R<small>오른쪽</small>";
+    if (o2) o2.innerHTML = back ? "<small>오른쪽</small>R" : "<small>왼쪽</small>L";
+    if (zm) zm.textContent = (back ? "뒤 " : "앞 ") + "×" + z.toFixed(1);
   }
   function projectPt(P) {
     if (!P) return null;
     if (has3d()) return B3D.project(P);
     var st = $("stage"); if (!st) return null;
-    var W = st.clientWidth, H = st.clientHeight - 12, s = Math.min(W / 120, H / 220), ox = (W - 120 * s) / 2, oy = 6 + (H - 220 * s) / 2;
-    return { x: ox + (60 + P[0] * 115) * s, y: oy + (215 - P[1] * 115) * s };
+    var W = st.clientWidth, H = st.clientHeight, vb = FLAT.vb, s = Math.min(W / vb[2], H / vb[3]), q = flatXY(P, FLAT.back);
+    return { x: (W - vb[2] * s) / 2 + (q[0] - vb[0]) * s, y: (H - vb[3] * s) / 2 + (q[1] - vb[1]) * s };
   }
-  // WebGL 이 없을 때 쓰는 평면 인체 그림
-  function flatBody(o) {
+  function facingPt(P, N) {
+    if (has3d()) return B3D.facing(P, N);
+    if (!N) return true;
+    return FLAT.back ? N[2] < 0.35 : N[2] > -0.35;
+  }
+  // WebGL 이 없을 때 쓰는 평면 인체 그림 (같은 좌표계, 확대 · 뒤쪽 보기 지원)
+  function flatXY(P, back) { return [60 + (back ? -1 : 1) * P[0] * 115, 215 - P[1] * 115]; }
+  function flatView(o) {
+    var back = false, vb = [0, 0, 120, 220], sel = o.sel && BD.SPOT_POS[o.sel.spot] ? o.sel : null, q;
+    if (o.view === "group" && o.group >= 0) {
+      var g = BD.GROUPS[o.group], xs = [], ys = [];
+      back = g.id === "back" || !!(sel && BD.spotN(sel.spot, sel.side)[2] < -0.3 && BD.groupOfSpot(sel.spot) === o.group);
+      for (var i = g.lo; i <= g.hi; i++) {
+        (g.lat ? [o.gside || "left"] : ["left", "right"]).forEach(function (s) { q = flatXY(BD.spotPos(BD.SPOTS[i], s), back); xs.push(q[0]); ys.push(q[1]); });
+      }
+      var x0 = Math.min.apply(null, xs) - 16, x1 = Math.max.apply(null, xs) + 16, y0 = Math.min.apply(null, ys) - 14, y1 = Math.max.apply(null, ys) + 14;
+      vb = [x0, y0, x1 - x0, y1 - y0];
+    } else if ((o.view === "spot" || o.view === "organ") && (sel || o.organ)) {
+      var useSpot = !o.organ || o.organ === "spot", P = useSpot ? (sel ? BD.spotPos(sel.spot, sel.side) : null) : BD.ORGAN_POS[o.organ];
+      if (P) {
+        back = useSpot ? BD.spotN(sel.spot, sel.side)[2] < -0.3 : (o.organ === "kidney" || o.organ === "spine" || o.organ === "neck_muscle");
+        q = flatXY(P, back); vb = [q[0] - 36, q[1] - 46, 72, 92];
+      }
+    } else back = typeof o.yaw === "number" && Math.cos(o.yaw) < 0;
+    return { vb: vb, back: back };
+  }
+  function jet(t) { function c(x) { return Math.round(255 * Math.max(0, Math.min(1, x))); } return "rgb(" + c(1.5 - Math.abs(4 * t - 3)) + "," + c(1.5 - Math.abs(4 * t - 2)) + "," + c(1.5 - Math.abs(4 * t - 1)) + ")"; }
+  function flatRender(el, o) {
+    var v = flatView(o || {}); FLAT.vb = v.vb; FLAT.back = v.back;
     var k = 115, X = function (x) { return (60 + x * k).toFixed(1); }, Y = function (y) { return (215 - y * k).toFixed(1); };
     function cap(x1, y1, x2, y2, r) { return '<line class="fl" x1="' + X(x1) + '" y1="' + Y(y1) + '" x2="' + X(x2) + '" y2="' + Y(y2) + '" stroke-width="' + (r * 2 * k).toFixed(1) + '"/>'; }
-    var g = '<ellipse class="fb" cx="60" cy="' + Y(1.635) + '" rx="' + (0.09 * k) + '" ry="' + (0.115 * k) + '"/>' +
-      cap(0, 1.43, 0, 1.56, 0.047) +
+    var g = '<ellipse class="fb" cx="60" cy="' + Y(1.635) + '" rx="' + (0.09 * k) + '" ry="' + (0.115 * k) + '"/>' + cap(0, 1.43, 0, 1.56, 0.047) +
       '<ellipse class="fb" cx="60" cy="' + Y(1.255) + '" rx="' + (0.162 * k) + '" ry="' + (0.19 * k) + '"/>' +
       '<ellipse class="fb" cx="60" cy="' + Y(1.04) + '" rx="' + (0.132 * k) + '" ry="' + (0.17 * k) + '"/>' +
       '<ellipse class="fb" cx="60" cy="' + Y(0.9) + '" rx="' + (0.152 * k) + '" ry="' + (0.11 * k) + '"/>';
@@ -501,27 +688,42 @@ __BODY3D_JS__
       g += cap(0.05 * s, 1.395, 0.185 * s, 1.375, 0.056) + cap(0.2 * s, 1.365, 0.252 * s, 1.1, 0.043) + cap(0.252 * s, 1.1, 0.283 * s, 0.865, 0.035) +
         cap(0.29 * s, 0.83, 0.29 * s, 0.76, 0.024) + cap(0.082 * s, 0.9, 0.097 * s, 0.5, 0.068) + cap(0.097 * s, 0.5, 0.1 * s, 0.085, 0.046) + cap(0.1 * s, 0.04, 0.1 * s, 0.03, 0.04);
     });
-    var P = o.organ ? Body3D.ORGAN_POS[o.organ] : (o.zone ? Body3D.ZONE_POS[o.zone] : null);
-    var dot = P ? '<circle class="fdot" cx="' + X(P[0]) + '" cy="' + Y(P[1]) + '" r="5"/>' : "";
-    return '<svg class="flat" viewBox="0 0 120 220" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g>' + g + '</g>' + dot + '</svg>';
+    var dots = "", sel = o && o.sel && BD.SPOT_POS[o.sel.spot] ? o.sel : null, q;
+    if (sel && o.heat > 0.01) { q = flatXY(BD.spotPos(sel.spot, sel.side), v.back); dots += '<circle class="fheat" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="' + (4 + 6 * o.heat).toFixed(1) + '" fill="' + jet(o.heat) + '"/>'; }
+    if (o && o.organ && o.organ !== "skin") {
+      var P = o.organ === "spot" ? (sel ? BD.spotPos(sel.spot, sel.side) : null) : BD.ORGAN_POS[o.organ];
+      if (P) { q = flatXY(P, v.back); dots += '<circle class="fdot" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3.4"/>'; }
+    }
+    var html = '<svg class="flat' + (o && o.organ === "skin" ? " skin" : "") + '" viewBox="' + v.vb.map(function (n) { return n.toFixed(1); }).join(" ") + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g' + (v.back ? ' transform="translate(120,0) scale(-1,1)"' : "") + '>' + g + '</g>' + dots + '</svg>';
+    var old = el.querySelector("svg.flat");
+    if (old) old.outerHTML = html; else el.insertAdjacentHTML("afterbegin", html);
   }
-  function placeCo(P, html, key) {
+  // 노란 표시 상자: 고른 곳 · 의심 장기 위에 판독 표시를 단다
+  function placeAnn(P, html, key, worldSize) {
     var co = $("co"), st = $("stage");
     if (!co || !st) return;
-    var pt = P ? projectPt(P) : null;
-    if (!pt) { if (!co.hidden) co.hidden = true; return; }
+    var pt = P ? projectPt(P) : null, W = st.clientWidth, H = st.clientHeight;
+    if (!pt || pt.x < 0 || pt.y < 0 || pt.x > W || pt.y > H) { if (!co.hidden) co.hidden = true; return; }
     if (co.hidden) co.hidden = false;
-    if (co._k !== key) { $("coTx").innerHTML = html; co._k = key; co._w = co.firstChild.offsetWidth + 6; }
-    // 말풍선은 몸 바깥쪽으로 — 화면 밖으로 나가면 반대쪽으로
-    var W = st.clientWidth, cw = co._w || 130, left = pt.x < W / 2 ? pt.x - cw > 4 : pt.x + cw > W - 4;
+    if (co._k !== key) { var tx = $("coTx"); tx.innerHTML = html; tx.hidden = !html; co._k = key; co._w = html ? tx.offsetWidth : 0; }
+    var s = Math.round(Math.max(24, Math.min(64, (worldSize || 0.08) * pxPerM())));
+    if (co._s !== s) { co.style.setProperty("--s", s + "px"); co._s = s; }
+    var left = pt.x + s / 2 + 8 + (co._w || 0) > W - 4;
     if (co._l !== left) { co.classList.toggle("l", left); co._l = left; }
     co.style.transform = "translate(" + pt.x.toFixed(1) + "px," + pt.y.toFixed(1) + "px)";
   }
   function organHook() {
-    var org = state.coOrgan;
-    placeCo(org ? Body3D.ORGAN_POS[org] : null, '<small>' + esc(state.coTag) + '</small>' + esc(organLabel[org] || ""), org + state.coTag);
+    var org = state.coOrgan, sel = state.coSel, P = null, name = "";
+    if (org === "spot" || !org) { if (sel) { P = BD.spotPos(sel.spot, sel.side); name = spotShort(sel.spot, sel.side); } }
+    else if (org !== "skin") { P = BD.ORGAN_POS[org]; name = organLabel[org] || ""; }
+    var tag = org ? state.coTag : "아픈 곳";
+    placeAnn(P, name ? '<small>' + esc(tag) + '</small>' + esc(name) : "", (org || "-") + "|" + name + "|" + tag, org && org !== "spot" ? 0.09 : 0.075);
   }
-  window.addEventListener("resize", function () { if (frameHook && !has3d()) frameHook(); });
+  function xrayOpts(a, org, heat) {
+    var sel = selOf(a);
+    if (org === "spot" && !sel) org = null;
+    return { mode: "xray", sel: sel, organ: org, heat: sel ? (heat === undefined ? 0.72 : heat) : 0, group: -1, view: org ? "organ" : sel ? "spot" : "full", dmul: !org || org === "spot" ? 1.45 : 1.12, sway: 0.35 };
+  }
 
   // ---------------- 화면 전환 ----------------
   function show(html, dir, cls) {
@@ -538,8 +740,8 @@ __BODY3D_JS__
     el.className = "scr " + (cls || "") + (REDUCED ? "" : " enter" + (dir < 0 ? " back" : ""));
     el.innerHTML = html;
     app.appendChild(el);
-    frameHook = null;
-    if (B3D) B3D.onPick = null;
+    frameHook = null; stageOpts = null;
+    if (B3D) { B3D.onPick = null; B3D.onHover = null; }
     return el;
   }
   function focusTitle() { var t = $("qTitle"); if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } } }
@@ -553,7 +755,7 @@ __BODY3D_JS__
   // ---------------- 질문 순서 ----------------
   var STAGES = [{ id: "reg", label: "접수" }, { id: "sym", label: "증상" }, { id: "vit", label: "측정" }, { id: "fin", label: "마무리" }, { id: "deep", label: "정밀 문진" }];
   var STEPS = [
-    { id: "basic", stage: "reg" }, { id: "zone", stage: "sym" }, { id: "symptoms", stage: "sym" }, { id: "since", stage: "sym" },
+    { id: "basic", stage: "reg" }, { id: "spot", stage: "sym" }, { id: "symptoms", stage: "sym" }, { id: "since", stage: "sym" },
     { id: "onset", stage: "sym" }, { id: "course", stage: "sym" }, { id: "finding", stage: "sym", show: needsFinding },
     { id: "vitals", stage: "vit" }, { id: "risks", stage: "fin" }, { id: "chronics", stage: "fin" },
     { id: "pregnancy", stage: "fin", show: needsPreg }, { id: "nrs", stage: "fin" }, { id: "text", stage: "fin" }
@@ -594,17 +796,34 @@ __BODY3D_JS__
       '<div class="pl"><b>' + STAGES[idx].label + '</b><span>' + (right || "") + '</span></div><div class="segs">' + segs + '</div></div>' +
       (end || '<button class="ib" id="btnRestart" type="button" aria-label="처음부터 다시">' + ICON.restart + '</button>') + '</div>';
   }
+  // 넓은 화면 오른쪽 위의 환자 정보표
+  function pinfoHtml(a) {
+    if (!a) return "";
+    var nsym = a.symptoms.length, s0 = nsym ? findSym(a.symptoms[0]) : null;
+    var rows = [["나이 · 성별", a.age && a.sex ? lab(KB.ages, a.age) + " · " + lab(KB.sexes, a.sex) : null],
+      ["아픈 곳", a.spot ? spotShort(a.spot, a.side) : null],
+      ["증상", s0 ? (s0.short || s0.label) + (nsym > 1 ? " 외 " + (nsym - 1) + "개" : "") : null],
+      ["시작", a.since ? lab(KB.since, a.since) : null],
+      ["통증", state.trail.indexOf("nrs") !== -1 ? a.nrs + " / 10" : null]];
+    return '<section class="pinfo panel" aria-label="지금까지 입력한 정보"><h3 class="ph"><i></i>환자 정보</h3><dl>' + rows.map(function (r) {
+      return '<div><dt>' + r[0] + '</dt><dd' + (r[1] ? "" : ' class="na"') + '>' + esc(r[1] || "—") + '</dd></div>';
+    }).join("") + '</dl></section>';
+  }
   function renderStep(dir) {
     state.view = "wizard";
     var st = stepById(state.cur), a = state.answers, v = VIEWS[st.id](a);
     var vis = STEPS.filter(visible), i = vis.indexOf(st), same = vis.filter(function (s) { return s.stage === st.stage; }), si = same.indexOf(st);
-    var html = navHtml(st.stage, (si + 1) / same.length, "질문 " + (i + 1) + " / " + vis.length) +
-      '<div class="q"><h2 id="qTitle" tabindex="-1">' + esc(v.title) + '</h2>' + (v.help ? '<p>' + esc(v.help) + '</p>' : "") + '</div>' +
-      v.html + (v.foot ? '<div class="foot">' + v.foot + '</div>' : "");
-    var el = show(html, dir, "s-" + st.id);
+    var side = navHtml(st.stage, (si + 1) / same.length, "질문 " + (i + 1) + " / " + vis.length) + pinfoHtml(a) +
+      '<div class="q"><h2 id="qTitle" tabindex="-1">' + esc(v.title) + '</h2>' + (v.help ? '<p id="qHelp">' + esc(v.help) + '</p>' : "") + '</div>' +
+      (v.html || "") + (v.foot ? '<div class="foot af">' + v.foot + '</div>' : "");
+    var el = show('<div class="side">' + side + '</div>' + (v.stage || stageHtml(annHtml(), "amb", "참고 영상")), dir, "s-" + st.id);
     $("btnPrev").addEventListener("click", goPrev);
     $("btnRestart").addEventListener("click", restart);
     v.bind(el);
+    if (!v.stage) { // 넓은 화면에서만 보이는 참고 영상
+      state.coSel = selOf(a); state.coOrgan = null;
+      use3d(state.coSel ? xrayOpts(a, null, 0.6) : { mode: "intro", sel: null, organ: null, heat: 0, group: -1, view: "full", spin: true }, organHook);
+    }
     focusTitle();
   }
 
@@ -639,8 +858,8 @@ __BODY3D_JS__
   };
   function graphSvg(id, xl, xr) {
     var d = GRAPH[id];
-    return '<svg viewBox="0 0 120 68" aria-hidden="true"><path class="ax" d="M8 5 V58 H117"/><text class="lb" x="12" y="8">아픔</text>' +
-      (xl ? '<text class="lb" x="9" y="67">' + esc(xl) + '</text>' : "") + '<text class="lb" x="117" y="67" text-anchor="end">' + esc(xr) + '</text>' +
+    return '<svg viewBox="0 0 120 68" aria-hidden="true"><g class="gr"><path d="M8 18H117M8 31H117M8 44H117M30 5V58M52 5V58M74 5V58M96 5V58"/></g><path class="ax" d="M8 5 V58 H117"/><text class="lb2" x="12" y="11">아픔</text>' +
+      (xl ? '<text class="lb2" x="9" y="66">' + esc(xl) + '</text>' : "") + '<text class="lb2" x="116" y="66" text-anchor="end">' + esc(xr) + '</text>' +
       '<path class="ar" d="' + d + ' V58 H10 Z"/><path class="cv" pathLength="1" d="' + d + '"/></svg>';
   }
 
@@ -654,7 +873,7 @@ __BODY3D_JS__
     return {
       title: "나이와 성별을 알려 주세요",
       help: "질환마다 잘 생기는 나이와 성별이 달라요",
-      html: '<div class="body mid"><div class="gl">나이대</div>' + row("age", KB.ages, 2, 0) + '<div class="gl">성별</div>' + row("sex", KB.sexes, 2, 4, ["♂", "♀"]) + '</div>',
+      html: '<div class="body mid af"><div class="gl">나이대</div>' + row("age", KB.ages, 2, 0) + '<div class="gl">성별</div>' + row("sex", KB.sexes, 2, 4, ["♂", "♀"]) + '</div>',
       foot: '<button class="btn primary" id="btnNext" type="button"' + (a.age && a.sex ? "" : " disabled") + '>다음</button>',
       bind: function (el) {
         qa(el, ".tile").forEach(function (b) {
@@ -662,6 +881,7 @@ __BODY3D_JS__
             var k = b.getAttribute("data-k"), had = !!(a.age && a.sex);
             a[k] = b.getAttribute("data-id");
             if (!needsPreg(a)) a.pregnancy = null;
+            if (k === "sex") a.symptoms = a.symptoms.filter(function (id) { return !(SEX_ONLY[id] && SEX_ONLY[id] !== a.sex); });
             qa(el, '.tile[data-k="' + k + '"]').forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
             $("btnNext").disabled = !(a.age && a.sex);
             haptic();
@@ -673,76 +893,218 @@ __BODY3D_JS__
     };
   };
 
-  var BODY_ZONES = ["head", "ent", "chest", "abdomen", "pelvis", "back", "limbs"];
-  VIEWS.zone = function (a) {
-    var z = a.zone ? byId(KB.zones, a.zone) : null, gl = has3d(), html;
-    if (gl) {
-      html = stageHtml(BODY_ZONES.map(function (id, i) {
-        var zz = byId(KB.zones, id);
-        return '<button type="button" class="hot' + (a.zone === id ? " on" : "") + '" data-z="' + id + '" aria-label="' + esc(zz.label + " (" + zz.desc + ")") + '" style="--d:' + (i * 0.3).toFixed(1) + 's"><i></i></button>';
-      }).join("") + coHtml(true) + '<button type="button" class="sbtn" id="btnTurn">' + ICON.turn + '<span>뒤쪽 보기</span></button>') +
-        '<div class="zchips">' + ["skin", "mind"].map(function (id) {
-          var zz = byId(KB.zones, id);
-          return '<button type="button" class="zc" data-z="' + id + '" aria-pressed="' + (a.zone === id) + '"><span aria-hidden="true">' + zz.icon + '</span>' + esc(zz.label) + '</button>';
-        }).join("") + '<button type="button" class="zc" id="btnZoneList">' + ICON.list + '목록</button></div>';
-    } else {
-      html = '<div class="body mid"><div class="grid st" style="--cols:3">' + KB.zones.map(function (zz, i) {
-        return tileHtml(zz, a.zone === zz.id, { icon: zz.icon, sub: zz.desc, i: i, cls: "zt" });
-      }).join("") + '</div></div>';
-    }
+  // ---------------- 아픈 곳 고르기: 전신 → 큰 부위 확대 → 세부 부위(좌우) ----------------
+  VIEWS.spot = function (a) {
     return {
-      title: "어디가 불편하세요?",
-      help: gl ? "몸에서 아픈 곳을 눌러 주세요 · 끌면 돌아가요" : "가장 불편한 곳 하나를 골라 주세요",
-      html: html,
-      foot: '<button class="btn primary" id="btnNext" type="button"' + (z ? "" : " disabled") + '>' + (z ? esc(z.label) + " · 다음" : "부위를 골라 주세요") + '</button>',
+      title: "어디가 아파요?",
+      help: "몸이나 이름을 눌러 주세요",
+      stage: stageHtml('<svg class="ldl" id="ldl" aria-hidden="true"></svg><div class="lbls" id="lbls" role="group" aria-label="몸 부위"></div>' + annHtml() +
+        '<div class="vtools"><button type="button" class="vt" id="btnFull" hidden>' + ICON.full + '<span>전체 보기</span></button><span class="sp"></span>' +
+        '<span class="seg2" id="sideSeg" role="group" aria-label="왼쪽 오른쪽" hidden><button type="button" data-s="right" aria-pressed="false">오른쪽</button><button type="button" data-s="left" aria-pressed="false">왼쪽</button></span>' +
+        '<button type="button" class="vt" id="btnTurn">' + ICON.turn + '<span>뒤쪽 보기</span></button></div>', "pick", "부위"),
+      html: '<div class="zchips af">' + ["skin", "mind"].map(function (id) {
+        var z = byId(KB.zones, id);
+        return '<button type="button" class="zc" data-spot="' + id + '" aria-pressed="' + (a.spot === id) + '"><span aria-hidden="true">' + z.icon + '</span>' + esc(z.label) + '</button>';
+      }).join("") + '<button type="button" class="zc" id="btnSpotList">' + ICON.list + '목록</button></div>',
+      foot: '<button class="btn primary" id="btnNext" type="button" disabled>부위를 골라 주세요</button>',
       bind: function (el) {
-        function setZone(id, go) {
-          var zz = byId(KB.zones, id);
-          if (!zz) return;
-          if (a.zone !== id) { a.symptoms = []; a.finding = null; }
-          a.zone = id; a.region = zz.region;
+        var lv = { g: -1, side: "left" }, items = [], colL = [], colR = [], lastBack = null, hover = null, turnBack = null;
+        var lbls = $("lbls"), ldl = $("ldl"), turn = $("btnTurn"), turnTx = turn.querySelector("span"), full = $("btnFull"), seg = $("sideSeg"), h2 = $("qTitle"), hp = $("qHelp");
+        var g0 = a.spot ? BD.groupOfSpot(a.spot) : -1;
+        if (g0 >= 0) { lv.g = g0; lv.side = a.side || "left"; }
+
+        function itemsFor() {
+          var out = [];
+          if (lv.g < 0) {
+            BD.GROUPS.forEach(function (g, gi) {
+              (g.lat ? ["right", "left"] : [null]).forEach(function (s) {
+                var P = g.pos, N = g.n;
+                if (s === "right") { P = [-P[0], P[1], P[2]]; N = [-N[0], N[1], N[2]]; }
+                out.push({ kind: "g", g: gi, side: s, P: P, N: N, html: esc(groupLabel(gi, s)), name: groupLabel(gi, s) });
+              });
+            });
+          } else {
+            var g = BD.GROUPS[lv.g];
+            for (var i = g.lo; i <= g.hi; i++) {
+              var id = BD.SPOTS[i], sp = spotById[id];
+              (g.lat ? [lv.side] : sp.lat ? ["right", "left"] : [null]).forEach(function (s) {
+                out.push({ kind: "s", spot: id, side: s, g: lv.g, P: BD.spotPos(id, s), N: BD.spotN(id, s), html: tagHtml(id, s, !g.lat && sp.lat), name: spotShort(id, s) });
+              });
+            }
+          }
+          return out;
+        }
+        function isOn(it) {
+          if (!a.spot || !spotById[a.spot]) return false;
+          if (it.kind === "g") return BD.groupOfSpot(a.spot) === it.g && (!it.side || it.side === a.side);
+          return it.spot === a.spot && (!it.side || it.side === a.side);
+        }
+        function build() {
+          items = itemsFor(); lastBack = null;
+          lbls.innerHTML = items.map(function (it, i) { return '<button type="button" class="lb" data-i="' + i + '" aria-pressed="false" aria-label="' + esc(it.name) + '">' + it.html + '</button>'; }).join("");
+          ldl.innerHTML = items.map(function () { return '<g><path d=""/><circle r="2.6" style="display:none"/></g>'; }).join("");
+          items.forEach(function (it, i) { it.el = lbls.children[i]; it.ln = ldl.children[i]; it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; });
+          qa(lbls, ".lb").forEach(function (b) { b.addEventListener("click", function () { choose(items[+b.getAttribute("data-i")]); }); });
+          paint(); texts();
+        }
+        function paint() {
+          items.forEach(function (it) {
+            var on = isOn(it);
+            it.el.setAttribute("aria-pressed", on ? "true" : "false");
+            it.ln.setAttribute("class", on ? "on" : "");
+          });
+          qa(el, ".zc[data-spot]").forEach(function (c) { c.setAttribute("aria-pressed", c.getAttribute("data-spot") === a.spot ? "true" : "false"); });
+          var nb = $("btnNext");
+          nb.disabled = !a.spot;
+          nb.textContent = a.spot ? spotShort(a.spot, a.side) + " · 다음" : "부위를 골라 주세요";
+          var pd = qa(el, ".pinfo dd")[1];
+          if (pd) { pd.textContent = a.spot ? spotShort(a.spot, a.side) : "—"; pd.className = a.spot ? "" : "na"; }
+        }
+        function texts() {
+          var g = lv.g >= 0 ? BD.GROUPS[lv.g] : null;
+          h2.textContent = g ? groupLabel(lv.g, lv.side) + " 어디가 아파요?" : "어디가 아파요?";
+          hp.textContent = g ? "가장 아픈 곳 하나를 골라 주세요" : "몸이나 이름을 눌러 주세요 · 끌면 돌아가요";
+          full.hidden = !g; turn.hidden = !!g; seg.hidden = !(g && g.lat);
+          qa(seg, "button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-s") === lv.side ? "true" : "false"); });
+        }
+        function opts(viewChange) {
+          var sel = selOf(a), o = { mode: "pick", sel: sel, organ: null, heat: sel ? 0.85 : 0, sway: lv.g < 0 ? 0.3 : 0.16 };
+          if (lv.g < 0) { o.group = -1; if (viewChange || !has3d()) { o.view = "full"; o.yaw = state.flip ? Math.PI : 0; } }
+          else {
+            o.group = lv.g; o.gside = lv.side;
+            if (viewChange || !has3d()) o.view = "group";
+            // 고른 곳이 카메라 반대편이면 그쪽으로 돌려 준다 (예: 머리에서 뒷머리)
+            if (has3d() && sel && BD.groupOfSpot(sel.spot) === lv.g) {
+              var P = BD.spotPos(sel.spot, sel.side), N = BD.spotN(sel.spot, sel.side);
+              if (!B3D.facing(P, N)) { o.view = "group"; o.yaw = Math.atan2(N[0], N[2]) + (Math.abs(N[0]) < 0.5 ? 0.25 : 0); }
+            }
+          }
+          return o;
+        }
+        function push(viewChange) { var o = opts(viewChange); if (viewChange) use3d(o, frame); else setStage(o); }
+        function setSpot(id, side) {
+          var sp = spotById[id];
+          if (!sp) return;
+          if (a.spot !== id) {
+            a.symptoms = a.symptoms.filter(function (s) { return sp.syms.indexOf(s) !== -1; });
+            a.finding = null;
+          }
+          a.spot = id; a.side = sp.lat ? (side || "left") : null; a.zone = sp.zone; a.region = sp.region;
           haptic();
-          qa(el, ".hot").forEach(function (h) { h.classList.toggle("on", h.getAttribute("data-z") === id); });
-          qa(el, ".zc[data-z],.zt").forEach(function (c) { c.setAttribute("aria-pressed", (c.getAttribute("data-z") || c.getAttribute("data-id")) === id ? "true" : "false"); });
-          var nb = $("btnNext"); nb.disabled = false; nb.textContent = zz.label + " · 다음";
-          if (has3d()) B3D.set({ mode: "pick", zone: id, sway: 0.3 });
-          if (go) pick(goNext);
         }
-        if (gl) {
-          var turn = $("btnTurn"), turnLabel = turn.querySelector("span"), back = null;
-          B3D.onPick = function (id) { setZone(id); };
-          use3d({ mode: "pick", zone: a.zone, organ: null, view: "full", yaw: state.flip ? Math.PI : 0, sway: 0.3 }, function () {
-            var st = $("stage"); if (!st) return;
-            qa(st, ".hot").forEach(function (h) {
-              var P = Body3D.ZONE_POS[h.getAttribute("data-z")], pt = projectPt(P);
-              h.classList.toggle("hid", !pt || !B3D.facing(P));
-              if (pt) h.style.transform = "translate(" + pt.x.toFixed(1) + "px," + pt.y.toFixed(1) + "px)";
-            });
-            var isBack = Math.cos(B3D.yaw()) < 0;
-            if (isBack !== back) { back = isBack; turnLabel.textContent = isBack ? "앞쪽 보기" : "뒤쪽 보기"; }
-            var zz = a.zone ? byId(KB.zones, a.zone) : null, P = zz ? Body3D.ZONE_POS[zz.id] : null;
-            if (P && BODY_ZONES.indexOf(zz.id) !== -1 && !B3D.facing(P)) P = null;
-            placeCo(P, '<small>' + esc(zz ? zz.desc : "") + '</small>' + esc(zz ? zz.label : ""), zz ? zz.id : "");
-          });
-          qa(el, ".hot,.zc[data-z]").forEach(function (h) { h.addEventListener("click", function () { setZone(h.getAttribute("data-z")); }); });
-          turn.addEventListener("click", function () {
-            state.flip = Math.cos(B3D.yaw()) >= 0;
-            B3D.set({ mode: "pick", zone: a.zone, view: "full", yaw: state.flip ? Math.PI : 0, sway: 0.3 });
-          });
-          $("btnZoneList").addEventListener("click", function () {
-            openSheet('<h2 id="sheetTitle">부위 고르기<button class="ib" type="button" data-close aria-label="닫기">' + ICON.close + '</button></h2><div class="grid" style="--cols:3">' +
-              KB.zones.map(function (zz, i) { return tileHtml(zz, a.zone === zz.id, { icon: zz.icon, sub: zz.desc, i: i }); }).join("") + '</div>', function (box) {
-              qa(box, ".tile").forEach(function (b) { b.addEventListener("click", function () { closeSheet(); setZone(b.getAttribute("data-id"), true); }); });
-            });
-          });
-        } else {
-          use3d({}, null);
-          qa(el, ".zt").forEach(function (b) { b.addEventListener("click", function () { setZone(b.getAttribute("data-id"), true); }); });
+        function zoom(gi, side, pre) {
+          lv.g = gi; lv.side = side || "left";
+          if (pre) setSpot(pre.spot, pre.side);
+          build(); push(true);
         }
-        $("btnNext").addEventListener("click", function () { if (a.zone) goNext(); });
+        function choose(it) {
+          if (it.kind === "g") { haptic(); zoom(it.g, it.side || lv.side, null); return; }
+          setSpot(it.spot, it.side); paint(); push(false);
+        }
+        function assign(back) {
+          colL = []; colR = [];
+          var cen = [];
+          items.forEach(function (it) {
+            if (Math.abs(it.P[0]) < 0.02) { cen.push(it); return; }
+            ((it.P[0] < 0) !== back ? colL : colR).push(it); // 앞에서 보면 환자의 오른쪽이 화면 왼쪽
+          });
+          cen.sort(function (p, q) { return q.P[1] - p.P[1]; }).forEach(function (it) { (colL.length <= colR.length ? colL : colR).push(it); });
+          [colL, colR].forEach(function (col, ci) { col.sort(function (p, q) { return q.P[1] - p.P[1]; }); col.forEach(function (it) { it.col = ci ? 1 : -1; }); });
+        }
+        function stack(col, top, bot) {
+          var n = col.length, gap = 6, need = 0, i, y;
+          if (!n) return;
+          col.forEach(function (it) { need += it.h; });
+          if (need + gap * (n - 1) > bot - top) gap = Math.max(1, (bot - top - need) / Math.max(1, n - 1));
+          for (i = 0; i < n; i++) { y = i ? col[i - 1].y + col[i - 1].h / 2 + gap + col[i].h / 2 : top + col[i].h / 2; col[i].y = Math.max(col[i].y0, y); }
+          for (i = n - 1; i >= 0; i--) { y = i < n - 1 ? col[i + 1].y - col[i + 1].h / 2 - gap - col[i].h / 2 : bot - col[i].h / 2; if (col[i].y > y) col[i].y = y; }
+          for (i = 0; i < n; i++) { y = i ? col[i - 1].y + col[i - 1].h / 2 + gap + col[i].h / 2 : top + col[i].h / 2; if (col[i].y < y) col[i].y = y; }
+        }
+        // 매 프레임: 이름표를 양쪽 열에 겹치지 않게 놓고 몸까지 지시선을 긋는다
+        function frame() {
+          var st = $("stage");
+          if (!st || !items.length) return;
+          var W = st.clientWidth, H = st.clientHeight, top = 48, bot = H - 30, back = isBack(), minX = W, maxX = 0;
+          if (back !== lastBack) { lastBack = back; assign(back); }
+          items.forEach(function (it) {
+            var pt = projectPt(it.P);
+            it.pt = pt; it.vis = !!pt && facingPt(it.P, it.N) && pt.x > -4 && pt.x < W + 4 && pt.y > 0 && pt.y < H;
+            it.y0 = pt ? Math.max(top + it.h / 2, Math.min(bot - it.h / 2, pt.y)) : (top + bot) / 2;
+            if (pt) { minX = Math.min(minX, pt.x); maxX = Math.max(maxX, pt.x); }
+          });
+          stack(colL, top, bot); stack(colR, top, bot);
+          var wl = 0, wr = 0;
+          colL.forEach(function (it) { wl = Math.max(wl, it.w); }); colR.forEach(function (it) { wr = Math.max(wr, it.w); });
+          var eL = Math.max(8 + wl, Math.min(minX - 34, W / 2 - 40)), eR = Math.min(W - 8 - wr, Math.max(maxX + 34, W / 2 + 40));
+          items.forEach(function (it) {
+            var x = it.col < 0 ? eL - it.w : eR, y = it.y - it.h / 2, tf = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+            if (it._tf !== tf) { it.el.style.transform = tf; it._tf = tf; }
+            var d = "";
+            if (it.vis) {
+              var ex = it.col < 0 ? eL : eR, sx = ex + (it.col < 0 ? 9 : -9);
+              d = "M" + ex.toFixed(1) + " " + it.y.toFixed(1) + "H" + sx.toFixed(1) + "L" + it.pt.x.toFixed(1) + " " + it.pt.y.toFixed(1);
+            }
+            if (it._d !== d) {
+              it.ln.firstChild.setAttribute("d", d);
+              var c = it.ln.lastChild;
+              if (d) { c.setAttribute("cx", it.pt.x.toFixed(1)); c.setAttribute("cy", it.pt.y.toFixed(1)); }
+              c.style.display = d ? "" : "none"; it._d = d;
+            }
+          });
+          var sel = selOf(a), P = sel ? BD.spotPos(sel.spot, sel.side) : null;
+          placeAnn(P && facingPt(P, BD.spotN(sel.spot, sel.side)) ? P : null, "", "pick", lv.g < 0 ? 0.1 : 0.07);
+          if (lv.g < 0 && back !== turnBack) { turnBack = back; turnTx.textContent = back ? "앞쪽 보기" : "뒤쪽 보기"; }
+        }
+        function markHover() {
+          items.forEach(function (it) {
+            var on = !!hover && (it.kind === "g" ? hover.group === it.g && (!it.side || it.side === hover.side) : hover.spot === it.spot && (!it.side || it.side === hover.side));
+            it.el.classList.toggle("hv", on);
+          });
+        }
+        if (B3D) {
+          B3D.onPick = function (h) {
+            var g = BD.GROUPS[h.group];
+            if (!g) return;
+            if (lv.g === h.group && (!g.lat || h.side === lv.side)) { setSpot(h.spot, h.side); paint(); push(false); return; }
+            zoom(h.group, g.lat ? h.side : lv.side, h);
+          };
+          B3D.onHover = function (h) { hover = h; markHover(); };
+        }
+        turn.addEventListener("click", function () { state.flip = !isBack(); haptic(); push(true); });
+        full.addEventListener("click", function () { lv.g = -1; haptic(); build(); push(true); });
+        qa(seg, "button").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var s = b.getAttribute("data-s");
+            if (s === lv.side) return;
+            lv.side = s;
+            if (a.spot && spotById[a.spot].lat && BD.groupOfSpot(a.spot) === lv.g) a.side = s;
+            haptic(); build(); push(true);
+          });
+        });
+        qa(el, ".zc[data-spot]").forEach(function (c) {
+          c.addEventListener("click", function () { setSpot(c.getAttribute("data-spot"), null); paint(); push(false); });
+        });
+        $("btnSpotList").addEventListener("click", function () { openSpotList(a, function (id, side) { setSpot(id, side); var gi = BD.groupOfSpot(id); if (gi >= 0) zoom(gi, side || lv.side, null); else { paint(); push(false); } }); });
+        $("btnNext").addEventListener("click", function () { if (a.spot) goNext(); });
+        build();
+        use3d(opts(true), frame);
       }
     };
   };
+  // 목록으로 고르기 (3D 를 쓰기 어려울 때 · 화면 읽기 프로그램)
+  function openSpotList(a, done) {
+    var html = '<h2 id="sheetTitle">목록에서 고르기<button class="ib" type="button" data-close aria-label="닫기">' + ICON.close + '</button></h2>';
+    KB.zones.forEach(function (z) {
+      var list = KB.spots.filter(function (s) { return s.zone === z.id; });
+      html += '<div class="slab">' + esc(z.label) + '</div>' + list.map(function (s) {
+        var b = function (side, txt) { var on = a.spot === s.id && (!s.lat || a.side === side); return '<button type="button" class="btn sm" data-id="' + s.id + '" data-side="' + (side || "") + '" aria-pressed="' + on + '" aria-label="' + esc(spotName(s.id, side)) + '">' + txt + '</button>'; };
+        return '<div class="srow"><span>' + esc(s.label) + '</span>' + (s.lat ? b("right", "오른쪽") + b("left", "왼쪽") : b(null, "고르기")) + '</div>';
+      }).join("");
+    });
+    openSheet(html, function (box) {
+      qa(box, "[data-id]").forEach(function (b) { b.addEventListener("click", function () { closeSheet(); done(b.getAttribute("data-id"), b.getAttribute("data-side") || null); }); });
+    });
+  }
 
   function leadOrgan(a) {
     if (!a.symptoms.length) return null;
@@ -752,25 +1114,25 @@ __BODY3D_JS__
     } catch (e) { return null; }
   }
   VIEWS.symptoms = function (a) {
-    var z = byId(KB.zones, a.zone), list = z.syms.map(findSym), cols = list.length > 6 ? 3 : 2, gl = has3d();
+    var list = symList(a), cols = list.length > 6 ? 3 : 2;
     return {
       title: "어떤 증상이 있나요?",
-      help: z.label + " · 해당하는 걸 모두 눌러 주세요",
-      html: (gl ? stageHtml(coHtml() + '<p class="shint" id="shint">증상을 누르면 관련 부위가 빛나요</p>', "sm") : "") + '<div class="body' + (gl ? "" : " mid") + '"><div class="grid st' + (cols === 3 ? " c3" : "") + '" style="--cols:' + cols + '">' +
+      help: (a.spot ? spotShort(a.spot, a.side) : lab(KB.zones, a.zone)) + " · 해당하는 걸 모두 눌러 주세요",
+      stage: stageHtml(annHtml(), "sm", "증상 영상"),
+      html: '<div class="body af"><div class="grid st' + (cols === 3 ? " c3" : "") + '" style="--cols:' + cols + '">' +
         list.map(function (s, i) { return tileHtml(s, a.symptoms.indexOf(s.id) !== -1, { multi: true, icon: s.icon, label: s.short || s.label, i: i }); }).join("") + '</div></div>',
       foot: '<button class="btn primary" id="btnNext" type="button"></button>',
       bind: function (el) {
         var cur;
-        state.coTag = "관련 부위";
+        state.coTag = "관련 부위"; state.coSel = selOf(a);
         function refresh() {
           var n = a.symptoms.length, nb = $("btnNext");
           nb.disabled = !n; nb.textContent = n ? n + "개 골랐어요 · 다음" : "하나 이상 골라 주세요";
           var org = leadOrgan(a);
-          if (org !== cur) { cur = org; state.coOrgan = org; if (has3d()) B3D.set({ mode: "xray", organ: org, sway: 0.35 }); }
-          if ($("shint")) $("shint").hidden = !!org;
+          if (org !== cur) { cur = org; state.coOrgan = org; use3d(xrayOpts(a, org), organHook); }
         }
         state.coOrgan = cur = leadOrgan(a);
-        if (gl) use3d({ mode: "xray", zone: null, organ: cur, view: a.zone, sway: 0.35 }, organHook);
+        use3d(xrayOpts(a, cur), organHook);
         toggleMulti(el, a.symptoms, function (id, on) {
           if (on) { var s = findSym(id); if (s && s.flag) showFlagModal([{ level: s.flag, code: "sym:" + s.id, title: s.label, reason: s.flagReason }]); }
           refresh();
@@ -790,7 +1152,7 @@ __BODY3D_JS__
     return {
       title: "언제부터 그랬어요?",
       help: "처음 시작된 때를 골라 주세요",
-      html: '<div class="body mid"><div class="grid st" style="--cols:2" role="radiogroup">' + KB.since.map(function (x, i) {
+      html: '<div class="body mid af"><div class="grid st" style="--cols:2" role="radiogroup">' + KB.since.map(function (x, i) {
         return '<button type="button" class="tile sv" data-id="' + x.id + '" aria-pressed="' + (a.since === x.id) + '" style="--i:' + i + '"><b>' + esc(x.label) + '</b><small>' + esc(x.desc) + '</small>' +
           '<span class="tlb" aria-hidden="true"><i style="--w:' + W[i] + '%"></i></span></button>';
       }).join("") + '</div></div>',
@@ -810,8 +1172,8 @@ __BODY3D_JS__
     return {
       title: "처음엔 어떻게 시작됐어요?",
       help: "내 느낌과 비슷한 그래프를 골라 주세요",
-      html: '<div class="body mid"><div class="grid st" style="--cols:2" role="radiogroup">' + KB.onsets.map(function (o, i) {
-        return '<button type="button" class="tile gc tall" data-id="' + o.id + '" aria-pressed="' + (a.onset === o.id) + '" aria-label="' + esc(o.short + " — " + o.desc) + '" style="--i:' + i + '">' +
+      html: '<div class="body mid af"><div class="grid st" style="--cols:2" role="radiogroup">' + KB.onsets.map(function (o, i) {
+        return '<button type="button" class="tile gc" data-id="' + o.id + '" aria-pressed="' + (a.onset === o.id) + '" aria-label="' + esc(o.short + " — " + o.desc) + '" style="--i:' + i + '">' +
           graphSvg(o.id, "", ONSET_X[o.id] + " →") + '<b>' + esc(o.short) + '</b><small>' + esc(o.desc) + '</small></button>';
       }).join("") + '</div></div>',
       bind: function (el) { bindSingle(el, ".gc", function (id) { a.onset = id; }); }
@@ -821,7 +1183,7 @@ __BODY3D_JS__
     return {
       title: "그 뒤로는 어때요?",
       help: "처음부터 지금까지 아픈 정도의 변화예요",
-      html: '<div class="body mid"><div class="grid st" style="--cols:2" role="radiogroup">' + KB.courses.map(function (o, i) {
+      html: '<div class="body mid af"><div class="grid st" style="--cols:2" role="radiogroup">' + KB.courses.map(function (o, i) {
         return '<button type="button" class="tile gc" data-id="' + o.id + '" aria-pressed="' + (a.course === o.id) + '" style="--i:' + i + '">' +
           graphSvg(o.id, "처음", "지금") + '<b>' + esc(o.short || o.label) + '</b></button>';
       }).join("") + '</div></div>',
@@ -836,7 +1198,7 @@ __BODY3D_JS__
   function singleList(a, key, list, title, help, icons) {
     return {
       title: title, help: help,
-      html: '<div class="body mid"><div class="grid st" style="--cols:1" role="radiogroup">' + list.map(function (o, i) {
+      html: '<div class="body mid af"><div class="grid st" style="--cols:1" role="radiogroup">' + list.map(function (o, i) {
         return tileHtml(o, a[key] === o.id, { i: i, cls: "row", icon: icons ? icons[i] : null });
       }).join("") + '</div></div>',
       bind: function (el) { bindSingle(el, ".tile", function (id) { a[key] = id; }); }
@@ -860,10 +1222,10 @@ __BODY3D_JS__
     return {
       title: "잴 수 있는 것만 알려 주세요",
       help: "못 쟀으면 그냥 넘어가도 돼요",
-      html: '<div class="body mid"><div class="vrs st">' + ["temp", "hr", "spo2"].map(function (k, i) {
+      html: '<div class="body mid af"><div class="vrs st">' + ["temp", "hr", "spo2"].map(function (k, i) {
         var d = VDEF[k], v = a.vitals[k];
         return '<div class="vr' + (v !== null ? " on" : "") + '" data-k="' + k + '" style="--i:' + i + '">' +
-          '<button type="button" class="vh" aria-expanded="' + (v !== null) + '"><span class="vi" aria-hidden="true">' + d.ico + '</span><span class="vl">' + d.label + '<small>' + d.sub + '</small></span><span class="vv"></span><span class="vt"></span></button>' +
+          '<button type="button" class="vh" aria-expanded="' + (v !== null) + '"><span class="vi" aria-hidden="true">' + d.ico + '</span><span class="vl">' + d.label + '<small>' + d.sub + '</small></span><span class="vv"></span><span class="vt2"></span></button>' +
           '<div class="vc"><button type="button" class="stp" data-d="-1" aria-label="' + d.label + ' 낮추기">−</button>' +
           '<input type="range" min="' + d.min + '" max="' + d.max + '" step="' + d.step + '" value="' + (v !== null ? v : d.def) + '" aria-label="' + d.label + '">' +
           '<button type="button" class="stp" data-d="1" aria-label="' + d.label + ' 올리기">+</button></div></div>';
@@ -872,7 +1234,7 @@ __BODY3D_JS__
       bind: function (el) {
         function foot() { var any = ["temp", "hr", "spo2"].some(function (k) { return a.vitals[k] !== null; }); $("btnNext").textContent = any ? "다음" : "안 쟀어요 · 다음"; }
         qa(el, ".vr").forEach(function (row) {
-          var k = row.getAttribute("data-k"), d = VDEF[k], r = row.querySelector("input"), vv = row.querySelector(".vv"), vt = row.querySelector(".vt"), vh = row.querySelector(".vh");
+          var k = row.getAttribute("data-k"), d = VDEF[k], r = row.querySelector("input"), vv = row.querySelector(".vv"), vt = row.querySelector(".vt2"), vh = row.querySelector(".vh");
           function norm(x) { x = Math.max(d.min, Math.min(d.max, x)); return k === "temp" ? Math.round(x * 10) / 10 : Math.round(x); }
           function paint() {
             var v = a.vitals[k], on = v !== null;
@@ -901,7 +1263,7 @@ __BODY3D_JS__
   function multiList(a, key, list, title, help) {
     return {
       title: title, help: help,
-      html: '<div class="body mid"><div class="grid st" style="--cols:2">' + list.map(function (o, i) { return tileHtml(o, a[key].indexOf(o.id) !== -1, { multi: true, icon: o.icon, i: i }); }).join("") + '</div></div>',
+      html: '<div class="body mid af"><div class="grid st" style="--cols:2">' + list.map(function (o, i) { return tileHtml(o, a[key].indexOf(o.id) !== -1, { multi: true, icon: o.icon, i: i }); }).join("") + '</div></div>',
       foot: '<button class="btn primary" id="btnNext" type="button"></button>',
       bind: function (el) {
         function foot() { var n = a[key].length; $("btnNext").textContent = n ? n + "개 골랐어요 · 다음" : "없어요 · 다음"; }
@@ -916,7 +1278,7 @@ __BODY3D_JS__
   function nrsLabel(n) { for (var i = 0; i < KB.nrs.length; i++) if (n <= KB.nrs[i].max) return KB.nrs[i].label; return ""; }
   function paintFace(n) {
     var t = n / 10, hue = Math.round(168 - 168 * t), k = 5 - n;
-    $("fBg").setAttribute("fill", "hsl(" + hue + ",72%," + (58 - t * 6) + "%)");
+    $("fBg").setAttribute("fill", "hsl(" + hue + ",72%," + (55 - t * 6) + "%)");
     $("fMo").setAttribute("d", "M33 " + (67 - t * 2) + " Q50 " + (67 + k * 2.6) + " 67 " + (67 - t * 2));
     var ey = Math.max(1.6, 5.2 - Math.max(0, n - 5) * 0.75);
     $("fEyL").setAttribute("ry", ey); $("fEyR").setAttribute("ry", ey);
@@ -925,25 +1287,29 @@ __BODY3D_JS__
     $("fBrL").style.opacity = $("fBrR").style.opacity = n >= 4 ? 0.85 : 0;
   }
   VIEWS.nrs = function (a) {
-    var ticks = "";
+    var ticks = "", sel = selOf(a);
     for (var n = 0; n <= 10; n++) ticks += '<button type="button" data-n="' + n + '" aria-label="' + n + '점">' + n + '</button>';
     return {
-      title: "지금 얼마나 아프거나 불편해요?",
+      title: "지금 얼마나 아파요?",
       help: "0은 괜찮음, 10은 참을 수 없을 만큼이에요",
-      html: '<div class="body mid nrs"><svg class="face" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="fGl" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' +
+      stage: stageHtml(annHtml() + '<div class="cbar" aria-hidden="true"><span>10</span><i><b id="cbm"></b></i><span>0</span></div>', "sm", "통증 지도"),
+      html: '<div class="body af nrs"><div class="nrow"><svg class="face" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="fGl" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' +
         '<circle id="fBg" cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" fill="url(#fGl)"/>' +
-        '<g fill="none" stroke="#14203f" stroke-width="3.6" stroke-linecap="round"><path id="fBrL" d="M28 31 L43 31"/><path id="fBrR" d="M57 31 L72 31"/><path id="fMo" d="M33 67 Q50 75 67 67"/></g>' +
-        '<g fill="#14203f"><ellipse id="fEyL" cx="37" cy="44" rx="4.3" ry="5.2"/><ellipse id="fEyR" cx="63" cy="44" rx="4.3" ry="5.2"/></g></svg>' +
-        '<div class="nv"><b id="nrsVal">' + a.nrs + '</b> / 10</div><div class="nl" id="nrsLab"></div>' +
-        '<input type="range" class="nr" id="nrs" min="0" max="10" step="1" value="' + a.nrs + '" aria-label="통증 정도 0에서 10">' +
-        '<div class="ticks">' + ticks + '</div></div>',
+        '<g fill="none" stroke="#0b1620" stroke-width="3.8" stroke-linecap="round"><path id="fBrL" d="M28 31 L43 31"/><path id="fBrR" d="M57 31 L72 31"/><path id="fMo" d="M33 67 Q50 75 67 67"/></g>' +
+        '<g fill="#0b1620"><ellipse id="fEyL" cx="37" cy="44" rx="4.3" ry="5.2"/><ellipse id="fEyR" cx="63" cy="44" rx="4.3" ry="5.2"/></g></svg>' +
+        '<div class="nv"><b id="nrsVal">' + a.nrs + '</b><span>/ 10</span><em id="nrsLab"></em></div></div>' +
+        '<input type="range" class="nr" id="nrs" min="0" max="10" step="1" value="' + a.nrs + '" aria-label="통증 정도 0에서 10"><div class="ticks">' + ticks + '</div></div>',
       foot: '<button class="btn primary" id="btnNext" type="button">다음</button>',
       bind: function (el) {
         var r = $("nrs");
+        state.coSel = sel; state.coOrgan = null;
+        use3d(sel ? xrayOpts(a, null, a.nrs / 10) : { mode: "intro", sel: null, organ: null, heat: 0, group: -1, view: "full", sway: 0.3 }, organHook);
         function upd(n, buzz) {
           if (buzz && n !== a.nrs) haptic();
           a.nrs = n; r.value = n; $("nrsVal").textContent = n; $("nrsLab").textContent = nrsLabel(n); paintFace(n);
           qa(el, ".ticks button").forEach(function (b) { b.classList.toggle("on", +b.getAttribute("data-n") === n); });
+          if ($("cbm")) $("cbm").style.bottom = (n * 10) + "%";
+          if (sel && buzz) { var o = xrayOpts(a, null, n / 10); delete o.view; setStage(o); }
         }
         r.addEventListener("input", function () { upd(parseInt(r.value, 10), true); });
         qa(el, ".ticks button").forEach(function (b) { b.addEventListener("click", function () { upd(+b.getAttribute("data-n"), true); }); });
@@ -959,7 +1325,7 @@ __BODY3D_JS__
     return {
       title: "더 알려 줄 게 있나요?",
       help: "없으면 건너뛰어도 돼요",
-      html: '<div class="body mid"><textarea id="freeText" maxlength="1000" rows="4" aria-label="더 하고 싶은 말" placeholder="예) 새벽에 더 심해요. 검진 CT에서 간유리 음영이 있다고 들었어요."></textarea>' +
+      html: '<div class="body mid af"><textarea id="freeText" maxlength="1000" rows="4" aria-label="더 하고 싶은 말" placeholder="예) 새벽에 더 심해요. 계단 내려갈 때 무릎이 시큰해요."></textarea>' +
         '<div class="kw"><span>알아들은 말</span><span id="kwChips"></span><span class="cnt"><span id="txtCount">0</span>/1000</span></div></div>',
       foot: '<button class="btn primary" id="btnSubmit" type="button"></button>',
       bind: function () {
@@ -981,29 +1347,33 @@ __BODY3D_JS__
   // ---------------- 시작 화면 ----------------
   function renderIntro(dir) {
     state.view = "intro";
-    show(stageHtml('<div class="halo" aria-hidden="true"></div>') +
-      '<div class="hero"><span class="tag"><i></i>AI 문진 · 3D 인체</span><h1 id="qTitle" tabindex="-1">어디가 불편한지<br><em>몸을 눌러 알려 주세요</em></h1>' +
-      '<p>몇 가지만 답하면 의심되는 질환과 가야 할 진료과, 의사에게 보여 줄 요약지를 만들어 드려요.</p></div>' +
-      '<div class="foot"><button class="btn primary" id="btnStart" type="button">진료 시작하기</button></div>' +
-      '<p class="fine">약 3분 · 진단이 아닌 진료 전 참고용이에요 · 응급이면 <a href="tel:119">119</a></p>', dir || 1, "s-intro");
-    use3d({ mode: "intro", zone: null, organ: null, view: "full", spin: true }, null);
+    show('<div class="side"><div class="hero"><span class="tag"><i></i>AI 문진 · 3D 판독</span><h1 id="qTitle" tabindex="-1">아픈 곳을<br><em>몸에서 바로 짚어 주세요</em></h1>' +
+      '<p>관절 하나, 왼쪽·오른쪽까지 고르면 의심 질환과 가야 할 진료과를 알려 드려요.</p></div>' +
+      '<ol class="flow af" aria-label="진료 순서">' + ["접수", "아픈 곳", "증상", "문진", "결과지"].map(function (t) { return '<li><span>' + t + '</span></li>'; }).join("") + '</ol>' +
+      '<div class="foot af"><button class="btn primary" id="btnStart" type="button">진료 시작하기</button></div>' +
+      '<p class="fine af">약 3분 · 진단이 아닌 진료 전 참고용이에요 · 응급이면 <a href="tel:119">119</a></p></div>' +
+      stageHtml("", "intro", "인체 스캔", {}), dir || 1, "s-intro");
+    use3d({ mode: "intro", sel: null, organ: null, heat: 0, group: -1, view: "full", spin: true, scan: true }, null);
     $("btnStart").addEventListener("click", startWizard);
     focusTitle();
   }
 
   // ---------------- 분석 · 정밀 문진 ----------------
   function runScan(title, sub, steps, ms) {
-    show(stageHtml('<div class="halo" aria-hidden="true"></div>') + '<div class="q c"><h2 id="qTitle" tabindex="-1">' + esc(title) + '</h2><p>' + esc(sub) + '</p></div>' +
-      '<ul class="slist">' + steps.map(function (t) { return '<li><i></i>' + esc(t) + '</li>'; }).join("") + '</ul>', 1, "s-scan");
-    use3d({ mode: "intro", zone: null, organ: null, view: "full", spin: true }, null);
+    var sel = selOf(state.answers);
+    show('<div class="side"><div class="q c af"><h2 id="qTitle" tabindex="-1">' + esc(title) + '</h2><p>' + esc(sub) + '</p></div>' +
+      '<ul class="slist af">' + steps.map(function (t) { return '<li><i></i><span>' + esc(t) + '</span><em>대기</em></li>'; }).join("") + '</ul></div>' +
+      stageHtml(annHtml(), "scan", "분석 중"), 1, "s-scan");
+    state.coSel = sel; state.coOrgan = null;
+    use3d({ mode: "intro", sel: sel, organ: null, heat: sel ? 0.7 : 0, group: -1, view: "full", spin: true, scan: true }, sel ? organHook : null);
     focusTitle();
     var lis = qa($("app").lastChild, ".slist li"), per = REDUCED ? 0 : ms / steps.length;
     return new Promise(function (resolve) {
       var i = 0;
       (function tick() {
-        if (i > 0) { lis[i - 1].className = "ok"; lis[i - 1].querySelector("i").textContent = "✓"; }
+        if (i > 0) { lis[i - 1].className = "ok"; lis[i - 1].querySelector("em").textContent = "완료"; }
         if (i >= lis.length) { setTimeout(resolve, REDUCED ? 0 : 220); return; }
-        lis[i].className = "on"; i++;
+        lis[i].className = "on"; lis[i].querySelector("em").textContent = "분석 중"; i++;
         setTimeout(tick, per);
       })();
     });
@@ -1034,19 +1404,19 @@ __BODY3D_JS__
     if (!q) { submit(); return; }
     state.view = "deep";
     var n = state.fuTrail.length, org = q.leaders.length ? organOf(q.leaders[0].id) : null;
-    var html = navHtml("deep", Math.min(1, (n + 1) / q.max), "맞춤 질문 " + (n + 1), '<button class="lk" id="btnSkipDeep" type="button">결과 보기</button>') +
-      stageHtml(coHtml() + '<div class="ldr" aria-label="지금까지의 분석, 가능성 높은 순">' + q.leaders.map(function (l) {
-        var prev = state.leaders[l.id] || 0;
-        return '<div><span>' + esc(shortName(l)) + '</span><b class="num" data-from="' + prev + '" data-to="' + l.pct + '">' + prev + '%</b><div class="tr"><i style="width:' + prev + '%" data-w="' + l.pct + '"></i></div></div>';
-      }).join("") + '</div>') +
-      '<div class="q"><span class="dtag"><i></i>후보를 좁히는 중</span><h2 id="qTitle" tabindex="-1">' + esc(q.q) + '</h2>' + (q.hint ? '<p>' + esc(q.hint) + '</p>' : "") + '</div>' +
-      '<div class="yn st" role="group" aria-labelledby="qTitle">' +
+    var html = '<div class="side">' + navHtml("deep", Math.min(1, (n + 1) / q.max), "맞춤 질문 " + (n + 1), '<button class="lk" id="btnSkipDeep" type="button">결과 보기</button>') + pinfoHtml(state.answers) +
+      '<div class="q af"><span class="dtag"><i></i>후보를 좁히는 중</span><h2 id="qTitle" tabindex="-1">' + esc(q.q) + '</h2>' + (q.hint ? '<p>' + esc(q.hint) + '</p>' : "") + '</div>' +
+      '<div class="yn st af" role="group" aria-labelledby="qTitle">' +
       '<button type="button" class="tile yes" data-ans="yes" style="--i:0"><span class="ic" aria-hidden="true">○</span>네</button>' +
       '<button type="button" class="tile no" data-ans="no" style="--i:1"><span class="ic" aria-hidden="true">✕</span>아니요</button>' +
-      '<button type="button" class="tile un" data-ans="unsure" style="--i:2">잘 모르겠어요</button></div>';
+      '<button type="button" class="tile un" data-ans="unsure" style="--i:2">잘 모르겠어요</button></div></div>' +
+      stageHtml(annHtml() + '<div class="ldr" aria-label="지금까지의 분석, 가능성 높은 순">' + q.leaders.map(function (l) {
+        var prev = state.leaders[l.id] || 0;
+        return '<div><span>' + esc(shortName(l)) + '</span><b class="num" data-from="' + prev + '" data-to="' + l.pct + '">' + prev + '%</b><div class="tr"><i style="width:' + prev + '%" data-w="' + l.pct + '"></i></div></div>';
+      }).join("") + '</div>', "", "정밀 문진");
     var el = show(html, dir, "s-deep");
-    state.coOrgan = org; state.coTag = "살펴보는 곳";
-    use3d({ mode: "xray", zone: null, organ: org, view: org || "full", viewType: "organ", sway: 0.4 }, organHook);
+    state.coOrgan = org; state.coTag = "살펴보는 곳"; state.coSel = selOf(state.answers);
+    use3d(xrayOpts(state.answers, org, 0.5), organHook);
     var next = {};
     q.leaders.forEach(function (l) { next[l.id] = l.pct; });
     state.leaders = next;
@@ -1172,24 +1542,32 @@ __BODY3D_JS__
       });
   }
 
-  // ---------------- 결과 ----------------
-  var TI = { emergency: "🚑", urgent: "⚠️", soon: "🏥", routine: "🏠" };
+  // ---------------- 결과 = 판독 리포트 ----------------
   function showResult(rec) {
     state.view = "result"; state.lastResult = rec;
-    var r = rec.result, t = r.triage, c0 = r.candidates[0] || null, org = c0 ? organOf(c0.id) : null;
-    var others = r.candidates.slice(1);
-    var html = '<div class="rh"><b id="qTitle" tabindex="-1">진료 결과지</b><small>' + esc(r.created_at) + '</small></div>' +
-      '<section class="tri ' + t.level + '" role="alert"><span class="ti" aria-hidden="true">' + TI[t.level] + '</span><div><h2>' + esc(t.title) + '</h2><p>' + esc(t.message) + '</p>' +
+    var r = rec.result, t = r.triage, c0 = r.candidates[0] || null, a = rec.answers || {}, org = c0 ? organOf(c0.id) : null;
+    var others = r.candidates.slice(1), sel = selOf(a);
+    if (org === "spot" && !sel) org = null;
+    var nsym = (a.symptoms || []).length, s0 = nsym ? findSym(a.symptoms[0]) : null, v = a.vitals || {}, nfu = Object.keys(a.followups || {}).length;
+    var vit = v.temp !== null && v.temp !== undefined ? "체온 " + v.temp + "℃" : v.hr ? "맥박 " + v.hr : v.spo2 ? "산소 " + v.spo2 + "%" : "측정 안 함";
+    var cells = [["나이 · 성별", a.age && a.sex ? lab(KB.ages, a.age) + "·" + (a.sex === "f" ? "여" : "남") : "—"],
+      ["아픈 곳", placeLabel(a, a.region)], ["시작", a.since ? lab(KB.since, a.since) : "—"], ["통증", (a.nrs || 0) + " / 10"]];
+    var html = '<div class="side">' +
+      '<div class="rh"><b id="qTitle" tabindex="-1">진료 결과지</b><small>' + esc(r.created_at) + '</small></div>' +
+      '<section class="tri ' + t.level + '" role="alert"><i class="led" aria-hidden="true"></i><div><h2>' + esc(t.title) + '</h2><p>' + esc(t.message) + '</p>' +
       (t.level === "emergency" ? callButtons(r.red_flags) : "") + '</div></section>' +
-      stageHtml(coHtml(), "sm") +
-      (c0 ? '<div class="rc"><div class="ring" style="--p:' + (REDUCED ? c0.pct : 0) + '" aria-label="후보 중 비율 ' + c0.pct + '%"><b class="num">' + (REDUCED ? c0.pct : 0) + '%</b></div>' +
+      '<dl class="pi4 af" aria-label="환자 정보">' + cells.map(function (c) { return '<div><dt>' + c[0] + '</dt><dd>' + esc(c[1]) + '</dd></div>'; }).join("") + '</dl>' +
+      '<ol class="rflow af" aria-label="판독 흐름"><li><b>증상</b><span>' + esc(s0 ? (s0.short || s0.label) + (nsym > 1 ? " 외 " + (nsym - 1) + "개" : "") : "—") + '</span></li>' +
+      '<li><b>측정</b><span>' + esc(vit) + '</span></li><li><b>문진</b><span>' + (nfu ? "맞춤 질문 " + nfu + "개" : "기본 문진") + '</span></li></ol>' +
+      (c0 ? '<div class="rc af"><div class="ring" style="--p:' + (REDUCED ? c0.pct : 0) + '" aria-label="후보 중 비율 ' + c0.pct + '%"><b class="num">' + (REDUCED ? c0.pct : 0) + '%</b></div>' +
         '<div class="rt"><small>가능성 1순위</small><h3>' + esc(shortName(c0)) + '</h3><span class="dept">' + esc(c0.dept) + '</span></div></div>' +
-        '<div class="oth">' + others.map(function (c) { return '<span>' + esc(shortName(c)) + '<b>' + c.pct + '%</b></span>'; }).join("") + '<em>%는 후보끼리 비교한 값</em></div>'
-        : '<div class="rc none">입력한 내용만으로는 질환을 좁히기 어려워요. 증상이 계속되면 가정의학과·내과 진찰을 받아 보세요.</div>') +
-      '<div class="acts"><button class="btn" id="btnNote" type="button">요약지</button><button class="btn" id="btnMore" type="button">자세히</button><button class="btn primary" id="btnNew" type="button">새로 접수</button></div>';
+        '<div class="oth af">' + others.map(function (c) { return '<span>' + esc(shortName(c)) + '<b>' + c.pct + '%</b></span>'; }).join("") + '<em>%는 후보끼리 비교한 값</em></div>'
+        : '<div class="rc none af">입력한 내용만으로는 질환을 좁히기 어려워요. 증상이 계속되면 가정의학과·내과 진찰을 받아 보세요.</div>') +
+      '<div class="acts af"><button class="btn" id="btnNote" type="button">요약지</button><button class="btn" id="btnMore" type="button">자세히</button><button class="btn primary" id="btnNew" type="button">새로 접수</button></div></div>' +
+      stageHtml(annHtml(), "sm", "판독 영상", a);
     var el = show(html, 1, "s-result");
-    if (org) { state.coOrgan = org; state.coTag = "의심 부위"; use3d({ mode: "xray", zone: null, organ: org, view: org, viewType: "organ", sway: 0.45 }, organHook); }
-    else use3d({ mode: "pick", zone: (rec.answers && rec.answers.zone) || null, organ: null, view: "full", sway: 0.3 }, null);
+    state.coOrgan = org; state.coTag = "의심 부위"; state.coSel = sel;
+    use3d(org || sel ? xrayOpts(a, org, 0.65) : { mode: "intro", sel: null, organ: null, heat: 0, group: -1, view: "full", sway: 0.3 }, organHook);
     qa(el, ".ring").forEach(function (ring) {
       if (REDUCED) return;
       var to = c0.pct, b = ring.querySelector("b");
@@ -1197,8 +1575,8 @@ __BODY3D_JS__
         var t0 = null;
         (function step(ts) {
           if (t0 === null) t0 = ts;
-          var k = Math.min(1, (ts - t0) / 1000), v = Math.round(to * (1 - Math.pow(1 - k, 3)));
-          ring.style.setProperty("--p", v); b.textContent = v + "%";
+          var k = Math.min(1, (ts - t0) / 1000), v2 = Math.round(to * (1 - Math.pow(1 - k, 3)));
+          ring.style.setProperty("--p", v2); b.textContent = v2 + "%";
           if (k < 1) requestAnimationFrame(step);
         })(performance.now());
       }, 300);
@@ -1247,7 +1625,11 @@ __BODY3D_JS__
 
   // ---------------- 기록함 ----------------
   var LEVEL_KO = { emergency: "응급", urgent: "우선 진료", soon: "외래 예약", routine: "경과 관찰" };
-  function placeLabel(zone, region) { var z = zone ? byId(KB.zones, zone) : null; return z ? z.label : lab(KB.regions, region); }
+  function placeLabel(a, region) {
+    if (a && a.spot && spotById[a.spot]) return spotShort(a.spot, a.side);
+    var z = a && a.zone ? byId(KB.zones, a.zone) : null;
+    return z ? z.label : lab(KB.regions, region);
+  }
   function openHistory() {
     var uid = userId();
     openSheet(histHead(uid), bindHistHead);
@@ -1257,7 +1639,7 @@ __BODY3D_JS__
       var map = {}, items = [];
       locals.forEach(function (r) {
         var c = r.result.candidates[0];
-        map[r.session_id] = { session_id: r.session_id, ts: r.ts || 0, created_at: r.created_at, place: placeLabel(r.answers.zone, r.answers.region), triage_level: r.result.triage.level,
+        map[r.session_id] = { session_id: r.session_id, ts: r.ts || 0, created_at: r.created_at, place: placeLabel(r.answers, r.answers.region), triage_level: r.result.triage.level,
           top_name: c ? shortName(c) : null, top_pct: c ? c.pct : null, local: true, server: r.source === "server" };
       });
       (serverItems || []).forEach(function (it) {
@@ -1351,13 +1733,15 @@ __BODY3D_JS__
     try {
       KB = JSON.parse($("medinavi-kb").textContent);
       ENGINE = window.MediNaviEngine.create(KB);
+      BD = window.Body3D;
       KB.conditions.forEach(function (c) { condById[c.id] = c; });
       (KB.organs || []).forEach(function (o) { organLabel[o.id] = o.label; });
-      try { B3D = window.Body3D ? window.Body3D.create() : null; } catch (e) { B3D = null; }
+      (KB.spots || []).forEach(function (s) { spotById[s.id] = s; });
+      try { B3D = BD ? BD.create() : null; } catch (e) { B3D = null; }
       if (B3D) {
         B3D.canvas.setAttribute("aria-label", "3D 인체 모형");
-        B3D.onFrame = function () { if (frameHook) frameHook(); };
-        B3D.onLost = function () { B3D = null; };
+        B3D.onFrame = tickHook;
+        B3D.onLost = function () { B3D = null; var el = $("stage"); if (el && el._vis) { flatRender(el, stageOpts || {}); tickHook(); } };
       }
       var uid = store.get(LS_UID);
       state.uid = uid && UID_RE.test(uid) ? uid : "guest";

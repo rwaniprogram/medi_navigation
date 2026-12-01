@@ -64,6 +64,7 @@ TRIAGE = {
 DISCLAIMER = "본 결과는 의학적 진단이 아니라 진료 전 참고용 정보입니다. 최종 진단과 치료는 반드시 의료진의 진찰을 통해 결정하세요."
 FU_ANS = ("yes", "no", "unsure")
 FU_KO = {"yes": "예", "no": "아니오", "unsure": "잘 모르겠어요"}
+SIDE_KO = {"left": "왼쪽", "right": "오른쪽"}
 NEG_RE = re.compile(r"[^.,!?\n]{0,6}?(없|아니|않|안 )")
 
 
@@ -97,6 +98,7 @@ class Engine:
         self.fu_by_id = {q["id"]: q for q in self.fu}
         self.zone_by_id = {z["id"]: z for z in kb.get("zones", [])}
         self.since_by_id = {x["id"]: x for x in kb.get("since", [])}
+        self.spot_by_id = {x["id"]: x for x in kb.get("spots", [])}
         self.fuc = kb.get("fuConfig") or {"min": 3, "max": 7, "temp": 3, "topK": 5, "minGain": 0.5, "stopShare": 92}
 
     # helpers -------------------------------------------------------------------------
@@ -118,6 +120,14 @@ class Engine:
         if isinstance(z, str) and z in self.zone_by_id:
             return self.zone_by_id[z]["label"]
         return self._lab(self.kb["regions"], a["region"])
+
+    def _spot_name(self, a):
+        x = a.get("spot")
+        if not isinstance(x, str) or x not in self.spot_by_id:
+            return None
+        sp = self.spot_by_id[x]
+        side = a.get("side")
+        return (SIDE_KO[side] + " " if sp.get("lat") and isinstance(side, str) and side in SIDE_KO else "") + sp["label"]
 
     def _duration_label(self, a):
         x = a.get("since")
@@ -167,14 +177,27 @@ class Engine:
         if region not in self._ids(kb["regions"]):
             errs.append("region")
         region_syms = self._ids(kb["symptoms"].get(region, [])) if isinstance(region, str) else []
-        zone = a.get("zone")
-        if zone is not None:
-            z = self.zone_by_id.get(zone) if isinstance(zone, str) else None
-            if not z or z["region"] != region:
-                errs.append("zone")
+        zone, spot, side = a.get("zone"), a.get("spot"), a.get("side")
+        if spot is not None:
+            # 세부 부위: zone 과 영역이 그 부위와 맞아야 하고, 증상은 그 부위에서 고를 수 있는 것만
+            sp = self.spot_by_id.get(spot) if isinstance(spot, str) else None
+            if not sp or sp["zone"] != zone or sp["region"] != region:
+                errs.append("spot")
                 region_syms = []
             else:
-                region_syms = z["syms"]
+                region_syms = sp["syms"]
+            if sp and ((not (isinstance(side, str) and side in SIDE_KO)) if sp.get("lat") else side is not None):
+                errs.append("side")
+        else:
+            if side is not None:
+                errs.append("side")
+            if zone is not None:
+                z = self.zone_by_id.get(zone) if isinstance(zone, str) else None
+                if not z or z["region"] != region:
+                    errs.append("zone")
+                    region_syms = []
+                else:
+                    region_syms = z["syms"]
         syms = a.get("symptoms")
         if not isinstance(syms, list) or len(syms) < 1 or any(s not in region_syms for s in syms):
             errs.append("symptoms")
@@ -292,7 +315,7 @@ class Engine:
             flag("emergency", "combo:meningitis", "발열 + 목 경직", "발열과 목 경직이 함께 있으면 뇌수막염 등 응급 질환을 배제해야 합니다.")
         if "fever" in risks and "immuno" in chronics:
             flag("urgent", "combo:immuno_fever", "면역 저하 상태의 발열", "항암치료·면역억제제 사용 중 발열은 중증 감염 위험이 높아 당일 진료가 필요합니다.")
-        if pregnancy in ("yes", "unknown") and any(x in all_sym for x in ("rlq", "ruq", "severe_abd", "epigastric")):
+        if pregnancy in ("yes", "unknown") and any(x in all_sym for x in ("rlq", "llq", "ruq", "abd_pain", "severe_abd", "epigastric")):
             flag("urgent", "combo:preg_abd", "임신 가능성이 있는 상태의 복통", "가임기 복통은 자궁외 임신 등 응급 질환 배제를 위해 임신 검사와 당일 진료가 권장됩니다.")
         flags.sort(key=lambda f: -LEVEL_RANK[f["level"]])  # stable, same as JS
 
@@ -344,6 +367,8 @@ class Engine:
             apply(c.get("dur"), [a["duration"]], "지속 기간: ", self._dur_label)
             since = a.get("since") if isinstance(a.get("since"), str) and a.get("since") in self.since_by_id else None
             apply(c.get("since"), [since] if since else [], "시작 시점: ", lambda x: self.since_by_id[x]["label"])
+            spot = a.get("spot") if isinstance(a.get("spot"), str) and a.get("spot") in self.spot_by_id else None
+            apply(c.get("spot"), [spot] if spot else [], "아픈 곳: ", lambda x: self._spot_name(a))
             apply(c.get("onset"), [a["onset"]], "발병 양상: ", lambda x: lab(kb["onsets"], x))
             apply(c.get("course"), [a["course"]], "경과: ", lambda x: lab(kb["courses"], x))
             apply(c.get("risk"), risks, "동반 위험 인자: ", lambda x: lab(kb["risks"], x))
@@ -462,6 +487,7 @@ class Engine:
 
         summary = {
             "age": lab(kb["ages"], a["age"]), "sex": lab(kb["sexes"], a["sex"]), "region": self._region_label(a),
+            "spot": self._spot_name(a),
             "symptoms": [self.sym_label[i] for i in sym], "text_symptoms": [self.sym_label[i] for i in text_sym],
             "onset": lab(kb["onsets"], a["onset"]), "duration": self._duration_label(a),
             "course": lab(kb["courses"], a["course"]),
@@ -494,7 +520,7 @@ class Engine:
         ])
         L = ["[메디내비 진료 요약 노트]", "작성: " + r["created_at"], ""]
         L.append("■ 기본 정보: %s / %s%s" % (s["age"], s["sex"], (" / 임신: " + s["pregnancy"]) if s["pregnancy"] else ""))
-        L.append("■ 주요 불편 영역: " + s["region"])
+        L.append(("■ 아픈 곳: %s (%s)" % (s["spot"], s["region"])) if s.get("spot") else "■ 주요 불편 영역: " + s["region"])
         L.append("■ 주요 증상: " + lst(s["symptoms"]) + ((" (서술에서 추가: " + ", ".join(s["text_symptoms"]) + ")") if s["text_symptoms"] else ""))
         L.append("■ 발병 · 경과: %s / %s / %s" % (s["onset"], s["duration"], s["course"]))
         L.append("■ 통증·불편 강도: NRS %d/10" % s["nrs"])

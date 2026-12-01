@@ -107,10 +107,10 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(any("시작 시점" in x for c in r["candidates"] for x in c["reasons"]))
         # 얼굴·목 부위에서는 기침도 고를 수 있다 (영역이 달라도 부위 목록에 있으면 허용)
         self.assertEqual(self.e.validate(answers(zone="ent", region="ent", symptoms=["cough", "sore_throat"])), [])
-        self.assertEqual(self.e.validate(answers(zone="pelvis", region="ent", symptoms=["dysuria", "rlq"])), [])
+        self.assertEqual(self.e.validate(answers(zone="abdomen", region="gi", symptoms=["dysuria", "rlq"])), [])
         self.assertIn("zone", self.e.validate(answers(zone="chest", region="gi", symptoms=["epigastric"])))
         self.assertIn("zone", self.e.validate(answers(zone="nope")))
-        self.assertIn("symptoms", self.e.validate(answers(zone="pelvis", region="ent", symptoms=["sore_throat"])))
+        self.assertIn("symptoms", self.e.validate(answers(zone="abdomen", region="gi", symptoms=["sore_throat"])))
         self.assertIn("since", self.e.validate(answers(since="w3_8", duration="acute")))
         self.assertIn("since", self.e.validate(answers(since="x")))
         self.assertEqual(self.e.validate(answers(since="w3_8", duration="subacute")), [])
@@ -122,12 +122,48 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(today["candidates"][0]["id"], "appendicitis")
         self.assertGreater(pct(today), pct(weeks))
 
+    def test_spot_validation(self):  # v4: 관절 단위 세부 부위 + 왼쪽/오른쪽
+        ok = lambda **kw: self.e.validate(answers(**kw))
+        self.assertEqual(ok(zone="leg", spot="knee", side="left", region="msk", symptoms=["joint_pain", "knee_lock"]), [])
+        self.assertEqual(ok(zone="abdomen", spot="rlq", region="gi", symptoms=["rlq"]), [])
+        self.assertEqual(ok(zone="abdomen", spot="suprapubic", region="ent", symptoms=["dysuria"]), [])
+        self.assertIn("side", ok(zone="leg", spot="knee", region="msk", symptoms=["joint_pain"]))  # 무릎은 좌우 필수
+        self.assertIn("side", ok(zone="leg", spot="knee", side="up", region="msk", symptoms=["joint_pain"]))
+        self.assertIn("side", ok(zone="abdomen", spot="rlq", side="left", region="gi", symptoms=["rlq"]))  # 좌우 없는 부위
+        self.assertIn("side", ok(zone="chest", side="left", symptoms=["cough"]))
+        self.assertIn("spot", ok(zone="arm", spot="knee", side="left", region="msk", symptoms=["joint_pain"]))  # 부위 묶음 불일치
+        self.assertIn("spot", ok(zone="leg", spot="nope", side="left", region="msk", symptoms=["joint_pain"]))
+        self.assertIn("symptoms", ok(zone="leg", spot="knee", side="left", region="msk", symptoms=["cough"]))  # 무릎에서 기침은 못 고른다
+        r = self.dx(zone="leg", spot="knee", side="left", region="msk", symptoms=["joint_pain"])
+        self.assertEqual(r["summary"]["spot"], "왼쪽 무릎")
+        self.assertIn("왼쪽 무릎", r["note"])
+
+    def test_spot_changes_ranking(self):  # 같은 증상이라도 아픈 자리에 따라 후보가 달라진다
+        top = lambda **kw: self.dx(**kw)["candidates"][0]["id"]
+        pct = lambda r, cid: next((c["pct"] for c in r["candidates"] if c["id"] == cid), 0)
+        base = dict(age="u20", zone="abdomen", region="gi", onset="gradual", course="worse", since="today", duration="acute")
+        rlq = self.dx(spot="rlq", symptoms=["rlq", "nausea"], **base)
+        umb = self.dx(spot="umbilical", symptoms=["abd_pain", "nausea"], **base)
+        self.assertEqual(rlq["candidates"][0]["id"], "appendicitis")
+        self.assertGreater(pct(rlq, "appendicitis"), pct(umb, "appendicitis"))
+        self.assertEqual(top(age="50_60", zone="leg", spot="toe", side="right", region="msk", symptoms=["joint_pain", "joint_swelling"], onset="sudden", since="today", duration="acute"), "gout")
+        self.assertEqual(top(age="50_60", zone="arm", spot="shoulder", side="left", region="msk", symptoms=["shoulder_move", "joint_pain"], since="w3_8", duration="subacute"), "frozen_shoulder")
+        self.assertEqual(top(age="30_40", zone="arm", spot="elbow", side="right", region="msk", symptoms=["grip_pain"], since="w1_3", duration="acute"), "epicondylitis")
+        self.assertEqual(top(age="30_40", zone="arm", spot="wrist", side="right", region="msk", symptoms=["finger_numb"], since="w3_8", duration="subacute"), "carpal_tunnel")
+        self.assertEqual(top(age="50_60", zone="leg", spot="foot", side="left", region="msk", symptoms=["heel_pain"], since="w3_8", duration="subacute"), "plantar_fasciitis")
+
     def test_body3d_matches_kb(self):  # 3D 렌더러의 부위·장기 번호는 KB 순서와 같아야 한다
         import re
         src = open(os.path.join(ROOT, "tools", "body3d.js"), encoding="utf-8").read()
         arr = lambda name: re.findall(r'"([a-z_]+)"', re.search(r"var %s = \[(.*?)\];" % name, src, re.S).group(1))
         kb = self.e.kb
         self.assertEqual(arr("ZONES"), [z["id"] for z in kb["zones"]])
+        self.assertEqual(arr("SPOTS"), [x["id"] for x in kb["spots"]])
+        zone_idx = [z["id"] for z in kb["zones"]]
+        spot_zone = [int(n) for n in re.search(r"var SPOT_ZONE = \[(.*?)\];", src, re.S).group(1).split(",")]
+        self.assertEqual(spot_zone, [zone_idx.index(x["zone"]) for x in kb["spots"]])
+        for x in kb["spots"]:  # 몸에 그려지는 부위는 모두 표시점이 있어야 한다
+            self.assertRegex(src, r"\b%s: \[" % x["id"])
         self.assertEqual(arr("ORGANS"), [o["id"] for o in kb["organs"]])
         organs = {o["id"] for o in kb["organs"]}
         for c in kb["conditions"]:
@@ -168,6 +204,15 @@ class EngineTests(unittest.TestCase):
                                  chronics=rnd.sample(["htn", "dm", "heart", "lung", "immuno", "anticoag"], rnd.randint(0, 2)),
                                  risks=rnd.sample(["fever", "smoking", "weight_loss", "night_sweats"], rnd.randint(0, 2)),
                                  pregnancy=rnd.choice([None, "yes", "no", "unknown"]),
+                                 nrs=rnd.randint(0, 10), followups={k: rnd.choice(["yes", "no", "unsure"]) for k in rnd.sample(fu_ids, rnd.randint(0, 6))}))
+        for _ in range(500):  # v4 화면처럼: 세부 부위 + 좌우
+            x = rnd.choice(kb["spots"])
+            since = rnd.choice(kb["since"])
+            cases.append(answers(age=rnd.choice(["u20", "30_40", "50_60", "70p"]), sex=rnd.choice(["m", "f"]), zone=x["zone"], spot=x["id"],
+                                 side=rnd.choice(["left", "right"]) if x.get("lat") else None, region=x["region"],
+                                 symptoms=rnd.sample(x["syms"], rnd.randint(1, min(3, len(x["syms"])))), since=since["id"], duration=since["dur"],
+                                 onset=rnd.choice(["sudden", "gradual"]), course=rnd.choice(["worse", "same", "better", "waxing"]),
+                                 risks=rnd.sample(["fever", "smoking", "weight_loss", "night_sweats"], rnd.randint(0, 2)),
                                  nrs=rnd.randint(0, 10), followups={k: rnd.choice(["yes", "no", "unsure"]) for k in rnd.sample(fu_ids, rnd.randint(0, 6))}))
         for c in cases:
             self.assertEqual(self.e.validate(c), [], c)
@@ -234,6 +279,15 @@ class ServerTests(unittest.TestCase):
         st, j2 = self.req("/api/history/" + j["session_id"])
         self.assertEqual(j2["answers"]["zone"], "chest")
         self.assertEqual(j2["answers"]["since"], "today")
+        a = answers(zone="arm", spot="elbow", side="right", region="msk", symptoms=["grip_pain"], since="w1_3", followups={})
+        st, j = self.req("/api/diagnose", "POST", {"user_id": "tester3d", "answers": a})
+        self.assertEqual(st, 200)
+        self.assertEqual(j["result"]["summary"]["spot"], "오른쪽 팔꿈치")
+        st, j2 = self.req("/api/history/" + j["session_id"])
+        self.assertEqual((j2["answers"]["spot"], j2["answers"]["side"]), ("elbow", "right"))
+        st, j = self.req("/api/diagnose", "POST", {"user_id": "tester3d", "answers": dict(a, side=None)})
+        self.assertEqual(st, 422)
+        self.assertIn("side", j["details"])
 
     def test_diagnose_store_history_delete(self):  # 명세 5-5
         st, j = self.req("/api/diagnose", "POST", {"user_id": "tester", "answers": answers(duration="chronic", finding="ggo")})

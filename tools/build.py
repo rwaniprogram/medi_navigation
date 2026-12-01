@@ -15,7 +15,7 @@ print(len(out))
 # Shareable static variant (no server; artifact host wraps the skeleton)
 import re as _re
 share = out
-share = share.replace('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n', '')
+share = _re.sub(r'^<!doctype html>\n<html lang="ko">\n<head>\n(?:<meta[^>]*>\n)+', '', share)
 
 share = share.replace('</style>\n</head>\n<body>', '</style>\n<script>window.MEDINAVI_STATIC = true;</script>')
 share = share.replace('</body>\n</html>', '')
