@@ -241,6 +241,47 @@ class EngineTests(unittest.TestCase):
                 self.assertEqual(self.dx(**kw)["candidates"][0]["id"], cid)
         self.assertEqual(self.dx(**cases[8][1])["triage"]["level"], "urgent")  # 고환이 갑자기 아프면 당일
 
+    def test_history_from_text(self):  # 자유 서술의 과거력: 수술 받은 장기의 병은 빼고, 가족 이야기 · 부정은 구분한다
+        rlq = dict(age="u20", zone="abdomen", spot="rlq", region="gi", symptoms=["rlq", "nausea"], since="today", duration="acute",
+                   onset="sudden", course="worse", nrs=5)
+        base = self.dx(**rlq)
+        self.assertEqual(base["candidates"][0]["id"], "appendicitis")
+        done = self.dx(**dict(rlq, text="3년 전에 맹장 수술 받았어요"))
+        ids = [c["id"] for c in done["candidates"]]
+        self.assertNotIn("appendicitis", ids)
+        self.assertIn("급성 충수염(맹장염)", [x["name"] for x in done["summary"]["excluded"]])
+        self.assertIn("맹장(충수) 수술", done["summary"]["surgeries"])
+        self.assertIn("■ 제외한 질환: 급성 충수염(맹장염)", done["note"])
+        recent = self.dx(**dict(rlq, text="최근에 맹장염 수술을 받았어"))
+        self.assertEqual(recent["candidates"][0]["id"], "postop")
+        self.assertIn("최근 4주 안에 수술 · 오래 누워 지냄", recent["summary"]["risks"])
+        for t in ("아버지가 맹장 수술 받으셨어요", "맹장 수술은 안 받았어요"):
+            with self.subTest(t=t):
+                r = self.dx(**dict(rlq, text=t))
+                self.assertEqual(r["candidates"][0]["id"], "appendicitis")
+                self.assertEqual(r["summary"]["surgeries"], [])
+        same = self.dx(**dict(rlq, surgeries=["op_appendix"]))  # 화면에서 골라도 같다
+        self.assertNotIn("appendicitis", [c["id"] for c in same["candidates"]])
+        hx = self.dx(age="50_60", zone="back", spot="low_back", region="msk", symptoms=["low_back"], since="w3_8", duration="subacute",
+                     nrs=4, text="예전에 위암 수술 받았고 당뇨 있어요. 엄마는 고혈압이에요")
+        self.assertEqual(set(hx["summary"]["auto_history"]), {"당뇨", "암(치료 중 · 치료 후)", "위 · 대장 수술"})
+        self.assertNotIn("고혈압 · 고지혈증", hx["summary"]["chronics"])
+        self.assertIn("spine_red", [c["id"] for c in hx["candidates"]])  # 암 병력 + 허리 통증 → 척추 전이 감별
+        self.assertEqual(self.e.validate(answers(surgeries=["op_nope"])), ["surgeries"])
+
+    def test_less_extreme(self):  # 근거가 하나뿐이면 드문 큰 병을 앞세우지 않는다
+        teen_chest = self.dx(age="u20", zone="chest", spot="chest_c", region="resp", symptoms=["chest_pain"], since="d1_2", duration="acute", nrs=3)
+        self.assertEqual(teen_chest["triage"]["level"], "urgent")
+        self.assertNotEqual(teen_chest["candidates"][0]["id"], "acs")
+        old_chest = self.dx(age="50_60", zone="chest", spot="chest_c", region="resp", symptoms=["chest_pain"], since="today", duration="acute", onset="sudden", nrs=6)
+        self.assertEqual(old_chest["triage"]["level"], "emergency")
+        self.assertEqual(old_chest["candidates"][0]["id"], "acs")
+        neck = dict(age="30_40", zone="head", spot="head_back", region="neuro", symptoms=["headache", "neck_stiff"], since="today", duration="acute", nrs=4)
+        self.assertLess(self.dx(**neck)["candidates"][0]["pct"], 50)
+        self.assertEqual(self.dx(**dict(neck, risks=["fever"], nrs=6))["candidates"][0]["id"], "meningitis")
+        ankle = self.dx(age="30_40", zone="leg", spot="ankle", side="left", region="msk", symptoms=["edema"], since="d1_2", duration="acute", course="better", nrs=2)
+        self.assertEqual(ankle["candidates"][0]["id"], "edema_simple")
+
     def test_every_condition_has_info(self):  # 결과에서 질환을 누르면 보이는 쉬운 설명
         kb = server.load_kb()
         for c in kb["conditions"]:
@@ -297,7 +338,9 @@ class EngineTests(unittest.TestCase):
             cases.append(answers(age=rnd.choice(["u20", "30_40", "50_60", "70p"]), sex=rnd.choice(["m", "f"]), zone=z["id"], region=z["region"],
                                  symptoms=rnd.sample(z["syms"], rnd.randint(1, min(3, len(z["syms"])))), since=since["id"], duration=since["dur"],
                                  onset=rnd.choice(["sudden", "gradual"]), course=rnd.choice(["worse", "same", "better", "waxing"]),
-                                 chronics=rnd.sample(["htn", "dm", "heart", "lung", "immuno", "anticoag"], rnd.randint(0, 2)),
+                                 chronics=rnd.sample([x["id"] for x in kb["chronics"]], rnd.randint(0, 2)),
+                                 surgeries=rnd.sample([x["id"] for x in kb["surgeries"]], rnd.randint(0, 1)),
+                                 text=rnd.choice(["", "맹장 수술 받았어요", "최근에 쓸개 수술 했어요", "당뇨 있어요", "아버지가 위암", "수술은 안 받았어요", "고혈압약 먹어요"]),
                                  risks=rnd.sample(["fever", "smoking", "weight_loss", "night_sweats"], rnd.randint(0, 2)),
                                  pregnancy=rnd.choice([None, "yes", "no", "unknown"]),
                                  nrs=rnd.randint(0, 10), followups={k: rnd.choice(["yes", "no", "unsure"]) for k in rnd.sample(fu_ids, rnd.randint(0, 6))}))

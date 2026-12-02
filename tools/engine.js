@@ -94,6 +94,57 @@
       return hits;
     }
 
+    // 자유 서술에서 과거력 알아듣기: '맹장 수술 받았어요' → 수술 이력, '당뇨 있어요' → 앓는 병. 가족 이야기 · 부정은 뺀다.
+    var BREAKS = [".", "!", "?", "\n"];
+    function history(text) {
+      var t = (text || "").toLowerCase(), H = KB.history, out = { chronics: [], surgeries: [], risks: [], words: [] };
+      function before(i) {
+        var st = Math.max(0, i - 12), pre = t.substr(st, i - st), k = -1;
+        BREAKS.forEach(function (ch) { k = Math.max(k, pre.lastIndexOf(ch)); });
+        return pre.substr(k + 1);
+      }
+      function family(i) { var pre = before(i); return H.family.some(function (f) { return pre.indexOf(f) !== -1; }); }
+      function neg(j) { return NEG_RE.test(t.substr(j, 8)); }
+      function add(l, x) { if (!inArr(l, x)) l.push(x); }
+      H.op.forEach(function (e) {
+        var found = false;
+        for (var wi = 0; wi < e.words.length && !found; wi++) {
+          var w = e.words[wi], start = 0;
+          while (!found) {
+            var i = t.indexOf(w, start);
+            if (i === -1) break;
+            start = i + 1;
+            var seg = t.substr(i, w.length + 14), cut = -1;
+            BREAKS.forEach(function (ch) { var k = seg.indexOf(ch); if (k !== -1 && (cut === -1 || k < cut)) cut = k; });
+            if (cut !== -1) seg = seg.substr(0, cut);
+            var j = -1, ow = null;
+            H.opWords.forEach(function (o) { var k = seg.indexOf(o); if (k !== -1 && (j === -1 || k < j || (k === j && o < ow))) { j = k; ow = o; } });
+            if (j === -1) continue;
+            if (neg(i + j + ow.length) || family(i)) continue;
+            found = true;
+            add(out.surgeries, e.id); add(out.words, w + " " + ow);
+            var pre = before(i);
+            if (H.recent.some(function (r) { return pre.indexOf(r) !== -1; })) add(out.risks, "recent_op");
+          }
+        }
+      });
+      [["dx", "chronics"], ["risk", "risks"]].forEach(function (kk) {
+        H[kk[0]].forEach(function (e) {
+          for (var wi = 0; wi < e.words.length; wi++) {
+            var w = e.words[wi], start = 0, hit = false;
+            while (true) {
+              var i = t.indexOf(w, start);
+              if (i === -1) break;
+              start = i + 1;
+              if (!family(i) && !neg(i + w.length)) { hit = true; break; }
+            }
+            if (hit) { add(out[kk[1]], e.id); add(out.words, w); break; }
+          }
+        });
+      });
+      return out;
+    }
+
     function validate(a) {
       var errs = [];
       if (!a || typeof a !== "object") return ["입력 형식이 올바르지 않습니다."];
@@ -134,6 +185,7 @@
       if (a.finding !== null && a.finding !== undefined && !inArr(idsOf(KB.findings), a.finding)) errs.push("finding");
       if (!Array.isArray(a.risks) || a.risks.some(function (s) { return !inArr(idsOf(KB.risks), s); })) errs.push("risks");
       if (!Array.isArray(a.chronics) || a.chronics.some(function (s) { return !inArr(idsOf(KB.chronics), s); })) errs.push("chronics");
+      if (a.surgeries !== null && a.surgeries !== undefined && (!Array.isArray(a.surgeries) || a.surgeries.some(function (s) { return !inArr(idsOf(KB.surgeries), s); }))) errs.push("surgeries");
       if (a.pregnancy !== null && a.pregnancy !== undefined && !inArr(idsOf(KB.pregnancy), a.pregnancy)) errs.push("pregnancy");
       if (typeof a.nrs !== "number" || a.nrs % 1 !== 0 || a.nrs < 0 || a.nrs > 10) errs.push("nrs");
       if (typeof a.text !== "string" || a.text.length > 1000) errs.push("text");
@@ -154,7 +206,7 @@
 
     function analyze(a) {
       var v = a.vitals || {}, temp = v.temp, hr = v.hr, spo2 = v.spo2;
-      var hits = extract(a.text);
+      var hits = extract(a.text), hx = history(a.text), chronics = a.chronics.slice(), surgeries = Array.isArray(a.surgeries) ? a.surgeries.slice() : [], autoHx = [];
       var sym = a.symptoms.slice(), textSym = [], finding = [], risks = a.risks.slice(), autoRisks = [];
       if (a.finding && a.finding !== "none") finding.push(a.finding);
       hits.forEach(function (h) {
@@ -162,6 +214,9 @@
         if (h.kind === "finding" && !inArr(finding, h.id)) finding.push(h.id);
         if (h.kind === "risk" && !inArr(risks, h.id)) { risks.push(h.id); autoRisks.push(h.id + ":text"); }
       });
+      hx.chronics.forEach(function (x) { if (!inArr(chronics, x)) { chronics.push(x); autoHx.push(x); } });
+      hx.surgeries.forEach(function (x) { if (!inArr(surgeries, x)) { surgeries.push(x); autoHx.push(x); } });
+      hx.risks.forEach(function (x) { if (!inArr(risks, x)) { risks.push(x); autoRisks.push(x + ":text"); } });
       if (typeof temp === "number" && temp >= 38 && !inArr(risks, "fever")) { risks.push("fever"); autoRisks.push("fever:temp"); }
       var allSym = sym.concat(textSym);
       var vital = [];
@@ -175,7 +230,9 @@
       allSym.forEach(function (id) {
         var s = symFlag[id];
         if (!s) return;
-        var src = inArr(sym, id) ? "" : " (자유 서술에서 언급)";
+        var src = inArr(sym, id) ? "" : " (자유 서술에서 언급)", sf = s.soft;
+        if (sf && inArr(sf.ages, a.age) && a.nrs <= sf.nrsMax && !sf.noSym.some(function (x) { return inArr(allSym, x); }) &&
+          !sf.noChronic.some(function (x) { return inArr(chronics, x); }) && !sf.noRisk.some(function (x) { return inArr(risks, x); })) { flag(sf.level, "sym:" + id, s.label + src, sf.reason); return; }
         flag(s.flag, "sym:" + id, s.label + src, s.flagReason);
       });
       if (a.nrs >= 9) flag("urgent", "nrs", "NRS " + a.nrs + "점의 극심한 통증·불편", "견디기 어려운 극심한 통증은 원인과 관계없이 우선 진료가 필요합니다.");
@@ -189,21 +246,21 @@
       }
       if (typeof hr === "number" && (hr >= 130 || hr <= 40)) flag("urgent", "hr", "맥박 " + hr + "회/분", "안정 시 맥박이 130회 이상이거나 40회 이하이면 당일 평가가 필요합니다.");
       if (inArr(risks, "fever") && inArr(allSym, "neck_stiff")) flag("emergency", "combo:meningitis", "발열 + 목 경직", "발열과 목 경직이 함께 있으면 뇌수막염 등 응급 질환을 배제해야 합니다.");
-      if (inArr(risks, "fever") && inArr(a.chronics, "immuno")) flag("urgent", "combo:immuno_fever", "면역 저하 상태의 발열", "항암치료·면역억제제 사용 중 발열은 중증 감염 위험이 높아 당일 진료가 필요합니다.");
+      if (inArr(risks, "fever") && inArr(chronics, "immuno")) flag("urgent", "combo:immuno_fever", "면역 저하 상태의 발열", "항암치료·면역억제제 사용 중 발열은 중증 감염 위험이 높아 당일 진료가 필요합니다.");
       if ((a.pregnancy === "yes" || a.pregnancy === "unknown") && ["rlq", "llq", "ruq", "abd_pain", "severe_abd", "epigastric"].some(function (x) { return inArr(allSym, x); }))
         flag("urgent", "combo:preg_abd", "임신 가능성이 있는 상태의 복통", "가임기 복통은 자궁외 임신 등 응급 질환 배제를 위해 임신 검사와 당일 진료가 권장됩니다.");
       flags.sort(function (x, y) { return LEVEL_RANK[y.level] - LEVEL_RANK[x.level]; });
 
       // ---- Scoring ----
-      var ctx = { dur: [a.duration], finding: finding, sym: allSym, risk: risks, age: [a.age], sex: [a.sex], onset: [a.onset], course: [a.course], chronic: a.chronics, vital: vital, preg: a.pregnancy ? [a.pregnancy] : [] };
+      var ctx = { dur: [a.duration], finding: finding, sym: allSym, risk: risks, age: [a.age], sex: [a.sex], onset: [a.onset], course: [a.course], chronic: chronics, vital: vital, preg: a.pregnancy ? [a.pregnancy] : [] };
       function ruleMatch(cond) {
         return Object.keys(cond).every(function (k) { return cond[k].some(function (x) { return inArr(ctx[k], x); }); });
       }
       var text = (a.text || "").toLowerCase(), fua = answersOf(a);
       var band = null, bands = KB.nrsBands || [];
       for (var bi = 0; bi < bands.length; bi++) { if (a.nrs <= bands[bi].max) { band = bands[bi]; break; } }
-      var calm = !flags.length && !risks.length && !vital.length && !finding.length ? "yes" : "no";
-      var cands = [];
+      var calm = !flags.length && !risks.length && !vital.length && !finding.length && !inArr(chronics, "cancer") && !inArr(chronics, "immuno") ? "yes" : "no";
+      var gate = KB.seriousGate, cands = [], excluded = [];
       KB.conditions.forEach(function (c, idx) {
         if (c.sexOnly && c.sexOnly !== a.sex) return;
         if (c.requires && !c.requires.some(function (x) { return inArr(allSym, x); })) return;
@@ -217,6 +274,8 @@
           if (inArr(finding, id)) { score += c.find[id]; evidence++; reasons.push("검진 소견: " + lab(KB.findings, id)); }
         });
         if (evidence === 0) return;
+        var ops = (c.noOp || []).filter(function (x) { return inArr(surgeries, x); });
+        if (ops.length) { excluded.push({ id: c.id, name: c.name, why: "수술 이력: " + lab(KB.surgeries, ops[0]) }); return; } // 이미 떼어 낸 장기의 병은 뺀다
         function apply(map, values, prefix, labeler) {
           if (!map) return;
           values.forEach(function (val) {
@@ -243,7 +302,11 @@
         apply(c.onset, [a.onset], "발병 양상: ", function (x) { return lab(KB.onsets, x); });
         apply(c.course, [a.course], "경과: ", function (x) { return lab(KB.courses, x); });
         apply(c.risk, risks, "동반 위험 인자: ", function (x) { return lab(KB.risks, x); });
-        apply(c.chronic, a.chronics, "기저질환: ", function (x) { return lab(KB.chronics, x); });
+        if (c.absent) Object.keys(c.absent).forEach(function (k) { // 꼭 있어야 할 증상 · 위험 인자가 없으면 감점
+          if (!inArr(risks, k) && !inArr(allSym, k)) { score += c.absent[k]; reasons.push("없음: " + (hasKey(symLabel, k) ? symLabel[k] : lab(KB.risks, k)) + " (감점)"); }
+        });
+        apply(c.chronic, chronics, "기저질환: ", function (x) { return lab(KB.chronics, x); });
+        apply(c.op, surgeries, "수술 이력: ", function (x) { return lab(KB.surgeries, x); });
         apply(c.age, [a.age], "연령대: ", function (x) { return lab(KB.ages, x); });
         apply(c.sex, [a.sex], "성별: ", function (x) { return lab(KB.sexes, x); });
         apply(c.preg, a.pregnancy ? [a.pregnancy] : [], "임신 여부: ", function (x) { return lab(KB.pregnancy, x); });
@@ -262,6 +325,7 @@
           if (r.mult && score > 0) score *= r.mult;
           reasons.push((r.add && r.add > 0) || (r.mult && r.mult > 1) ? "가점 규칙: " + r.reason : "감점 규칙: " + r.reason);
         });
+        if (c.serious && !flags.some(function (f) { return f.level === "emergency"; }) && !finding.length && evidence < gate.minEvidence && score > 0) { score *= gate.mult; reasons.push("감점 규칙: " + gate.reason); }
         score = round2(score);
         if (score <= 0) return;
         cands.push({ idx: idx, c: c, score: score, reasons: reasons });
@@ -270,7 +334,8 @@
       var ex = expShares(cands);
       cands.forEach(function (x, i) { x.e = ex.e[i]; x.pct = Math.floor(100 * ex.e[i] / ex.sum + 0.5); });
       return { sym: sym, textSym: textSym, finding: finding, risks: risks, autoRisks: autoRisks, hits: hits, flags: flags,
-        temp: temp, hr: hr, spo2: spo2, fua: fua, scored: cands, calm: calm === "yes" };
+        temp: temp, hr: hr, spo2: spo2, fua: fua, scored: cands, calm: calm === "yes",
+        chronics: chronics, surgeries: surgeries, autoHx: autoHx, hxWords: hx.words, excluded: excluded };
     }
 
     function answersOf(a) {
@@ -340,7 +405,11 @@
         text_findings: finding.filter(function (f) { return f !== a.finding; }).map(function (f) { return lab(KB.findings, f); }),
         risks: risks.map(function (id) { return lab(KB.risks, id); }),
         auto_risks: autoRisks,
-        chronics: a.chronics.map(function (id) { return lab(KB.chronics, id); }),
+        chronics: an.chronics.map(function (id) { return lab(KB.chronics, id); }),
+        surgeries: an.surgeries.map(function (id) { return lab(KB.surgeries, id); }),
+        auto_history: an.autoHx.map(function (id) { return inArr(idsOf(KB.chronics), id) ? lab(KB.chronics, id) : lab(KB.surgeries, id); }),
+        history_words: an.hxWords,
+        excluded: an.excluded,
         pregnancy: a.pregnancy ? lab(KB.pregnancy, a.pregnancy) : null,
         vitals: { temp: (typeof temp === "number") ? temp : null, hr: (typeof hr === "number") ? hr : null, spo2: (typeof spo2 === "number") ? spo2 : null },
         nrs: a.nrs, text: a.text || "", keywords: hits.map(function (h) { return h.word; }),
@@ -375,6 +444,8 @@
       L.push("■ 건강검진 폐 영상 소견: " + s.finding + (s.text_findings.length ? " (서술에서 추가: " + s.text_findings.join(", ") + ")" : ""));
       L.push("■ 동반 위험 인자: " + list(s.risks));
       L.push("■ 기저질환 · 복용약: " + list(s.chronics));
+      L.push("■ 수술 이력: " + list(s.surgeries));
+      if (s.excluded.length) L.push("■ 제외한 질환: " + s.excluded.map(function (x) { return x.name + "(" + x.why + ")"; }).join(", "));
       L.push("■ 추가 서술: " + (s.text ? s.text : "없음"));
       if (s.followups.length) { L.push("■ 정밀 문진:"); s.followups.forEach(function (f) { L.push("  - " + f.q + " → " + f.a); }); }
       L.push("");

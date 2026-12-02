@@ -221,6 +221,72 @@ class Engine:
                     break
         return hits
 
+    def history(self, text):
+        """자유 서술에서 과거력 알아듣기: '맹장 수술 받았어요' → 수술 이력, '당뇨 있어요' → 앓는 병. 가족 이야기 · 부정은 뺀다."""
+        t = (text or "").lower()
+        H = self.kb["history"]
+        out = {"chronics": [], "surgeries": [], "risks": [], "words": []}
+
+        def before(i):
+            pre = t[max(0, i - 12):i]
+            k = max(pre.rfind(ch) for ch in ".!?\n")
+            return pre[k + 1:]
+
+        def family(i):
+            pre = before(i)
+            return any(f in pre for f in H["family"])
+
+        def neg(j):
+            return bool(NEG_RE.match(t[j:j + 8]))
+
+        def add(lst, x):
+            if x not in lst:
+                lst.append(x)
+
+        for e in H["op"]:
+            found = False
+            for w in e["words"]:
+                start = 0
+                while not found:
+                    i = t.find(w, start)
+                    if i == -1:
+                        break
+                    start = i + 1
+                    seg = t[i:i + len(w) + 14]
+                    cuts = [seg.find(ch) for ch in ".!?\n" if seg.find(ch) != -1]
+                    if cuts:
+                        seg = seg[:min(cuts)]
+                    js = [(seg.find(ow), ow) for ow in H["opWords"] if seg.find(ow) != -1]
+                    if not js:
+                        continue
+                    j, ow = min(js)
+                    if neg(i + j + len(ow)) or family(i):
+                        continue
+                    found = True
+                    add(out["surgeries"], e["id"])
+                    add(out["words"], w + " " + ow)
+                    if any(r in before(i) for r in H["recent"]):
+                        add(out["risks"], "recent_op")
+                if found:
+                    break
+        for key, kind in (("dx", "chronics"), ("risk", "risks")):
+            for e in H[key]:
+                for w in e["words"]:
+                    start, hit = 0, False
+                    while True:
+                        i = t.find(w, start)
+                        if i == -1:
+                            break
+                        start = i + 1
+                        if not family(i) and not neg(i + len(w)):
+                            hit = True
+                            break
+                    if hit:
+                        add(out[kind], e["id"])
+                        add(out["words"], w)
+                        break
+        return out
+
     def validate(self, a):
         kb = self.kb
         if not isinstance(a, dict):
@@ -297,6 +363,9 @@ class Engine:
             v = a.get(key)
             if not isinstance(v, list) or any(x not in self._ids(lst) for x in v):
                 errs.append(key)
+        ops = a.get("surgeries")
+        if ops is not None and (not isinstance(ops, list) or any(x not in self._ids(kb["surgeries"]) for x in ops)):
+            errs.append("surgeries")
         if a.get("pregnancy") is not None and a.get("pregnancy") not in self._ids(kb["pregnancy"]):
             errs.append("pregnancy")
         nrs = a.get("nrs")
@@ -339,7 +408,9 @@ class Engine:
         nrs = int(a["nrs"])
         pregnancy = a.get("pregnancy")
         chronics = list(a["chronics"])
+        surgeries = list(a.get("surgeries") or [])
         hits = self.extract(a.get("text"))
+        hx = self.history(a.get("text"))
         sym, text_sym, finding = list(a["symptoms"]), [], []
         risks, auto_risks = list(a["risks"]), []
         if a.get("finding") and a["finding"] != "none":
@@ -352,6 +423,19 @@ class Engine:
             if h["kind"] == "risk" and h["id"] not in risks:
                 risks.append(h["id"])
                 auto_risks.append(h["id"] + ":text")
+        auto_hx = []
+        for x in hx["chronics"]:
+            if x not in chronics:
+                chronics.append(x)
+                auto_hx.append(x)
+        for x in hx["surgeries"]:
+            if x not in surgeries:
+                surgeries.append(x)
+                auto_hx.append(x)
+        for x in hx["risks"]:
+            if x not in risks:
+                risks.append(x)
+                auto_risks.append(x + ":text")
         if temp is not None and temp >= 38 and "fever" not in risks:
             risks.append("fever")
             auto_risks.append("fever:temp")
@@ -375,6 +459,11 @@ class Engine:
             if not s:
                 continue
             src = "" if id_ in sym else " (자유 서술에서 언급)"
+            sf = s.get("soft")
+            if sf and a["age"] in sf["ages"] and nrs <= sf["nrsMax"] and not any(x in all_sym for x in sf["noSym"]) \
+                    and not any(x in chronics for x in sf["noChronic"]) and not any(x in risks for x in sf["noRisk"]):
+                flag(sf["level"], "sym:" + id_, s["label"] + src, sf["reason"])
+                continue
             flag(s["flag"], "sym:" + id_, s["label"] + src, s["flagReason"])
         if nrs >= 9:
             flag("urgent", "nrs", "NRS %d점의 극심한 통증·불편" % nrs, "견디기 어려운 극심한 통증은 원인과 관계없이 우선 진료가 필요합니다.")
@@ -409,8 +498,9 @@ class Engine:
         text = (a.get("text") or "").lower()
         fua = self._answers_of(a)
         band = next((b for b in kb.get("nrsBands", []) if nrs <= b["max"]), None)
-        calm = "yes" if not flags and not risks and not vital and not finding else "no"
-        cands = []
+        calm = "yes" if not flags and not risks and not vital and not finding and "cancer" not in chronics and "immuno" not in chronics else "no"
+        gate = kb["seriousGate"]
+        cands, excluded = [], []
         for idx, c in enumerate(kb["conditions"]):
             if c.get("sexOnly") and c["sexOnly"] != a["sex"]:
                 continue
@@ -432,6 +522,10 @@ class Engine:
                     evidence += 1
                     reasons.append("검진 소견: " + lab(kb["findings"], id_))
             if evidence == 0:
+                continue
+            ops = [x for x in (c.get("noOp") or []) if x in surgeries]
+            if ops:  # 이미 떼어 낸 장기의 병은 후보에서 뺀다 (예: 맹장 수술 → 맹장염 제외)
+                excluded.append({"id": c["id"], "name": c["name"], "why": "수술 이력: " + lab(kb["surgeries"], ops[0])})
                 continue
 
             def apply(mp, values, prefix, labeler):
@@ -471,7 +565,12 @@ class Engine:
             apply(c.get("onset"), [a["onset"]], "발병 양상: ", lambda x: lab(kb["onsets"], x))
             apply(c.get("course"), [a["course"]], "경과: ", lambda x: lab(kb["courses"], x))
             apply(c.get("risk"), risks, "동반 위험 인자: ", lambda x: lab(kb["risks"], x))
+            for k, w in (c.get("absent") or {}).items():  # 꼭 있어야 할 증상 · 위험 인자가 없으면 감점
+                if k not in risks and k not in all_sym:
+                    score += w
+                    reasons.append("없음: " + (self.sym_label[k] if k in self.sym_label else lab(kb["risks"], k)) + " (감점)")
             apply(c.get("chronic"), chronics, "기저질환: ", lambda x: lab(kb["chronics"], x))
+            apply(c.get("op"), surgeries, "수술 이력: ", lambda x: lab(kb["surgeries"], x))
             apply(c.get("age"), [a["age"]], "연령대: ", lambda x: lab(kb["ages"], x))
             apply(c.get("sex"), [a["sex"]], "성별: ", lambda x: lab(kb["sexes"], x))
             apply(c.get("preg"), [pregnancy] if pregnancy else [], "임신 여부: ", lambda x: lab(kb["pregnancy"], x))
@@ -498,6 +597,9 @@ class Engine:
                     score *= r["mult"]
                 up = (r.get("add") and r["add"] > 0) or (r.get("mult") and r["mult"] > 1)
                 reasons.append(("가점 규칙: " if up else "감점 규칙: ") + r["reason"])
+            if c.get("serious") and not any(f["level"] == "emergency" for f in flags) and not finding and evidence < gate["minEvidence"] and score > 0:
+                score *= gate["mult"]
+                reasons.append("감점 규칙: " + gate["reason"])
             score = _round2(score)
             if score <= 0:
                 continue
@@ -509,7 +611,8 @@ class Engine:
             x["pct"] = int(math.floor(100 * e / total + 0.5))
         return {"sym": sym, "text_sym": text_sym, "finding": finding, "risks": risks, "auto_risks": auto_risks,
                 "hits": hits, "flags": flags, "temp": temp, "hr": hr, "spo2": spo2, "fua": fua, "scored": cands,
-                "nrs": nrs, "pregnancy": pregnancy, "chronics": chronics, "calm": calm == "yes"}
+                "nrs": nrs, "pregnancy": pregnancy, "chronics": chronics, "calm": calm == "yes",
+                "surgeries": surgeries, "auto_hx": auto_hx, "hx_words": hx["words"], "excluded": excluded}
 
     def _exp_shares(self, lst):
         if not lst:
@@ -599,6 +702,10 @@ class Engine:
             "text_findings": [lab(kb["findings"], f) for f in finding if f != a.get("finding")],
             "risks": [lab(kb["risks"], i) for i in risks], "auto_risks": auto_risks,
             "chronics": [lab(kb["chronics"], i) for i in chronics],
+            "surgeries": [lab(kb["surgeries"], i) for i in an["surgeries"]],
+            "auto_history": [lab(kb["chronics"], i) if i in self._ids(kb["chronics"]) else lab(kb["surgeries"], i) for i in an["auto_hx"]],
+            "history_words": an["hx_words"],
+            "excluded": an["excluded"],
             "pregnancy": lab(kb["pregnancy"], pregnancy) if pregnancy else None,
             "vitals": {"temp": temp, "hr": hr, "spo2": spo2},
             "nrs": nrs, "text": a.get("text") or "", "keywords": [h["word"] for h in hits],
@@ -639,6 +746,9 @@ class Engine:
         L.append("■ 건강검진 폐 영상 소견: " + s["finding"] + ((" (서술에서 추가: " + ", ".join(s["text_findings"]) + ")") if s["text_findings"] else ""))
         L.append("■ 동반 위험 인자: " + lst(s["risks"]))
         L.append("■ 기저질환 · 복용약: " + lst(s["chronics"]))
+        L.append("■ 수술 이력: " + lst(s["surgeries"]))
+        if s["excluded"]:
+            L.append("■ 제외한 질환: " + ", ".join(x["name"] + "(" + x["why"] + ")" for x in s["excluded"]))
         L.append("■ 추가 서술: " + (s["text"] if s["text"] else "없음"))
         if s.get("followups"):
             L.append("■ 정밀 문진:")

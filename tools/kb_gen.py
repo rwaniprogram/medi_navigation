@@ -251,6 +251,7 @@ def c(id, name, region, desc, dept, tests, sym, base=0, dur=None, risk=None, fin
         d["requires"] = requires
     return d
 
+_cond = c
 KB["conditions"] = [
     # ---------------- 호흡기 · 가슴 · 심장 ----------------
     c("uri", "급성 상기도 감염(감기 · 급성 기관지염)", "resp",
@@ -1158,7 +1159,7 @@ SPOT = {
     "zoster": {"chest_side": 1.5, "upper_back": 1, "flank": 1, "skin": 1, "head_side": 0.5, "eye": 0.5},
     "conjunctivitis": {"eye": 2.5}, "eye_emerg": {"eye": 2.5, "head_side": 0.5, "head_front": 0.5},
     "dental": {"jaw": 3, "ear": 0.5}, "tmj": {"jaw": 2.5, "ear": 1, "head_side": 1},
-    "simple_muscle": {"neck_back": 1.5, "upper_back": 1.5, "low_back": 1, "shoulder": 1, "upper_arm": 1, "thigh": 1, "calf": 1, "forearm": 0.5, "whole": -1,
+    "simple_muscle": {"neck_back": 1.5, "upper_back": 1.5, "low_back": 1, "flank": 1, "shoulder": 1, "upper_arm": 1, "thigh": 1, "calf": 1, "forearm": 0.5, "whole": -1,
                       "chest_side": 0.5, "buttock": 0.5, "epigastric": -2, "rlq": -2, "llq": -2, "ruq": -2, "chest_c": -1.5},
     "bruise": {"ankle": 1, "knee": 1, "wrist": 0.5, "thigh": 0.5, "calf": 0.5, "shoulder": 0.5, "head_front": -1},
     "dry_eye": {"eye": 2}, "stye": {"eye": 2.5}, "retina": {"eye": 2.5}, "cataract": {"eye": 2.5},
@@ -1247,10 +1248,147 @@ for c in KB["conditions"]:
         c["spot"] = SPOT[c["id"]]
 assert set(SPOT) <= {c["id"] for c in KB["conditions"]}
 
+# ---------------- 과거력: 앓는 병 · 받은 수술 (v7) ----------------
+# 앓는 병(chronics)을 넓히고, 받은 수술(surgeries)을 따로 묻는다. 자유 서술에서도 "~ 수술 받았어요", "당뇨 있어요" 를 알아듣는다.
+_CHR = {x["id"]: x for x in KB["chronics"]}
+_CHR["htn"]["label"] = "고혈압 · 고지혈증"
+_CHR["heart"]["label"] = "심장병(협심증 · 부정맥)"
+_CHR["immuno"]["label"] = "항암 · 스테로이드 치료 중"
+_NEW_CHR = [
+    {"id": "stroke_hx", "label": "뇌졸중(중풍)", "icon": "🧠"},
+    {"id": "cancer", "label": "암(치료 중 · 치료 후)", "icon": "🎗️"},
+    {"id": "liver_kidney", "label": "간 · 콩팥 질환", "icon": "🫘"},
+    {"id": "gi_hx", "label": "위장병(위염 · 궤양 · 역류)", "icon": "🍽️"},
+    {"id": "msk_hx", "label": "디스크 · 관절염", "icon": "🦴"},
+    {"id": "thyroid_hx", "label": "갑상선 질환", "icon": "🦋"},
+]
+_order = ["htn", "dm", "heart", "stroke_hx", "lung", "cancer", "liver_kidney", "gi_hx", "msk_hx", "thyroid_hx", "immuno", "anticoag"]
+_all = {**_CHR, **{x["id"]: x for x in _NEW_CHR}}
+KB["chronics"] = [_all[i] for i in _order]
+KB["surgeries"] = [
+    {"id": "op_appendix", "label": "맹장(충수) 수술", "icon": "✂️"},
+    {"id": "op_gallbladder", "label": "쓸개(담낭) 수술", "icon": "🟢"},
+    {"id": "op_uterus", "label": "자궁 수술(자궁 적출)", "icon": "🌸"},
+    {"id": "op_hernia", "label": "탈장 수술", "icon": "🩹"},
+    {"id": "op_spine", "label": "허리 · 목 디스크 수술", "icon": "🦴"},
+    {"id": "op_joint", "label": "인공관절 수술", "icon": "🦿"},
+    {"id": "op_heart", "label": "심장 스텐트 · 수술", "icon": "❤️"},
+    {"id": "op_gi", "label": "위 · 대장 수술", "icon": "🍽️"},
+]
+KB["risks"].append({"id": "recent_op", "label": "최근 4주 안에 수술 · 오래 누워 지냄", "icon": "🛏️"})
+# 자유 서술의 과거력 알아듣기: organ 단어 + 수술 표현(op), 또는 병 이름(dx). 가족 이야기 · 부정은 뺀다.
+KB["history"] = {
+    "opWords": ["수술", "절제", "떼어", "떼냈", "떼 냈", "제거", "적출", "시술", "잘라", "넣었", "박았"],
+    "family": ["아버지", "어머니", "아빠", "엄마", "부모", "가족", "형이", "누나", "언니", "오빠", "동생", "할머니", "할아버지", "친척", "삼촌", "이모", "고모", "남편", "아내", "와이프", "친구"],
+    "op": [
+        {"id": "op_appendix", "words": ["맹장", "충수"]}, {"id": "op_gallbladder", "words": ["쓸개", "담낭", "담석"]},
+        {"id": "op_uterus", "words": ["자궁"]}, {"id": "op_hernia", "words": ["탈장"]}, {"id": "op_spine", "words": ["디스크", "척추", "허리 수술", "목 수술"]},
+        {"id": "op_joint", "words": ["인공관절", "인공 관절"]}, {"id": "op_heart", "words": ["스텐트", "심장", "관상동맥", "우회술"]},
+        {"id": "op_gi", "words": ["위암", "대장암", "위 절제", "대장 절제", "위 수술", "대장 수술"]},
+    ],
+    "dx": [
+        {"id": "htn", "words": ["고혈압", "혈압약", "고지혈"]}, {"id": "dm", "words": ["당뇨"]},
+        {"id": "heart", "words": ["협심증", "심근경색", "심장병", "부정맥", "심부전"]}, {"id": "stroke_hx", "words": ["뇌졸중", "뇌경색", "뇌출혈", "중풍"]},
+        {"id": "lung", "words": ["천식", "copd", "폐기종", "만성 폐"]},
+        {"id": "cancer", "words": ["위암", "폐암", "대장암", "유방암", "간암", "갑상선암", "전립선암", "췌장암", "자궁암", "난소암", "방광암", "신장암", "혈액암",
+                                   "림프종", "백혈병", "암 진단", "암 수술", "암 치료", "암이었", "암을 앓", "암 환자", "항암"]},
+        {"id": "liver_kidney", "words": ["간염", "간경화", "간경변", "신부전", "신장병", "콩팥병", "투석"]},
+        {"id": "gi_hx", "words": ["위염", "위궤양", "십이지장궤양", "역류성 식도염", "역류성식도염"]},
+        {"id": "msk_hx", "words": ["디스크", "관절염", "협착증"]}, {"id": "thyroid_hx", "words": ["갑상선"]},
+        {"id": "immuno", "words": ["항암", "스테로이드", "면역억제"]}, {"id": "anticoag", "words": ["아스피린", "와파린", "항응고", "혈전약", "피 묽게"]},
+    ],
+    "risk": [{"id": "recent_op", "words": ["최근 수술", "수술한 지", "수술 받은 지", "수술 후", "입원했다", "오래 누워", "깁스"]}],
+    "recent": ["최근", "얼마 전", "지난주", "지난달", "며칠 전", "일주일 전", "한 달 전", "2주 전", "어제", "그저께", "이번 주", "이번주"],
+}
+# 과거력이 질환 점수에 주는 영향
+CHRONIC_W = {
+    "stroke_hx": {"stroke": 2, "orthostatic": 0.5},
+    "cancer": {"spine_red": 3, "gi_malig": 2, "lung_lesion": 1.5, "anemia": 1, "dvt": 1.5, "minor": -2, "simple_muscle": -1, "lbp_mech": -0.5},
+    "liver_kidney": {"stone": 0.5, "pyelo": 0.5, "heart_failure": 0.5, "gi_malig": 0.5, "anemia": 0.5},
+    "gi_hx": {"gastritis": 1.5, "pud": 1.5, "gerd": 1.5, "gerd_cough": 1},
+    "msk_hx": {"disc": 2, "oa": 1.5, "lbp_mech": 1, "ra": 0.5},
+    "thyroid_hx": {"thyroid": 3, "arrhythmia": 0.5, "gad": 0.5},
+}
+OP_W = {
+    "op_gallbladder": {"biliary": -6, "pancreatitis": 0.5},
+    "op_uterus": {"gyn_pain": -3},
+    "op_hernia": {"hernia": -1},
+    "op_spine": {"disc": 1.5, "lbp_mech": 0.5},
+    "op_joint": {"oa": -1.5, "septic_arthritis": 1},
+    "op_heart": {"acs": 2, "arrhythmia": 1, "heart_failure": 1},
+    "op_gi": {"gi_malig": 1, "ibs": 0.5},
+}
+OP_EXCLUDE = {"op_appendix": ["appendicitis"], "op_uterus": ["preg_abd"]}
+RECENT_OP_W = {"dvt": 3, "pneumonia": 1, "minor": -1}
+_po = _cond("postop", "수술 후 통증 · 수술 부위 문제 확인", "gi",
+         "최근 받은 수술 부위가 아물면서 아프거나, 드물게 염증 · 출혈 · 장 유착 같은 수술 후 문제가 생긴 경우예요. 수술한 병원에서 확인받는 게 가장 정확해요.",
+         "수술받은 병원 외래(외과)", ["수술 부위 진찰", "혈액검사", "필요 시 초음파 · CT"],
+         {"abd_pain": 1.5, "rlq": 1.5, "llq": 1, "ruq": 1, "epigastric": 0.5, "nausea": 0.5, "low_back": 0.5, "joint_pain": 0.5, "joint_swelling": 0.5, "groin_pain": 1},
+         base=-6, risk={"recent_op": 14, "fever": 1.5}, course={"worse": 1, "better": -1}, urgency="soon")
+_ed = _cond("edema_simple", "단순 다리 붓기(오래 서 있거나 앉아서 생긴 부종)", "msk",
+         "오래 서 있거나 앉아 있으면 다리 피가 잘 안 돌아 발목 · 종아리가 붓는 흔한 상태예요. 다리를 올리고 쉬면 대개 가라앉아요.",
+         "필요할 때 가정의학과 · 내과", ["대부분 검사 필요 없음", "한쪽만 심하게 붓거나 숨이 차면 진찰"],
+         {"edema": 4, "leg_swell": 0.5, "muscle": 0.5}, dur={"acute": 1, "chronic": -1}, course={"better": 2, "same": 0.5, "worse": -2},
+         age={"u20": 0.5, "30_40": 1, "70p": -1.5}, risk={"recent_op": -3, "fever": -2})
+_ed["organ"] = "spot"
+_ed["short"] = "단순 다리 붓기"
+_ed["nrs"] = {"low": 1.5, "high": -2}
+KB["conditions"].append(_ed)
+_po["organ"] = "spot"
+_po["short"] = "수술 후 통증 · 합병증 확인"
+KB["conditions"].append(_po)
+_cb = {c["id"]: c for c in KB["conditions"]}
+for _k, _m in CHRONIC_W.items():
+    for _cid, _w in _m.items():
+        _cb[_cid].setdefault("chronic", {})[_k] = _w
+for _k, _m in OP_W.items():
+    for _cid, _w in _m.items():
+        _cb[_cid].setdefault("op", {})[_k] = _w
+for _k, _l in OP_EXCLUDE.items():
+    for _cid in _l:
+        _cb[_cid].setdefault("noOp", []).append(_k)
+for _cid, _w in RECENT_OP_W.items():
+    _cb[_cid].setdefault("risk", {})["recent_op"] = _w
+# 드문 큰 병은 기본 점수를 조금 낮추고(유병률), 흔한 병은 조금 올린다 → 극단적인 진단을 줄인다
+PREV = {"cluster": -1.5, "sah": -1.5, "cauda": -1.5, "spine_red": -1, "meningitis": -1, "septic_arthritis": -1, "eye_emerg": -0.5, "gi_malig": -1, "tb": -1,
+        "pancreatitis": -0.5, "stroke": -0.5, "heart_failure": -0.5, "dvt": -0.5, "anaphylaxis": -0.5,
+        "uri": 0.5, "tension": 0.5, "gastritis": 0.5, "lbp_mech": 0.5, "gastroenteritis": 0.5, "myalgia": 0.5}
+for _cid, _w in PREV.items():
+    _cb[_cid]["base"] = _cb[_cid]["base"] + _w
+# 큰 병(응급 · 당일 · 악성 감별)은 뒷받침하는 증상이 하나뿐이고 위험 신호도 없으면 점수를 줄인다
+# 위험 신호 단계 조정: 젊고 통증이 약하며 다른 위험 신호가 없으면 '응급(119)' 대신 '오늘 중 진료' 로 (과잉 경보 줄이기)
+for _r in KB["symptoms"].values():
+    for _s in _r:
+        if _s["id"] == "chest_pain":
+            _s["soft"] = {"ages": ["u20", "30_40"], "nrsMax": 4, "noSym": ["dyspnea", "syncope", "palpitation", "weakness", "hemoptysis"],
+                          "noChronic": ["heart", "htn", "dm", "stroke_hx"], "noRisk": ["smoking", "fever"], "level": "urgent",
+                          "reason": "젊고 통증이 약하며 숨참 · 실신 같은 동반 신호가 없어 오늘 중 진료로 안내합니다(심해지거나 숨이 차면 바로 119)."}
+_cb0 = {c["id"]: c for c in KB["conditions"]}
+_cb0["pneumonia"]["requires"] = ["cough", "sputum", "dyspnea"]
+_cb0["costochondritis"]["sym"]["chest_pain"] = 1.5
+_cb0["gad"]["sym"]["chest_pain"] = 1
+_cb0["heart_failure"]["age"]["30_40"] = -1.5
+_cb0["dvt"]["age"]["u20"] = -1
+for _k in ("rlq", "llq", "ruq"):
+    _cb0["minor"]["sym"][_k] = 1
+_cb0["ibs"]["sym"].setdefault("llq", 1)
+_cb0["ibs"]["sym"].setdefault("rlq", 0.5)
+_cb0["simple_muscle"].setdefault("spot", {})
+# 꼭 있어야 할 위험 인자가 없으면 감점 (예: 열이 없는 뇌수막염)
+for _cid, _m in {"meningitis": {"fever": -5}, "pneumonia": {"fever": -1.5}, "pyelo": {"fever": -2.5}, "septic_arthritis": {"fever": -2.5},
+                 "heart_failure": {"dyspnea": -2.5}}.items():
+    _cb0[_cid]["absent"] = _m
+SERIOUS_EXTRA = {"gi_malig", "lung_lesion", "spine_red", "tb", "heart_failure"}
+for _c in KB["conditions"]:
+    if _c["urgency"] in ("urgent", "emergency") or _c["id"] in SERIOUS_EXTRA:
+        _c["serious"] = True
+KB["seriousGate"] = {"minEvidence": 2, "mult": 0.7, "reason": "이 병을 뒷받침하는 증상이 하나뿐이고 응급 신호가 없어 가능성을 낮춤"}
+
 # 질환 쉬운 설명(결과 화면에서 질환 이름을 누르면 보임): 모든 질환에 하나씩 있어야 한다
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kb_info import INFO  # noqa: E402
+_cond_ids = {c["id"] for c in KB["conditions"]}
 assert set(INFO) == _cond_ids, sorted(set(INFO) ^ _cond_ids)
 for c in KB["conditions"]:
     _w, _s, _care, _go = INFO[c["id"]]
