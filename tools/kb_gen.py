@@ -808,6 +808,7 @@ KB["zones"] = [
     {"id": "leg", "label": "다리", "desc": "고관절 · 무릎 · 발목 · 발", "icon": "🦵", "region": "msk", "lat": True},
     {"id": "skin", "label": "피부", "desc": "발진 · 두드러기", "icon": "🔸", "region": "ent"},
     {"id": "mind", "label": "잠 · 마음 · 피로", "desc": "몸 전체", "icon": "🌙", "region": "mind"},
+    {"id": "whole", "label": "온몸", "desc": "여기저기 · 몸 전체가 아픔", "icon": "🧍", "region": "msk"},
 ]
 def sp(id, zone, label, region, syms, lat=False, short=None):
     d = {"id": id, "zone": zone, "label": label, "region": region, "syms": syms}
@@ -855,6 +856,7 @@ KB["spots"] = [
     sp("toe", "leg", "발가락", "msk", ["joint_pain", "joint_swelling", "numbness", "trauma"], lat=True),
     sp("skin", "skin", "피부", "ent", ["rash", "hives", "band_rash", "jaundice", "swelling_face"]),
     sp("mind", "mind", "잠 · 마음 · 피로", "mind", ["insomnia", "snoring", "fatigue", "anxiety", "panic", "low_mood", "cold_intol", "suicidal"]),
+    sp("whole", "whole", "온몸(여기저기)", "msk", ["muscle", "joint_pain", "morning_stiff", "joint_swelling", "fatigue", "numbness", "headache", "rash", "cold_intol", "edema"], short="온몸"),
 ]
 _all_syms = {x["id"]: r for r, items in KB["symptoms"].items() for x in items}
 _zone_ids = [z["id"] for z in KB["zones"]]
@@ -1012,6 +1014,77 @@ SPOT = {
     "dental": {"jaw": 3, "ear": 0.5}, "tmj": {"jaw": 2.5, "ear": 1, "head_side": 1},
 }
 _spot_ids = {x["id"] for x in KB["spots"]}
+
+# ---------------- 찍은 점의 세부 위치 (화면에는 안 보이고 결과지 · 점수에 쓴다) ----------------
+# 3D 인체에서 찍은 점마다 부위(spot) · 좌우(side) 외에 면(face) · 높이(level) · 치우침(lean)을 안에서 분류한다.
+KB["faces"] = [{"id": "front", "label": "앞쪽"}, {"id": "back", "label": "뒤쪽"}, {"id": "inner", "label": "안쪽"},
+               {"id": "outer", "label": "바깥쪽"}, {"id": "top", "label": "윗면"}, {"id": "bottom", "label": "아랫면"}]
+KB["levels"] = [{"id": "upper", "label": "위쪽"}, {"id": "mid", "label": "가운데"}, {"id": "lower", "label": "아래쪽"}]
+# 부위에 따라 더 쉬운 말로 부르는 면 · 높이
+KB["placeText"] = {
+    "foot.top": "발등", "foot.bottom": "발바닥", "foot.back": "뒤꿈치", "foot.inner": "발 안쪽(아치)", "foot.outer": "발 바깥쪽",
+    "toe.inner": "엄지발가락 쪽", "toe.outer": "새끼발가락 쪽", "toe.top": "발가락 위", "toe.bottom": "발가락 밑",
+    "knee.front": "무릎뼈 쪽", "knee.back": "오금(무릎 뒤)", "elbow.back": "팔꿈치 뒤", "elbow.outer": "바깥쪽(엄지 쪽)", "elbow.inner": "안쪽(새끼손가락 쪽)",
+    "wrist.front": "손바닥 쪽", "wrist.back": "손등 쪽", "wrist.outer": "엄지 쪽", "wrist.inner": "새끼손가락 쪽",
+    "hand.front": "손바닥", "hand.back": "손등", "hand.outer": "엄지 쪽", "hand.inner": "새끼손가락 쪽", "hand.lower": "손가락", "hand.upper": "손바닥 아래(손목 가까이)",
+    "forearm.outer": "엄지 쪽", "forearm.inner": "새끼손가락 쪽", "ankle.outer": "바깥 복사뼈 쪽", "ankle.inner": "안쪽 복사뼈 쪽",
+    "head_front.top": "정수리", "calf.front": "정강이", "calf.back": "종아리 뒤", "thigh.front": "허벅지 앞", "thigh.back": "허벅지 뒤",
+    "shoulder.front": "어깨 앞", "shoulder.back": "어깨 뒤", "shoulder.outer": "어깨 바깥", "shoulder.top": "어깨 위",
+}
+for _k in KB["placeText"]:
+    assert _k.split(".")[0] in _spot_ids and _k.split(".")[1] in {"front", "back", "inner", "outer", "top", "bottom", "upper", "mid", "lower"}, _k
+KB["leans"] = [{"id": "left", "label": "왼쪽으로 치우침"}, {"id": "right", "label": "오른쪽으로 치우침"}]
+# 범위: 찍은 점이 얼마나 넓게 아픈가
+KB["spreads"] = [{"id": "point", "label": "콕 한 점"}, {"id": "palm", "label": "손바닥만큼"}, {"id": "wide", "label": "넓게 퍼짐"}]
+# 아픈 곳이 분명하지 않을 때
+KB["vagues"] = [
+    {"id": "whole", "label": "온몸이 다 아파요", "icon": "🧍"},
+    {"id": "moving", "label": "아픈 곳이 옮겨 다녀요", "icon": "↔️"},
+    {"id": "deep", "label": "속 깊은 곳이 아파요", "icon": "🎯"},
+    {"id": "unsure", "label": "어디라고 콕 집기 어려워요", "icon": "☁️"},
+]
+KB["pointMax"] = 5
+# 세부 위치별 가중치 (가장 아픈 첫 번째 점에만 쓴다): "부위.면" 또는 "부위.높이"
+DETAIL = {
+    "meniscus": {"knee.inner": 1.5, "knee.outer": 1, "knee.back": 0.5}, "oa": {"knee.inner": 1, "hand.lower": 1},
+    "epicondylitis": {"elbow.outer": 1.5, "elbow.inner": 1, "elbow.back": -1}, "carpal_tunnel": {"wrist.front": 1.5, "hand.front": 1, "wrist.back": -1, "hand.back": -1},
+    "plantar_fasciitis": {"foot.bottom": 2, "foot.back": 1.5, "foot.top": -2}, "gout": {"toe.inner": 2, "foot.top": 0.5, "toe.outer": -0.5},
+    "fracture": {"ankle.outer": 1.5, "foot.outer": 1}, "dvt": {"calf.back": 1, "knee.back": 1, "calf.front": -0.5},
+    "frozen_shoulder": {"shoulder.outer": 0.5, "shoulder.front": 0.5}, "ra": {"hand.lower": 1, "wrist.back": 0.5},
+    "disc": {"buttock.lower": 0.5, "thigh.back": 1, "calf.back": 0.5}, "migraine": {"head_side.upper": 0.5},
+    "sinusitis": {"head_front.lower": 1}, "tension": {"head_back.lower": 1, "head_front.top": 0.5},
+    "costochondritis": {"chest_c.upper": 0.5}, "myalgia": {"shoulder.top": 1, "upper_back.upper": 0.5},
+}
+# 아픈 양상 · 범위별 가중치
+PATTERN = {
+    "appendicitis": {"moving": 2, "deep": 0.5}, "stone": {"moving": 1.5, "deep": 1, "point": -0.5},
+    "ibs": {"moving": 1.5, "unsure": 1, "wide": 1, "point": -1}, "gastroenteritis": {"wide": 1, "unsure": 0.5, "moving": 0.5},
+    "myalgia": {"wide": 1, "whole": 1.5, "moving": 0.5}, "ra": {"moving": 1, "whole": 1},
+    "pancreatitis": {"deep": 1.5}, "biliary": {"deep": 1}, "acs": {"deep": 0.5, "wide": 0.5, "point": -1}, "pud": {"deep": 0.5, "point": 0.5},
+    "disc": {"moving": 0.5, "deep": 0.5}, "neuropathy": {"moving": 0.5, "wide": 0.5, "whole": 0.5},
+    "gout": {"point": 1, "whole": -2}, "fracture": {"point": 1.5, "moving": -1.5, "whole": -2}, "plantar_fasciitis": {"point": 1},
+    "epicondylitis": {"point": 1}, "costochondritis": {"point": 1.5, "deep": -1}, "zoster": {"wide": 0.5, "deep": -0.5},
+    "anemia": {"whole": 1.5}, "thyroid": {"whole": 1}, "depression": {"whole": 1, "unsure": 0.5}, "gad": {"moving": 0.5, "unsure": 0.5},
+    "derm": {"wide": 0.5}, "gyn_pain": {"deep": 1}, "pyelo": {"deep": 1}, "dvt": {"wide": 0.5},
+}
+SPOT["myalgia"]["whole"] = 2
+SPOT["ra"]["whole"] = 1.5
+for _cid, _w in {"anemia": 1, "thyroid": 1, "depression": 0.5, "neuropathy": 0.5}.items():
+    SPOT.setdefault(_cid, {})["whole"] = _w
+_cond_ids = {c["id"] for c in KB["conditions"]}
+_place_ok = {"front", "back", "inner", "outer", "top", "bottom", "upper", "mid", "lower"}
+_pat_ok = {v["id"] for v in KB["vagues"]} | {v["id"] for v in KB["spreads"]}
+for _cid, _m in DETAIL.items():
+    assert _cid in _cond_ids, _cid
+    for _k in _m:
+        assert _k.split(".")[0] in _spot_ids and _k.split(".")[1] in _place_ok, _k
+for _cid, _m in PATTERN.items():
+    assert _cid in _cond_ids and set(_m) <= _pat_ok, _cid
+for c in KB["conditions"]:
+    if c["id"] in DETAIL:
+        c["detail"] = DETAIL[c["id"]]
+    if c["id"] in PATTERN:
+        c["pattern"] = PATTERN[c["id"]]
 for c in KB["conditions"]:
     if c["id"] in SPOT:
         assert set(SPOT[c["id"]]) <= _spot_ids, c["id"]

@@ -65,6 +65,7 @@ DISCLAIMER = "본 결과는 의학적 진단이 아니라 진료 전 참고용 �
 FU_ANS = ("yes", "no", "unsure")
 FU_KO = {"yes": "예", "no": "아니오", "unsure": "잘 모르겠어요"}
 SIDE_KO = {"left": "왼쪽", "right": "오른쪽"}
+NOPOINT = ("skin", "mind", "whole")
 NEG_RE = re.compile(r"[^.,!?\n]{0,6}?(없|아니|않|안 )")
 
 
@@ -99,6 +100,13 @@ class Engine:
         self.zone_by_id = {z["id"]: z for z in kb.get("zones", [])}
         self.since_by_id = {x["id"]: x for x in kb.get("since", [])}
         self.spot_by_id = {x["id"]: x for x in kb.get("spots", [])}
+        # 3D 인체에서 찍은 점: 부위 · 좌우 · 면 · 높이 · 치우침
+        self.face_by_id = {x["id"]: x for x in kb.get("faces", [])}
+        self.level_by_id = {x["id"]: x for x in kb.get("levels", [])}
+        self.lean_by_id = {x["id"]: x for x in kb.get("leans", [])}
+        self.vague_by_id = {x["id"]: x for x in kb.get("vagues", [])}
+        self.spread_by_id = {x["id"]: x for x in kb.get("spreads", [])}
+        self.place = kb.get("placeText") or {}
         self.fuc = kb.get("fuConfig") or {"min": 3, "max": 7, "temp": 3, "topK": 5, "minGain": 0.5, "stopShare": 92}
 
     # helpers -------------------------------------------------------------------------
@@ -128,6 +136,54 @@ class Engine:
         sp = self.spot_by_id[x]
         side = a.get("side")
         return (SIDE_KO[side] + " " if sp.get("lat") and isinstance(side, str) and side in SIDE_KO else "") + sp["label"]
+
+    @staticmethod
+    def _key(d, k):
+        return isinstance(k, str) and k in d
+
+    def _valid_point(self, pt):
+        if not isinstance(pt, dict) or not self._key(self.spot_by_id, pt.get("spot")) or pt.get("spot") in NOPOINT:
+            return False
+        sp = self.spot_by_id[pt["spot"]]
+        side, lean, p = pt.get("side"), pt.get("lean"), pt.get("p")
+        if (not self._key(SIDE_KO, side)) if sp.get("lat") else side is not None:
+            return False
+        if not self._key(self.face_by_id, pt.get("face")) or not self._key(self.level_by_id, pt.get("level")):
+            return False
+        if lean is not None and (sp.get("lat") or not self._key(self.lean_by_id, lean)):
+            return False
+        if p is not None and not (isinstance(p, list) and len(p) == 3 and all(_num(v) for v in p)
+                                  and -1 <= p[0] <= 1 and -0.1 <= p[1] <= 2 and -1 <= p[2] <= 1):
+            return False
+        return True
+
+    def _points(self, a):
+        pts = a.get("points")
+        return [pt for pt in pts if self._valid_point(pt)] if isinstance(pts, list) else []
+
+    def _place_label(self, key):
+        if key in self.place:
+            return self.place[key]
+        v = key.split(".")[1]
+        if v in self.face_by_id:
+            return self.face_by_id[v]["label"]
+        if v in self.level_by_id:
+            return self.level_by_id[v]["label"]
+        return v
+
+    def _point_text(self, pt):
+        sp = self.spot_by_id[pt["spot"]]
+        z, parts = sp["zone"], []
+        fk, lk = pt["spot"] + "." + pt["face"], pt["spot"] + "." + pt["level"]
+        natural = (pt["face"] == "front" and z in ("ent", "chest", "abdomen", "head")) or (pt["face"] == "back" and z in ("back", "head"))
+        if fk in self.place or not natural:
+            parts.append(self._place_label(fk))
+        if lk in self.place or pt["level"] != "mid":
+            parts.append(self._place_label(lk))
+        if self._key(self.lean_by_id, pt.get("lean")) and not sp.get("lat"):
+            parts.append(self.lean_by_id[pt["lean"]]["label"])
+        side = pt.get("side")
+        return (SIDE_KO[side] + " " if sp.get("lat") and self._key(SIDE_KO, side) else "") + sp["label"] + (" (" + " · ".join(parts) + ")" if parts else "")
 
     def _duration_label(self, a):
         x = a.get("since")
@@ -188,9 +244,25 @@ class Engine:
                 region_syms = sp["syms"]
             if sp and ((not (isinstance(side, str) and side in SIDE_KO)) if sp.get("lat") else side is not None):
                 errs.append("side")
+            # 찍은 점들: 첫 점 = 가장 아픈 곳(= spot · side), 고를 수 있는 증상 = 모든 점의 부위 증상
+            pts = a.get("points")
+            if pts is not None:
+                ok = isinstance(pts, list) and len(pts) <= kb.get("pointMax", 5) and all(self._valid_point(pt) for pt in pts)
+                if ok and pts and (pts[0].get("spot") != spot or pts[0].get("side") != side):
+                    ok = False
+                if not ok:
+                    errs.append("points")
+                elif region_syms:
+                    region_syms = list(region_syms)
+                    for pt in pts:
+                        for x in self.spot_by_id[pt["spot"]]["syms"]:
+                            if x not in region_syms:
+                                region_syms.append(x)
         else:
             if side is not None:
                 errs.append("side")
+            if a.get("points") is not None and a.get("points") != []:
+                errs.append("points")
             if zone is not None:
                 z = self.zone_by_id.get(zone) if isinstance(zone, str) else None
                 if not z or z["region"] != region:
@@ -198,6 +270,12 @@ class Engine:
                     region_syms = []
                 else:
                     region_syms = z["syms"]
+        vague = a.get("vague")
+        if (vague is not None and not self._key(self.vague_by_id, vague)) or ((vague == "whole") != (spot == "whole")):
+            errs.append("vague")
+        spread = a.get("spread")
+        if spread is not None and (not self._key(self.spread_by_id, spread) or not isinstance(a.get("points"), list) or not a.get("points")):
+            errs.append("spread")
         syms = a.get("symptoms")
         if not isinstance(syms, list) or len(syms) < 1 or any(s not in region_syms for s in syms):
             errs.append("symptoms")
@@ -369,6 +447,22 @@ class Engine:
             apply(c.get("since"), [since] if since else [], "시작 시점: ", lambda x: self.since_by_id[x]["label"])
             spot = a.get("spot") if isinstance(a.get("spot"), str) and a.get("spot") in self.spot_by_id else None
             apply(c.get("spot"), [spot] if spot else [], "아픈 곳: ", lambda x: self._spot_name(a))
+            pts, seen = self._points(a), {a.get("spot")}
+            for pt in pts[1:]:  # 함께 아픈 곳은 절반만 반영
+                if pt["spot"] in seen:
+                    continue
+                seen.add(pt["spot"])
+                if c.get("spot") and pt["spot"] in c["spot"]:
+                    w = c["spot"][pt["spot"]] * 0.5
+                    score += w
+                    reasons.append("함께 아픈 곳: " + self._point_text(pt) + (" (불일치 · 감점)" if w < 0 else ""))
+            if pts:
+                apply(c.get("detail"), [pts[0]["spot"] + "." + pts[0]["face"], pts[0]["spot"] + "." + pts[0]["level"]], "세부 위치: ",
+                      lambda k: self.spot_by_id[k.split(".")[0]]["label"] + " " + self._place_label(k))
+            vg = a.get("vague") if self._key(self.vague_by_id, a.get("vague")) else None
+            spr = a.get("spread") if self._key(self.spread_by_id, a.get("spread")) else None
+            apply(c.get("pattern"), [vg, spr], "아픈 양상: ",
+                  lambda x: self.vague_by_id[x]["label"] if x in self.vague_by_id else self.spread_by_id[x]["label"])
             apply(c.get("onset"), [a["onset"]], "발병 양상: ", lambda x: lab(kb["onsets"], x))
             apply(c.get("course"), [a["course"]], "경과: ", lambda x: lab(kb["courses"], x))
             apply(c.get("risk"), risks, "동반 위험 인자: ", lambda x: lab(kb["risks"], x))
@@ -488,6 +582,9 @@ class Engine:
         summary = {
             "age": lab(kb["ages"], a["age"]), "sex": lab(kb["sexes"], a["sex"]), "region": self._region_label(a),
             "spot": self._spot_name(a),
+            "points": [self._point_text(pt) for pt in self._points(a)],
+            "pattern": self.vague_by_id[a["vague"]]["label"] if self._key(self.vague_by_id, a.get("vague")) else None,
+            "spread": self.spread_by_id[a["spread"]]["label"] if self._key(self.spread_by_id, a.get("spread")) else None,
             "symptoms": [self.sym_label[i] for i in sym], "text_symptoms": [self.sym_label[i] for i in text_sym],
             "onset": lab(kb["onsets"], a["onset"]), "duration": self._duration_label(a),
             "course": lab(kb["courses"], a["course"]),
@@ -520,7 +617,14 @@ class Engine:
         ])
         L = ["[메디내비 진료 요약 노트]", "작성: " + r["created_at"], ""]
         L.append("■ 기본 정보: %s / %s%s" % (s["age"], s["sex"], (" / 임신: " + s["pregnancy"]) if s["pregnancy"] else ""))
-        L.append(("■ 아픈 곳: %s (%s)" % (s["spot"], s["region"])) if s.get("spot") else "■ 주요 불편 영역: " + s["region"])
+        if s.get("spot"):
+            L.append("■ 아픈 곳: " + (s["points"][0] + " · " + s["region"] if s["points"] else "%s (%s)" % (s["spot"], s["region"])))
+        else:
+            L.append("■ 주요 불편 영역: " + s["region"])
+        if len(s["points"]) > 1:
+            L.append("  - 함께 아픈 곳: " + ", ".join(s["points"][1:]))
+        if s["spread"] or s["pattern"]:
+            L.append("  - 범위 · 양상: " + " · ".join(x for x in (s["spread"], s["pattern"]) if x))
         L.append("■ 주요 증상: " + lst(s["symptoms"]) + ((" (서술에서 추가: " + ", ".join(s["text_symptoms"]) + ")") if s["text_symptoms"] else ""))
         L.append("■ 발병 · 경과: %s / %s / %s" % (s["onset"], s["duration"], s["course"]))
         L.append("■ 통증·불편 강도: NRS %d/10" % s["nrs"])

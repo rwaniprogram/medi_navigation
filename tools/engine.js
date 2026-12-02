@@ -37,6 +37,37 @@
       var x = spotById[a.spot];
       return (x.lat && hasKey(SIDE_KO, a.side) ? SIDE_KO[a.side] + " " : "") + x.label;
     }
+    // 3D 인체에서 찍은 점: 부위 · 좌우 · 면 · 높이 · 치우침
+    var faceById = {}, levelById = {}, leanById = {}, vagueById = {}, spreadById = {}, PLACE = KB.placeText || {}, NOPOINT = { skin: 1, mind: 1, whole: 1 };
+    (KB.faces || []).forEach(function (x) { faceById[x.id] = x; });
+    (KB.levels || []).forEach(function (x) { levelById[x.id] = x; });
+    (KB.leans || []).forEach(function (x) { leanById[x.id] = x; });
+    (KB.vagues || []).forEach(function (x) { vagueById[x.id] = x; });
+    (KB.spreads || []).forEach(function (x) { spreadById[x.id] = x; });
+    function isNum(x, lo, hi) { return typeof x === "number" && isFinite(x) && x >= lo && x <= hi; }
+    function validPoint(pt) {
+      if (!pt || typeof pt !== "object" || Array.isArray(pt) || !hasKey(spotById, pt.spot) || hasKey(NOPOINT, pt.spot)) return false;
+      var sp = spotById[pt.spot], hasSide = pt.side !== null && pt.side !== undefined, hasLean = pt.lean !== null && pt.lean !== undefined;
+      if (sp.lat ? !hasKey(SIDE_KO, pt.side) : hasSide) return false;
+      if (!hasKey(faceById, pt.face) || !hasKey(levelById, pt.level)) return false;
+      if (hasLean && (sp.lat || !hasKey(leanById, pt.lean))) return false;
+      if (pt.p !== null && pt.p !== undefined && !(Array.isArray(pt.p) && pt.p.length === 3 && isNum(pt.p[0], -1, 1) && isNum(pt.p[1], -0.1, 2) && isNum(pt.p[2], -1, 1))) return false;
+      return true;
+    }
+    function pointsOf(a) { return Array.isArray(a.points) ? a.points.filter(validPoint) : []; }
+    function placeLabel(key) {
+      if (hasKey(PLACE, key)) return PLACE[key];
+      var k = key.split("."), v = k[1];
+      return hasKey(faceById, v) ? faceById[v].label : hasKey(levelById, v) ? levelById[v].label : v;
+    }
+    function pointText(pt) {
+      var sp = spotById[pt.spot], z = sp.zone, parts = [], fk = pt.spot + "." + pt.face, lk = pt.spot + "." + pt.level;
+      var natural = (pt.face === "front" && (z === "ent" || z === "chest" || z === "abdomen" || z === "head")) || (pt.face === "back" && (z === "back" || z === "head"));
+      if (hasKey(PLACE, fk) || !natural) parts.push(placeLabel(fk));
+      if (hasKey(PLACE, lk) || pt.level !== "mid") parts.push(placeLabel(lk));
+      if (hasKey(leanById, pt.lean) && !sp.lat) parts.push(leanById[pt.lean].label);
+      return (sp.lat && hasKey(SIDE_KO, pt.side) ? SIDE_KO[pt.side] + " " : "") + sp.label + (parts.length ? " (" + parts.join(" · ") + ")" : "");
+    }
     function durationLabel(a) { return hasKey(sinceById, a.since) ? sinceById[a.since].label + "부터(" + durDesc(a.duration) + ")" : durLabel(a.duration); }
 
     function textHas(text, word) {
@@ -76,13 +107,24 @@
         if (!sp || sp.zone !== a.zone || sp.region !== a.region) { errs.push("spot"); regionSyms = []; }
         else regionSyms = sp.syms;
         if (sp && (sp.lat ? !hasKey(SIDE_KO, a.side) : hasSide)) errs.push("side");
+        // 찍은 점들: 첫 점 = 가장 아픈 곳(= spot · side), 고를 수 있는 증상 = 모든 점의 부위 증상
+        if (a.points !== null && a.points !== undefined) {
+          var pts = a.points, ok = Array.isArray(pts) && pts.length <= (KB.pointMax || 5) && pts.every(validPoint);
+          if (ok && pts.length && (pts[0].spot !== a.spot || (pts[0].side === undefined ? null : pts[0].side) !== (hasSide ? a.side : null))) ok = false;
+          if (!ok) errs.push("points");
+          else if (regionSyms.length) pts.forEach(function (pt) { spotById[pt.spot].syms.forEach(function (x) { if (!inArr(regionSyms, x)) regionSyms = regionSyms.concat([x]); }); });
+        }
       } else {
         if (hasSide) errs.push("side");
+        if (a.points !== null && a.points !== undefined && !(Array.isArray(a.points) && !a.points.length)) errs.push("points");
         if (a.zone !== null && a.zone !== undefined) {
           if (!hasKey(zoneById, a.zone) || zoneById[a.zone].region !== a.region) { errs.push("zone"); regionSyms = []; }
           else regionSyms = zoneById[a.zone].syms;
         }
       }
+      var hasV = a.vague !== null && a.vague !== undefined;
+      if ((hasV && !hasKey(vagueById, a.vague)) || ((a.vague === "whole") !== (a.spot === "whole"))) errs.push("vague");
+      if (a.spread !== null && a.spread !== undefined && (!hasKey(spreadById, a.spread) || !Array.isArray(a.points) || !a.points.length)) errs.push("spread");
       if (!Array.isArray(a.symptoms) || a.symptoms.length < 1 || a.symptoms.some(function (s) { return !inArr(regionSyms, s); })) errs.push("symptoms");
       if (!inArr(idsOf(KB.onsets), a.onset)) errs.push("onset");
       if (!inArr(idsOf(KB.durations), a.duration)) errs.push("duration");
@@ -183,6 +225,15 @@
         apply(c.dur, [a.duration], "지속 기간: ", durLabel);
         apply(c.since, hasKey(sinceById, a.since) ? [a.since] : [], "시작 시점: ", function (x) { return sinceById[x].label; });
         apply(c.spot, hasKey(spotById, a.spot) ? [a.spot] : [], "아픈 곳: ", function () { return spotName(a); });
+        var pts = pointsOf(a), seen = {};
+        seen[a.spot] = 1;
+        pts.slice(1).forEach(function (pt) { // 함께 아픈 곳은 절반만 반영
+          if (seen[pt.spot]) return;
+          seen[pt.spot] = 1;
+          if (c.spot && hasKey(c.spot, pt.spot)) { var w = c.spot[pt.spot] * 0.5; score += w; reasons.push("함께 아픈 곳: " + pointText(pt) + (w < 0 ? " (불일치 · 감점)" : "")); }
+        });
+        if (pts.length) apply(c.detail, [pts[0].spot + "." + pts[0].face, pts[0].spot + "." + pts[0].level], "세부 위치: ", function (k) { return spotById[k.split(".")[0]].label + " " + placeLabel(k); });
+        apply(c.pattern, [hasKey(vagueById, a.vague) ? a.vague : null, hasKey(spreadById, a.spread) ? a.spread : null], "아픈 양상: ", function (x) { return hasKey(vagueById, x) ? vagueById[x].label : spreadById[x].label; });
         apply(c.onset, [a.onset], "발병 양상: ", function (x) { return lab(KB.onsets, x); });
         apply(c.course, [a.course], "경과: ", function (x) { return lab(KB.courses, x); });
         apply(c.risk, risks, "동반 위험 인자: ", function (x) { return lab(KB.risks, x); });
@@ -273,6 +324,8 @@
       // ---- Summary & note ----
       var summary = {
         age: lab(KB.ages, a.age), sex: lab(KB.sexes, a.sex), region: regionLabel(a), spot: spotName(a),
+        points: pointsOf(a).map(pointText), pattern: hasKey(vagueById, a.vague) ? vagueById[a.vague].label : null,
+        spread: hasKey(spreadById, a.spread) ? spreadById[a.spread].label : null,
         symptoms: sym.map(function (id) { return symLabel[id]; }),
         text_symptoms: textSym.map(function (id) { return symLabel[id]; }),
         onset: lab(KB.onsets, a.onset), duration: durationLabel(a), course: lab(KB.courses, a.course),
@@ -305,7 +358,9 @@
       L.push("작성: " + r.created_at);
       L.push("");
       L.push("■ 기본 정보: " + s.age + " / " + s.sex + (s.pregnancy ? " / 임신: " + s.pregnancy : ""));
-      L.push(s.spot ? "■ 아픈 곳: " + s.spot + " (" + s.region + ")" : "■ 주요 불편 영역: " + s.region);
+      L.push(s.spot ? "■ 아픈 곳: " + (s.points.length ? s.points[0] + " · " + s.region : s.spot + " (" + s.region + ")") : "■ 주요 불편 영역: " + s.region);
+      if (s.points.length > 1) L.push("  - 함께 아픈 곳: " + s.points.slice(1).join(", "));
+      if (s.spread || s.pattern) L.push("  - 범위 · 양상: " + [s.spread, s.pattern].filter(Boolean).join(" · "));
       L.push("■ 주요 증상: " + list(s.symptoms) + (s.text_symptoms.length ? " (서술에서 추가: " + s.text_symptoms.join(", ") + ")" : ""));
       L.push("■ 발병 · 경과: " + s.onset + " / " + s.duration + " / " + s.course);
       L.push("■ 통증·불편 강도: NRS " + s.nrs + "/10");

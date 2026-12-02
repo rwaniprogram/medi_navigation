@@ -152,6 +152,49 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(top(age="30_40", zone="arm", spot="wrist", side="right", region="msk", symptoms=["finger_numb"], since="w3_8", duration="subacute"), "carpal_tunnel")
         self.assertEqual(top(age="50_60", zone="leg", spot="foot", side="left", region="msk", symptoms=["heel_pain"], since="w3_8", duration="subacute"), "plantar_fasciitis")
 
+    def test_points_validation(self):  # 몸에 찍은 점: 첫 점 = 가장 아픈 곳, 좌우 · 면 · 높이 규칙
+        base = dict(age="30_40", zone="leg", spot="knee", side="left", region="msk", symptoms=["joint_pain"])
+        knee = {"spot": "knee", "side": "left", "face": "inner", "level": "lower", "p": [0.07, 0.47, 0.03]}
+        ok = lambda **kw: self.e.validate(answers(**dict(base, **kw)))
+        self.assertEqual(ok(points=[knee]), [])
+        self.assertEqual(ok(points=[knee, {"spot": "ankle", "side": "right", "face": "outer", "level": "mid"}], symptoms=["joint_pain", "edema"]), [])
+        self.assertEqual(ok(points=[knee], symptoms=["edema"]), ["symptoms"])  # 발목 증상은 발목을 찍어야 고를 수 있다
+        self.assertEqual(ok(points=[dict(knee, side="right")]), ["points"])  # 첫 점과 아픈 곳이 다름
+        self.assertEqual(ok(points=[dict(knee, face="sideways")]), ["points"])
+        self.assertEqual(ok(points=[dict(knee, lean="left")]), ["points"])  # 좌우가 있는 부위에는 치우침이 없다
+        self.assertEqual(ok(points=[dict(knee, p=[0, 9, 0])]), ["points"])
+        self.assertEqual(ok(points=[knee] * 6), ["points"])
+        self.assertEqual(ok(points=[knee], spread="wide"), [])
+        self.assertEqual(ok(spread="wide"), ["spread"])  # 범위는 찍은 점이 있어야
+        self.assertEqual(ok(points=[knee], vague="moving"), [])
+        self.assertEqual(ok(points=[knee], vague="whole"), ["vague"])
+        self.assertEqual(self.e.validate(answers(zone="whole", spot="whole", region="msk", symptoms=["muscle"], vague="whole")), [])
+        self.assertEqual(self.e.validate(answers(zone="whole", spot="whole", region="msk", symptoms=["muscle"])), ["vague"])
+        self.assertEqual(self.e.validate(answers(zone="whole", spot="whole", region="msk", symptoms=["muscle"], vague="whole",
+                                                 points=[{"spot": "whole", "face": "front", "level": "mid"}])), ["points"])
+        mid = {"spot": "chest_c", "face": "front", "level": "upper", "lean": "left"}
+        self.assertEqual(self.e.validate(answers(zone="chest", spot="chest_c", region="resp", symptoms=["cough"], points=[mid])), [])
+
+    def test_detail_changes_ranking(self):  # 같은 부위라도 찍은 면 · 양상에 따라 결과가 달라진다
+        def run(**kw):
+            r = self.e.diagnose(answers(**kw), "t")
+            return r
+        heel = dict(age="50_60", zone="leg", spot="foot", side="left", region="msk", symptoms=["joint_pain"], since="w3_8", duration="subacute")
+        bottom = run(points=[{"spot": "foot", "side": "left", "face": "bottom", "level": "mid"}], **heel)
+        top = run(points=[{"spot": "foot", "side": "left", "face": "top", "level": "lower"}], **heel)
+        pf = lambda r: next((c["score"] for c in r["candidates"] if c["id"] == "plantar_fasciitis"), 0)
+        self.assertGreater(pf(bottom), pf(top))
+        self.assertIn("■ 아픈 곳: 왼쪽 발 · 발뒤꿈치 (발바닥) · 다리", bottom["note"])
+        ab = dict(age="u20", zone="abdomen", spot="rlq", region="gi", symptoms=["rlq", "nausea"], since="today", duration="acute", onset="sudden", course="worse")
+        pt = [{"spot": "rlq", "face": "front", "level": "mid"}, {"spot": "umbilical", "face": "front", "level": "mid"}]
+        moving = run(points=pt, vague="moving", spread="palm", **ab)
+        self.assertEqual(moving["candidates"][0]["id"], "appendicitis")
+        self.assertIn("아픈 양상: 아픈 곳이 옮겨 다녀요", moving["candidates"][0]["reasons"])
+        self.assertIn("함께 아픈 곳: 배꼽 주변", moving["note"])
+        self.assertIn("범위 · 양상: 손바닥만큼 · 아픈 곳이 옮겨 다녀요", moving["note"])
+        whole = run(age="30_40", zone="whole", spot="whole", region="msk", symptoms=["muscle", "fatigue"], vague="whole", since="w1_3", duration="acute")
+        self.assertIn(whole["candidates"][0]["id"], ("myalgia", "anemia", "ra"))
+
     def test_body3d_matches_kb(self):  # 3D 렌더러의 부위·장기 번호는 KB 순서와 같아야 한다
         import re
         src = open(os.path.join(ROOT, "tools", "body3d.js"), encoding="utf-8").read()
@@ -209,8 +252,30 @@ class EngineTests(unittest.TestCase):
             x = rnd.choice(kb["spots"])
             since = rnd.choice(kb["since"])
             cases.append(answers(age=rnd.choice(["u20", "30_40", "50_60", "70p"]), sex=rnd.choice(["m", "f"]), zone=x["zone"], spot=x["id"],
-                                 side=rnd.choice(["left", "right"]) if x.get("lat") else None, region=x["region"],
+                                 side=rnd.choice(["left", "right"]) if x.get("lat") else None, region=x["region"], vague="whole" if x["id"] == "whole" else None,
                                  symptoms=rnd.sample(x["syms"], rnd.randint(1, min(3, len(x["syms"])))), since=since["id"], duration=since["dur"],
+                                 onset=rnd.choice(["sudden", "gradual"]), course=rnd.choice(["worse", "same", "better", "waxing"]),
+                                 risks=rnd.sample(["fever", "smoking", "weight_loss", "night_sweats"], rnd.randint(0, 2)),
+                                 nrs=rnd.randint(0, 10), followups={k: rnd.choice(["yes", "no", "unsure"]) for k in rnd.sample(fu_ids, rnd.randint(0, 6))}))
+        pickable = [x for x in kb["spots"] if x["id"] not in ("skin", "mind", "whole")]
+        faces, levels = [f["id"] for f in kb["faces"]], [l["id"] for l in kb["levels"]]
+        def point(x):
+            pt = {"spot": x["id"], "side": rnd.choice(["left", "right"]) if x.get("lat") else None, "face": rnd.choice(faces), "level": rnd.choice(levels),
+                  "p": [round(rnd.uniform(-0.3, 0.3), 3), round(rnd.uniform(0, 1.7), 3), round(rnd.uniform(-0.1, 0.1), 3)]}
+            if not x.get("lat") and rnd.random() < 0.4:
+                pt["lean"] = rnd.choice(["left", "right"])
+            return pt
+        for _ in range(500):  # v5 화면처럼: 몸에 찍은 점 여러 개 + 세부 위치 + 범위 · 양상
+            pts = [point(rnd.choice(pickable)) for _ in range(rnd.randint(1, 4))]
+            x = next(y for y in kb["spots"] if y["id"] == pts[0]["spot"])
+            allowed = []
+            for pt in pts:
+                allowed += [sid for sid in next(y for y in kb["spots"] if y["id"] == pt["spot"])["syms"] if sid not in allowed]
+            since = rnd.choice(kb["since"])
+            cases.append(answers(age=rnd.choice(["u20", "30_40", "50_60", "70p"]), sex=rnd.choice(["m", "f"]), zone=x["zone"], spot=x["id"],
+                                 side=pts[0]["side"], region=x["region"], points=pts, spread=rnd.choice([None, "point", "palm", "wide"]),
+                                 vague=rnd.choice([None, None, "moving", "deep", "unsure"]),
+                                 symptoms=rnd.sample(allowed, rnd.randint(1, min(3, len(allowed)))), since=since["id"], duration=since["dur"],
                                  onset=rnd.choice(["sudden", "gradual"]), course=rnd.choice(["worse", "same", "better", "waxing"]),
                                  risks=rnd.sample(["fever", "smoking", "weight_loss", "night_sweats"], rnd.randint(0, 2)),
                                  nrs=rnd.randint(0, 10), followups={k: rnd.choice(["yes", "no", "unsure"]) for k in rnd.sample(fu_ids, rnd.randint(0, 6))}))
