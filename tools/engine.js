@@ -8,6 +8,7 @@
     soon: { title: "외래 진료 예약 권장", message: "가까운 시일(1~2주) 안에 권장 진료과 외래 진료를 예약하세요. 그 사이 악화되면 더 빨리 진료를 받으세요." },
     routine: { title: "경과 관찰 · 필요 시 외래", message: "증상이 가볍다면 휴식하며 경과를 지켜보세요. 악화되거나 새로운 증상이 생기면 진료를 받으세요." }
   };
+  var MILD = { title: "큰 문제는 없어 보여요", message: "입력한 내용에서는 위험한 질환 신호가 보이지 않아요. 쉬면서 2~3일 지켜보고, 심해지거나 새 증상이 생기면 진료를 받으세요." };
   var DISCLAIMER = "본 결과는 의학적 진단이 아니라 진료 전 참고용 정보입니다. 최종 진단과 치료는 반드시 의료진의 진찰을 통해 결정하세요.";
   var FU_ANS = ["yes", "no", "unsure"], FU_KO = { yes: "예", no: "아니오", unsure: "잘 모르겠어요" };
   var NEG_RE = /^[^.,!?\n]{0,6}?(없|아니|않|안 )/;
@@ -199,6 +200,9 @@
         return Object.keys(cond).every(function (k) { return cond[k].some(function (x) { return inArr(ctx[k], x); }); });
       }
       var text = (a.text || "").toLowerCase(), fua = answersOf(a);
+      var band = null, bands = KB.nrsBands || [];
+      for (var bi = 0; bi < bands.length; bi++) { if (a.nrs <= bands[bi].max) { band = bands[bi]; break; } }
+      var calm = !flags.length && !risks.length && !vital.length && !finding.length ? "yes" : "no";
       var cands = [];
       KB.conditions.forEach(function (c, idx) {
         if (c.sexOnly && c.sexOnly !== a.sex) return;
@@ -234,6 +238,8 @@
         });
         if (pts.length) apply(c.detail, [pts[0].spot + "." + pts[0].face, pts[0].spot + "." + pts[0].level], "세부 위치: ", function (k) { return spotById[k.split(".")[0]].label + " " + placeLabel(k); });
         apply(c.pattern, [hasKey(vagueById, a.vague) ? a.vague : null, hasKey(spreadById, a.spread) ? a.spread : null], "아픈 양상: ", function (x) { return hasKey(vagueById, x) ? vagueById[x].label : spreadById[x].label; });
+        apply(c.nrs, band ? [band.id] : [], "통증 정도: ", function () { return band.label; });
+        apply(c.calm, [calm], "", function (x) { return KB.calmLabels[x]; });
         apply(c.onset, [a.onset], "발병 양상: ", function (x) { return lab(KB.onsets, x); });
         apply(c.course, [a.course], "경과: ", function (x) { return lab(KB.courses, x); });
         apply(c.risk, risks, "동반 위험 인자: ", function (x) { return lab(KB.risks, x); });
@@ -264,7 +270,7 @@
       var ex = expShares(cands);
       cands.forEach(function (x, i) { x.e = ex.e[i]; x.pct = Math.floor(100 * ex.e[i] / ex.sum + 0.5); });
       return { sym: sym, textSym: textSym, finding: finding, risks: risks, autoRisks: autoRisks, hits: hits, flags: flags,
-        temp: temp, hr: hr, spo2: spo2, fua: fua, scored: cands };
+        temp: temp, hr: hr, spo2: spo2, fua: fua, scored: cands, calm: calm === "yes" };
     }
 
     function answersOf(a) {
@@ -310,7 +316,7 @@
         if (i > 0 && x.pct < 5) return;
         var c = x.c;
         cands.push({ id: c.id, name: c.name, score: x.score, pct: x.pct, fit: Math.floor(95 * (1 - Math.exp(-x.score / 9)) + 0.5),
-          desc: c.desc, dept: c.dept, tests: c.tests.slice(), reasons: x.reasons, urgency: c.urgency });
+          desc: c.desc, dept: c.dept, tests: c.tests.slice(), reasons: x.reasons, urgency: c.urgency, benign: !!c.benign });
       });
 
       // ---- Triage ----
@@ -319,7 +325,8 @@
       flags.forEach(function (f) { raise(f.level); });
       if (cands.length && cands[0].fit >= 60) raise(cands[0].urgency === "emergency" ? "urgent" : cands[0].urgency);
       if (a.duration === "chronic" || a.nrs >= 7 || finding.length > 0 || inArr(risks, "weight_loss")) raise("soon");
-      var triage = { level: level, title: TRIAGE[level].title, message: TRIAGE[level].message };
+      var triage = { level: level, title: TRIAGE[level].title, message: TRIAGE[level].message, mild: false };
+      if (level === "routine" && an.calm && cands.length && cands[0].benign) { triage.title = MILD.title; triage.message = MILD.message; triage.mild = true; }
 
       // ---- Summary & note ----
       var summary = {

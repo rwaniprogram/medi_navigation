@@ -177,6 +177,22 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 @keyframes pinDrop{0%{transform:translateY(-70px) scale(.7);opacity:0}45%{transform:translateY(0) scale(1.12,.86);opacity:1}70%{transform:translateY(-6px) scale(.96,1.05)}100%{transform:none}}
 @keyframes pinShadow{0%{transform:scale(.2);opacity:0}45%{transform:scale(1.3);opacity:1}100%{transform:none}}
 @keyframes pinRing{0%{transform:scale(.4);opacity:1}100%{transform:scale(3.4);opacity:0}}
+/* 처음 화면: '몸을 눌러 주세요' 큰 안내 (탭은 그대로 몸으로 통과) */
+.tapcue{position:absolute;left:50%;top:34%;z-index:4;transform:translate(-50%,-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;transition:opacity .35s,transform .35s}
+.tapcue.off{opacity:0;transform:translate(-50%,-50%) scale(.9)}
+.tapcue .tc{position:relative;padding:12px 18px 13px;border-radius:16px;background:rgba(4,14,20,.78);border:1.5px solid rgba(46,230,214,.75);box-shadow:0 0 0 4px rgba(46,230,214,.12),0 0 28px rgba(46,230,214,.35),0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:cueGlow 2s ease-in-out infinite}
+.tapcue b{display:block;font-size:21px;line-height:1.3;font-weight:900;letter-spacing:-.03em;color:#effffd;white-space:nowrap}
+.tapcue b em{font-style:normal;color:var(--teal);text-shadow:0 0 12px rgba(46,230,214,.6)}
+.tapcue small{display:block;margin-top:3px;font-size:12.5px;font-weight:700;color:#9fd8d2}
+.tapcue .hand{position:relative;width:64px;height:64px}
+.tapcue .hand span{position:absolute;left:50%;top:6px;font-size:38px;line-height:1;transform:translateX(-50%);animation:cueTap 1.6s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.tapcue .hand i{position:absolute;left:50%;top:8px;width:20px;height:20px;margin-left:-14px;border-radius:50%;border:2px solid var(--teal);opacity:0;animation:cueRing 1.6s ease-out infinite}
+.tapcue .hand i+i{animation-delay:.25s}
+@keyframes cueTap{0%,100%{transform:translate(-50%,10px) scale(1)}40%{transform:translate(-50%,-4px) scale(.88)}55%{transform:translate(-50%,-4px) scale(.88)}}
+@keyframes cueRing{0%,38%{transform:scale(.3);opacity:0}45%{opacity:1}100%{transform:scale(2.6);opacity:0}}
+@keyframes cueGlow{50%{box-shadow:0 0 0 7px rgba(46,230,214,.06),0 0 36px rgba(46,230,214,.5),0 10px 30px rgba(0,0,0,.45)}}
+@media (max-height:680px){.tapcue{top:36%}.tapcue b{font-size:19px}.tapcue .hand{width:52px;height:52px}.tapcue .hand span{font-size:32px}}
+@media (prefers-reduced-motion:reduce){.tapcue .tc,.tapcue .hand span,.tapcue .hand i{animation:none}}
 .pbar{flex:none;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:nowrap;margin-top:8px}
 .pbar .zc{padding:0 12px;flex:none}
 .pbar .zc.add[aria-pressed="true"]{border-color:var(--orange,#ff8a5c);color:#ffd2c0;background:rgba(60,22,10,.6);box-shadow:inset 0 0 0 1px var(--orange,#ff8a5c)}
@@ -361,9 +377,21 @@ textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--
 .rt small{display:block;font-size:11px;font-weight:800;color:var(--orange);letter-spacing:.04em}
 .rt h3{margin:1px 0 6px;font-size:18px;line-height:1.3;letter-spacing:-.03em}
 .dept{display:inline-block;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--teal-bg);color:var(--teal);border:1px solid rgba(46,230,214,.3)}
+.rc[data-info]{cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;transition:transform .15s,box-shadow .2s}
+.rc[data-info]:active{transform:scale(.985)}
+.rc[data-info]:focus-visible,.oth button:focus-visible,.ibtn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.rc .chev{margin-left:auto;flex:none;display:grid;place-items:center;gap:2px;font-size:10.5px;font-weight:800;color:var(--teal);text-align:center;line-height:1.2}
+.rc .chev i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid rgba(46,230,214,.45);background:var(--teal-bg);font-size:15px;animation:chevP 2.4s ease-in-out infinite}
+@keyframes chevP{50%{box-shadow:0 0 0 5px rgba(46,230,214,.12)}}
+.rc.ok{border-color:rgba(61,220,132,.55);background:linear-gradient(135deg,rgba(61,220,132,.13),transparent 62%),var(--panel);box-shadow:0 0 22px rgba(61,220,132,.12)}
+.rc.ok .ring{background:conic-gradient(var(--ok) calc(var(--p) * 1%),#1a2a35 0);box-shadow:0 0 16px rgba(61,220,132,.35)}
+.rc.ok .ring b,.rc.ok .rt small{color:var(--ok)}
+.tri.mild .led{animation:none}
 .oth{flex:none;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
-.oth span{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
-.oth span b{color:var(--teal);margin-left:4px;font-family:var(--mono);font-size:11.5px}
+.oth span,.oth button{font:inherit;color:inherit;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.oth button{cursor:pointer;min-height:30px}
+.oth button::after{content:" ›";color:var(--teal)}
+.oth span b,.oth button b{color:var(--teal);margin-left:4px;font-family:var(--mono);font-size:11.5px}
 .oth em{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto}
 .acts{flex:none;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px;margin-top:10px}
 .acts .btn{min-height:48px;font-size:15px;padding:8px 6px}
@@ -408,6 +436,16 @@ textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--
 .cand h3{margin:0;font-size:16px;line-height:1.35;letter-spacing:-.02em;display:flex;gap:8px;align-items:baseline}
 .cand h3 b{margin-left:auto;color:var(--orange);font-family:var(--mono);font-size:14px}
 .cand p{margin:8px 0;font-size:14px;color:var(--muted)}
+.ibtn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:7px 12px;border-radius:10px;font:inherit;font-size:13.5px;font-weight:800;color:var(--teal);background:var(--teal-bg);border:1px solid rgba(46,230,214,.4);cursor:pointer}
+.info .what{margin:4px 0 0;font-size:15.5px;line-height:1.6}
+.info .ok-tag{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;color:var(--ok);border:1px solid rgba(61,220,132,.45);background:rgba(61,220,132,.1)}
+.info .signs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.info .signs li{display:flex;gap:9px;align-items:center;padding:9px 12px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);font-size:14.5px;font-weight:700}
+.info .signs li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal)}
+.info .box{margin-top:10px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);font-size:14.5px;line-height:1.55}
+.info .box b{display:block;font-size:12px;letter-spacing:.03em;margin-bottom:3px}
+.info .box.care b{color:var(--ok)} .info .box.go{border-color:rgba(255,77,94,.4);background:linear-gradient(90deg,rgba(255,77,94,.1),transparent 80%),var(--panel-2)} .info .box.go b{color:var(--em)}
+.info .mine{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--muted)}
 .kvl{font-size:12px;color:var(--muted);font-weight:800;margin-top:10px}
 .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .pill{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
@@ -590,7 +628,7 @@ __BODY3D_JS__
   var SIDE_KO = { left: "왼쪽", right: "오른쪽" };
   function spotName(id, side) { var x = spotById[id]; if (!x) return ""; return (x.lat && SIDE_KO[side] ? SIDE_KO[side] + " " : "") + x.label; }
   function spotShort(id, side) { var x = spotById[id]; if (!x) return ""; return (x.lat && SIDE_KO[side] ? SIDE_KO[side] + " " : "") + (x.short || x.label); }
-  var SEX_ONLY = { period_pain: "f" }, NOPOINT = { skin: 1, mind: 1, whole: 1 };
+  var SEX_ONLY = { period_pain: "f", vag_discharge: "f", testis_pain: "m" }, NOPOINT = { skin: 1, mind: 1, whole: 1 };
   function r3(v) { return v.map(function (x) { return Math.round(x * 1000) / 1000; }); }
   function ptsOf(a) { return a && Array.isArray(a.points) ? a.points.filter(function (pt) { return pt && pt.p; }) : []; }
   // 첫 번째(가장 아픈) 점: 3D 에 찍은 점, 목록으로 고른 부위면 그 부위 대표점
@@ -954,6 +992,8 @@ __BODY3D_JS__
       title: "어디가 아파요?",
       help: "아픈 곳을 몸에 콕 눌러 주세요",
       stage: stageHtml('<div class="pins" id="pins"></div>' +
+        '<div class="tapcue" id="tapCue" aria-hidden="true"><div class="hand"><i></i><i></i><span>👆</span></div>' +
+        '<div class="tc"><b>아픈 곳을 <em>몸에서</em><br>직접 눌러 주세요</b><small>손가락으로 콕! 누르면 돼요</small></div></div>' +
         '<div class="vtools"><button type="button" class="vt" id="btnFull" hidden>' + ICON.full + '<span>전체</span></button>' +
         '<span class="zbx"><button type="button" class="vt ic" id="btnZout" aria-label="작게 보기">−</button><button type="button" class="vt ic" id="btnZin" aria-label="크게 보기">+</button></span>' +
         '<span class="sp"></span><button type="button" class="vt" id="btnTurn">' + ICON.turn + '<span>뒤쪽 보기</span></button></div>', "pick", "부위"),
@@ -1050,6 +1090,7 @@ __BODY3D_JS__
           var pd = qa(el, ".pinfo dd")[1];
           if (pd) { pd.textContent = lbl || "—"; pd.className = lbl ? "" : "na"; }
           texts(); paintPins();
+          var cue = $("tapCue"); if (cue) cue.classList.toggle("off", n > 0 || !!(a.spot && NOPOINT[a.spot]) || adding);
         }
         // 아픈 곳이 분명하지 않을 때: 온몸 · 옮겨 다님 · 속 깊이 · 콕 집기 어려움 · 피부 · 잠·마음 · 목록
         function openVague() {
@@ -1585,14 +1626,15 @@ __BODY3D_JS__
       ["아픈 곳", placeLabel(a, a.region) + (ptsOf(a).length > 1 ? " +" + (ptsOf(a).length - 1) : "")], ["시작", a.since ? lab(KB.since, a.since) : "—"], ["통증", (a.nrs || 0) + " / 10"]];
     var html = '<div class="side">' +
       '<div class="rh"><b id="qTitle" tabindex="-1">진료 결과지</b><small>' + esc(r.created_at) + '</small></div>' +
-      '<section class="tri ' + t.level + '" role="alert"><i class="led" aria-hidden="true"></i><div><h2>' + esc(t.title) + '</h2><p>' + esc(t.message) + '</p>' +
+      '<section class="tri ' + t.level + (t.mild ? " mild" : "") + '" role="alert"><i class="led" aria-hidden="true"></i><div><h2>' + esc(t.title) + '</h2><p>' + esc(t.message) + '</p>' +
       (t.level === "emergency" ? callButtons(r.red_flags) : "") + '</div></section>' +
       '<dl class="pi4 af" aria-label="환자 정보">' + cells.map(function (c) { return '<div><dt>' + c[0] + '</dt><dd>' + esc(c[1]) + '</dd></div>'; }).join("") + '</dl>' +
       '<ol class="rflow af" aria-label="판독 흐름"><li><b>증상</b><span>' + esc(s0 ? (s0.short || s0.label) + (nsym > 1 ? " 외 " + (nsym - 1) + "개" : "") : "—") + '</span></li>' +
       '<li><b>측정</b><span>' + esc(vit) + '</span></li><li><b>문진</b><span>' + (nfu ? "맞춤 질문 " + nfu + "개" : "기본 문진") + '</span></li></ol>' +
-      (c0 ? '<div class="rc af"><div class="ring" style="--p:' + (REDUCED ? c0.pct : 0) + '" aria-label="후보 중 비율 ' + c0.pct + '%"><b class="num">' + (REDUCED ? c0.pct : 0) + '%</b></div>' +
-        '<div class="rt"><small>가능성 1순위</small><h3>' + esc(shortName(c0)) + '</h3><span class="dept">' + esc(c0.dept) + '</span></div></div>' +
-        '<div class="oth af">' + others.map(function (c) { return '<span>' + esc(shortName(c)) + '<b>' + c.pct + '%</b></span>'; }).join("") + '<em>%는 후보끼리 비교한 값</em></div>'
+      (c0 ? '<button type="button" class="rc af' + (t.mild ? " ok" : "") + '" data-info="0" aria-label="' + esc(shortName(c0)) + ' 설명 보기"><div class="ring" style="--p:' + (REDUCED ? c0.pct : 0) + '" aria-label="후보 중 비율 ' + c0.pct + '%"><b class="num">' + (REDUCED ? c0.pct : 0) + '%</b></div>' +
+        '<div class="rt"><small>' + (t.mild ? "가장 가까운 설명" : "가능성 1순위") + '</small><h3>' + esc(shortName(c0)) + '</h3><span class="dept">' + esc(c0.dept) + '</span></div>' +
+        '<span class="chev" aria-hidden="true"><i>›</i>무슨 뜻?</span></button>' +
+        '<div class="oth af">' + others.map(function (c, i) { return '<button type="button" data-info="' + (i + 1) + '">' + esc(shortName(c)) + '<b>' + c.pct + '%</b></button>'; }).join("") + '<em>%는 후보끼리 비교한 값</em></div>'
         : '<div class="rc none af">입력한 내용만으로는 질환을 좁히기 어려워요. 증상이 계속되면 가정의학과·내과 진찰을 받아 보세요.</div>') +
       '<div class="acts af"><button class="btn" id="btnNote" type="button">요약지</button><button class="btn" id="btnMore" type="button">자세히</button><button class="btn primary" id="btnNew" type="button">새로 접수</button></div></div>' +
       stageHtml(annHtml(), "sm", "판독 영상", a);
@@ -1612,6 +1654,7 @@ __BODY3D_JS__
         })(performance.now());
       }, 300);
     });
+    qa(el, "[data-info]").forEach(function (b) { b.addEventListener("click", function () { openInfo(r.candidates[+b.getAttribute("data-info")]); }); });
     $("btnNote").addEventListener("click", function () { openNote(r); });
     $("btnMore").addEventListener("click", function () { openDetails(rec); });
     $("btnNew").addEventListener("click", startWizard);
@@ -1640,6 +1683,7 @@ __BODY3D_JS__
       html += '<div class="kvl">가능성 높은 질환</div><div class="cands" style="margin-top:6px">' + r.candidates.map(function (c, i) {
         return '<div class="cand' + (i === 0 ? " first" : "") + '"><h3>' + esc(c.name) + '<b>' + c.pct + '%</b></h3><p>' + esc(c.desc) + '</p>' +
           '<div class="pills"><span class="pill dpt">' + esc(c.dept) + '</span></div>' +
+          (infoOf(c) ? '<button type="button" class="ibtn" data-ci="' + i + '">💬 쉬운 설명 보기</button>' : "") +
           '<div class="kvl">병원에서 할 수 있는 검사</div><div class="pills">' + c.tests.map(function (x) { return '<span class="pill">' + esc(x) + '</span>'; }).join("") + '</div>' +
           '<details><summary>왜 이렇게 봤나요?</summary><ul>' + c.reasons.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></details></div>';
       }).join("") + '</div>';
@@ -1647,7 +1691,31 @@ __BODY3D_JS__
     var nfu = (s.followups || []).length;
     html += '<p class="disc">%는 후보 질환끼리 비교한 상대적인 가능성이에요. 실제로 그 병에 걸렸을 확률은 아니에요.' + (nfu ? " 맞춤 질문 " + nfu + "개의 답이 반영됐어요." : "") + '</p>' +
       '<p class="disc">' + esc(r.disclaimer) + '</p>';
-    openSheet(html);
+    openSheet(html, function (box) {
+      qa(box, "[data-ci]").forEach(function (b) { b.addEventListener("click", function () { openInfo(r.candidates[+b.getAttribute("data-ci")], rec); }); });
+    });
+  }
+  function infoOf(c) { var k = c && condById[c.id]; return k && k.info ? k.info : null; }
+  function isBenign(c) { var k = c && condById[c.id]; return !!(c && (c.benign || (k && k.benign))); }
+  // 질환 이름을 누르면: 어떤 병인지 · 흔한 증상 · 집에서는 · 이럴 땐 병원 (쉬운 말)
+  function openInfo(c, back) {
+    if (!c) return;
+    var f = infoOf(c), k = condById[c.id] || {};
+    var html = '<h2 id="sheetTitle">' + esc(c.name) + '<button class="ib" type="button" data-close aria-label="닫기">' + ICON.close + '</button></h2><div class="info">';
+    if (f) {
+      html += '<p class="what">' + esc(f.what) + '</p>' + (isBenign(c) ? '<span class="ok-tag">✓ 대부분 저절로 좋아져요</span>' : "") +
+        '<div class="kvl">이럴 때 흔히 나타나요</div><ul class="signs">' + f.signs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' +
+        '<div class="box care"><b>🏠 집에서는</b>' + esc(f.care) + '</div>' +
+        '<div class="box go"><b>🚑 이럴 땐 바로 병원</b>' + esc(f.go) + '</div>';
+    } else html += '<p class="what">' + esc(c.desc || k.desc || "") + '</p>';
+    html += '<div class="kvl">가 볼 진료과</div><div class="pills"><span class="pill dpt">' + esc(c.dept || k.dept || "") + '</span></div>';
+    var tests = c.tests || k.tests || [];
+    if (tests.length) html += '<div class="kvl">병원에서 할 수 있는 검사</div><div class="pills">' + tests.map(function (x) { return '<span class="pill">' + esc(x) + '</span>'; }).join("") + '</div>';
+    var mine = (c.reasons || []).filter(function (x) { return x.indexOf("감점") === -1; }).slice(0, 5);
+    if (mine.length) html += '<div class="kvl">내 답에서 맞았던 점</div><ul class="mine">' + mine.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>';
+    html += '</div>' + (back ? '<div class="acts2"><button class="btn" type="button" id="btnBack">← 자세히 보기로</button></div>' : "") +
+      '<p class="disc">일반적인 건강 정보예요. 실제 진단은 의료진의 진찰로 정해져요.</p>';
+    openSheet(html, function () { if (back) $("btnBack").addEventListener("click", function () { openDetails(back); }); });
   }
   function copyText(txt) {
     var done = function () { toast("요약지를 복사했어요. 병원에서 보여 주세요."); };

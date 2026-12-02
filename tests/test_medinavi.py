@@ -195,6 +195,59 @@ class EngineTests(unittest.TestCase):
         whole = run(age="30_40", zone="whole", spot="whole", region="msk", symptoms=["muscle", "fatigue"], vague="whole", since="w1_3", duration="acute")
         self.assertIn(whole["candidates"][0]["id"], ("myalgia", "anemia", "ra"))
 
+    def test_benign_outcome(self):  # 위험 신호 없이 가벼우면 '큰 문제 없음 · 단순 근육통' 이 나온다
+        neck = dict(age="30_40", zone="back", spot="neck_back", region="msk", symptoms=["neck_shoulder", "muscle"], since="d1_2",
+                    duration="acute", course="better", nrs=2)
+        r = self.dx(**neck)
+        self.assertEqual(r["candidates"][0]["id"], "simple_muscle")
+        self.assertTrue(r["candidates"][0]["benign"])
+        self.assertTrue(r["triage"]["mild"])
+        self.assertEqual(r["triage"]["title"], "큰 문제는 없어 보여요")
+        self.assertIn("위험 신호 · 위험 인자 없음", r["candidates"][0]["reasons"])
+        head = self.dx(age="u20", zone="head", spot="head_front", region="neuro", symptoms=["headache"], since="today",
+                       duration="acute", course="better", nrs=2)
+        self.assertEqual(head["candidates"][0]["id"], "minor")
+        # 같은 자리라도 아주 아프거나 열이 있으면 '문제 없음' 이 아니다
+        hard = self.dx(**dict(neck, nrs=8, course="worse"))
+        self.assertNotEqual(hard["candidates"][0]["id"], "simple_muscle")
+        self.assertFalse(hard["triage"]["mild"])
+        hot = self.dx(**dict(neck, risks=["fever"]))
+        self.assertFalse(hot["candidates"][0]["benign"])
+        self.assertFalse(hot["triage"]["mild"])
+        appx = self.dx(age="u20", zone="abdomen", spot="rlq", region="gi", symptoms=["rlq", "nausea"], since="today",
+                       duration="acute", onset="sudden", course="worse", nrs=3)
+        self.assertEqual(appx["candidates"][0]["id"], "appendicitis")
+        self.assertFalse(appx["triage"]["mild"])
+
+    def test_new_fields(self):  # 안과 · 치과 · 비뇨의학과 · 산부인과 · 항문 · 피부 · 혈당
+        cases = [
+            ("retina", dict(age="50_60", zone="ent", spot="eye", side="left", region="ent", symptoms=["floaters"], since="today", duration="acute", onset="sudden")),
+            ("dry_eye", dict(age="30_40", zone="ent", spot="eye", side="right", region="ent", symptoms=["eye_dry"], since="w3_8", duration="subacute")),
+            ("stye", dict(age="u20", zone="ent", spot="eye", side="right", region="ent", symptoms=["eyelid_lump"], since="d1_2", duration="acute")),
+            ("cataract", dict(age="70p", zone="ent", spot="eye", side="right", region="ent", symptoms=["blur_slow"], since="m2p", duration="chronic")),
+            ("wisdom", dict(age="u20", zone="ent", spot="jaw", region="ent", symptoms=["gum_swell", "tooth_pain"], since="d3_6", duration="acute")),
+            ("tooth_sens", dict(age="30_40", zone="ent", spot="jaw", region="ent", symptoms=["tooth_cold"], since="w3_8", duration="subacute")),
+            ("mouth_ulcer", dict(age="30_40", zone="ent", spot="jaw", region="ent", symptoms=["mouth_sore"], since="d1_2", duration="acute")),
+            ("bph", dict(age="70p", zone="abdomen", spot="suprapubic", region="ent", symptoms=["urine_weak"], since="m2p", duration="chronic")),
+            ("testis", dict(age="u20", zone="abdomen", spot="groin", side="left", region="gi", symptoms=["testis_pain"], since="today", duration="acute", onset="sudden", nrs=8)),
+            ("incontinence", dict(age="50_60", sex="f", zone="abdomen", spot="suprapubic", region="ent", symptoms=["leak"], since="m2p", duration="chronic")),
+            ("vaginitis", dict(age="30_40", sex="f", zone="abdomen", spot="suprapubic", region="ent", symptoms=["vag_discharge"], since="d3_6", duration="acute")),
+            ("fungal", dict(age="30_40", zone="leg", spot="toe", side="left", region="msk", symptoms=["itch_scaly"], since="m2p", duration="chronic")),
+            ("hemorrhoid", dict(age="30_40", zone="back", spot="buttock", side="left", region="msk", symptoms=["anal_pain"], since="d3_6", duration="acute")),
+            ("diabetes", dict(age="50_60", zone="whole", spot="whole", vague="whole", region="msk", symptoms=["thirst", "fatigue"], since="w3_8", duration="subacute")),
+        ]
+        for cid, kw in cases:
+            with self.subTest(cid=cid):
+                self.assertEqual(self.dx(**kw)["candidates"][0]["id"], cid)
+        self.assertEqual(self.dx(**cases[8][1])["triage"]["level"], "urgent")  # 고환이 갑자기 아프면 당일
+
+    def test_every_condition_has_info(self):  # 결과에서 질환을 누르면 보이는 쉬운 설명
+        kb = server.load_kb()
+        for c in kb["conditions"]:
+            f = c.get("info") or {}
+            self.assertTrue(f.get("what") and f.get("care") and f.get("go"), c["id"])
+            self.assertEqual(len(f.get("signs") or []), 3, c["id"])
+
     def test_body3d_matches_kb(self):  # 3D 렌더러의 부위·장기 번호는 KB 순서와 같아야 한다
         import re
         src = open(os.path.join(ROOT, "tools", "body3d.js"), encoding="utf-8").read()

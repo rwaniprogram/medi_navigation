@@ -61,6 +61,7 @@ TRIAGE = {
     "soon": ("외래 진료 예약 권장", "가까운 시일(1~2주) 안에 권장 진료과 외래 진료를 예약하세요. 그 사이 악화되면 더 빨리 진료를 받으세요."),
     "routine": ("경과 관찰 · 필요 시 외래", "증상이 가볍다면 휴식하며 경과를 지켜보세요. 악화되거나 새로운 증상이 생기면 진료를 받으세요."),
 }
+MILD = ("큰 문제는 없어 보여요", "입력한 내용에서는 위험한 질환 신호가 보이지 않아요. 쉬면서 2~3일 지켜보고, 심해지거나 새 증상이 생기면 진료를 받으세요.")
 DISCLAIMER = "본 결과는 의학적 진단이 아니라 진료 전 참고용 정보입니다. 최종 진단과 치료는 반드시 의료진의 진찰을 통해 결정하세요."
 FU_ANS = ("yes", "no", "unsure")
 FU_KO = {"yes": "예", "no": "아니오", "unsure": "잘 모르겠어요"}
@@ -407,6 +408,8 @@ class Engine:
 
         text = (a.get("text") or "").lower()
         fua = self._answers_of(a)
+        band = next((b for b in kb.get("nrsBands", []) if nrs <= b["max"]), None)
+        calm = "yes" if not flags and not risks and not vital and not finding else "no"
         cands = []
         for idx, c in enumerate(kb["conditions"]):
             if c.get("sexOnly") and c["sexOnly"] != a["sex"]:
@@ -463,6 +466,8 @@ class Engine:
             spr = a.get("spread") if self._key(self.spread_by_id, a.get("spread")) else None
             apply(c.get("pattern"), [vg, spr], "아픈 양상: ",
                   lambda x: self.vague_by_id[x]["label"] if x in self.vague_by_id else self.spread_by_id[x]["label"])
+            apply(c.get("nrs"), [band["id"]] if band else [], "통증 정도: ", lambda x: band["label"])
+            apply(c.get("calm"), [calm], "", lambda x: kb["calmLabels"][x])
             apply(c.get("onset"), [a["onset"]], "발병 양상: ", lambda x: lab(kb["onsets"], x))
             apply(c.get("course"), [a["course"]], "경과: ", lambda x: lab(kb["courses"], x))
             apply(c.get("risk"), risks, "동반 위험 인자: ", lambda x: lab(kb["risks"], x))
@@ -504,7 +509,7 @@ class Engine:
             x["pct"] = int(math.floor(100 * e / total + 0.5))
         return {"sym": sym, "text_sym": text_sym, "finding": finding, "risks": risks, "auto_risks": auto_risks,
                 "hits": hits, "flags": flags, "temp": temp, "hr": hr, "spo2": spo2, "fua": fua, "scored": cands,
-                "nrs": nrs, "pregnancy": pregnancy, "chronics": chronics}
+                "nrs": nrs, "pregnancy": pregnancy, "chronics": chronics, "calm": calm == "yes"}
 
     def _exp_shares(self, lst):
         if not lst:
@@ -564,7 +569,7 @@ class Engine:
             cands.append({"id": c["id"], "name": c["name"], "score": x["score"], "pct": x["pct"],
                           "fit": int(math.floor(95 * (1 - math.exp(-x["score"] / 9)) + 0.5)),
                           "desc": c["desc"], "dept": c["dept"], "tests": list(c["tests"]),
-                          "reasons": x["reasons"], "urgency": c["urgency"]})
+                          "reasons": x["reasons"], "urgency": c["urgency"], "benign": bool(c.get("benign"))})
 
         # ---- Triage ----
         level = "routine"
@@ -577,7 +582,9 @@ class Engine:
                 level = u
         if (a["duration"] == "chronic" or nrs >= 7 or finding or "weight_loss" in risks) and LEVEL_RANK[level] < LEVEL_RANK["soon"]:
             level = "soon"
-        triage = {"level": level, "title": TRIAGE[level][0], "message": TRIAGE[level][1]}
+        triage = {"level": level, "title": TRIAGE[level][0], "message": TRIAGE[level][1], "mild": False}
+        if level == "routine" and an["calm"] and cands and cands[0]["benign"]:
+            triage.update(title=MILD[0], message=MILD[1], mild=True)
 
         summary = {
             "age": lab(kb["ages"], a["age"]), "sex": lab(kb["sexes"], a["sex"]), "region": self._region_label(a),

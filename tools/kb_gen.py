@@ -72,6 +72,7 @@ KB["symptoms"] = {
         s("jaundice", "눈·피부가 노래짐", U, "황달은 담도 폐쇄·간 질환 감별이 필요한 우선 진료 신호입니다."),
         s("severe_abd", "참기 힘든 복통 · 누르면 심하게 아픔", E, "극심한 복통·압통은 복막염·장폐색·천공 등 응급 질환 신호일 수 있습니다."),
         s("gi_bleed", "검은 변 · 피 섞인 변 · 피를 토함", E, "흑색변·혈변·토혈은 위장관 출혈 신호입니다."),
+        s("anal_pain", "항문이 아프거나 붓고 · 휴지에 피가 묻음"),
     ],
     "msk": [
         s("low_back", "허리 통증"),
@@ -108,6 +109,19 @@ KB["symptoms"] = {
         s("flank", "옆구리 통증"),
         s("hearing", "갑자기 한쪽 귀가 안 들림", U, "돌발성 난청은 72시간 이내 치료가 예후에 중요해 빠른 이비인후과 진료가 필요합니다."),
         s("swelling_face", "입술·혀·목이 붓고 숨이 답답", E, "입술·혀·목의 부종과 호흡 불편은 아나필락시스(중증 알레르기) 응급 신호입니다."),
+        # 안과 · 치과 · 비뇨의학과 · 산부인과 · 피부
+        s("eye_dry", "눈이 뻑뻑하고 모래 낀 느낌"),
+        s("eyelid_lump", "눈꺼풀이 붓고 볼록 튀어나옴"),
+        s("floaters", "갑자기 날파리·번쩍임이 많이 보임 · 커튼 친 듯 가려짐", U, "날파리증이 갑자기 늘거나 번쩍임 · 시야 가림이 생기면 망막박리일 수 있어 당일 안과 진료가 필요합니다."),
+        s("blur_slow", "몇 달에 걸쳐 서서히 흐리고 뿌옇게 보임"),
+        s("gum_swell", "잇몸이 붓고 고름 · 입 벌리기 힘듦"),
+        s("tooth_cold", "찬 것·단 것에 이가 시림"),
+        s("mouth_sore", "입안이 헐고 따가움"),
+        s("urine_weak", "소변 줄기가 약하고 밤에 자주 깨서 봄"),
+        s("leak", "기침·재채기 때 소변이 샘 · 참기 힘듦"),
+        s("testis_pain", "고환(음낭)이 아프거나 부음", U, "갑자기 심한 고환 통증은 고환 꼬임일 수 있어 몇 시간 안에 치료해야 합니다. 당일(심하면 바로 응급실) 진료를 받으세요."),
+        s("vag_discharge", "분비물이 늘고 가려움 · 냄새"),
+        s("itch_scaly", "각질이 일어나며 가려움(발가락 사이 · 사타구니)"),
     ],
     "mind": [
         s("insomnia", "잠들기 힘들거나 자주 깸"),
@@ -117,6 +131,7 @@ KB["symptoms"] = {
         s("panic", "갑자기 심장이 뛰고 숨이 막힘"),
         s("low_mood", "우울 · 의욕 없음"),
         s("cold_intol", "추위·더위를 심하게 탐 · 체중 변화"),
+        s("thirst", "목이 자주 마르고 소변 양이 많아짐"),
         s("suicidal", "죽고 싶거나 자해하고 싶은 생각", E, "지금 혼자 견디지 않으셔도 됩니다. 자살예방상담전화 109(24시간) 또는 119로 바로 도움을 요청하세요."),
     ],
 }
@@ -603,6 +618,118 @@ KB["conditions"] = [
 
 # Cross-cutting adjustment rules (applied after base scoring, in order).
 # if: all listed keys must match (any-of within a key). add is applied first, then mult (only when score > 0).
+KB["conditions"] += [
+    # ---------------- 큰 문제 없음 · 가벼운 증상 (benign) ----------------
+    c("simple_muscle", "단순 근육통 · 근육 뭉침(큰 문제 없음)", "msk",
+      "무리한 운동 · 자세 · 피로로 근육이 뭉친 상태로, 대부분 며칠~2주 안에 저절로 좋아집니다.",
+      "필요할 때 가정의학과 · 재활의학과", ["대부분 검사 필요 없음", "2주 넘게 계속되거나 심해지면 진찰"],
+      {"muscle": 4, "neck_shoulder": 3, "low_back": 2, "chestwall_pain": 1.5, "joint_pain": 0.5, "shoulder_move": 0.5},
+      dur={"acute": 2, "subacute": -1, "chronic": -3}, course={"better": 2, "same": 0.5, "worse": -2},
+      onset={"gradual": 0.5}, risk={"fever": -4, "weight_loss": -3, "night_sweats": -2}),
+    c("bruise", "가벼운 타박상 · 삠", "msk",
+      "부딪히거나 살짝 삐어 생긴 멍 · 붓기로, 대부분 냉찜질과 휴식으로 1~2주 안에 좋아집니다. 뼈 · 인대 손상이 의심되면 X-선을 찍습니다.",
+      "필요할 때 정형외과 · 가정의학과", ["심하게 붓거나 디딜 수 없으면 X-선"],
+      {"trauma": 4, "joint_swelling": 0.5, "muscle": 1, "joint_pain": 0.5},
+      dur={"acute": 2, "chronic": -3}, course={"better": 2, "same": 0.5, "worse": -2}),
+    c("minor", "일시적인 가벼운 불편(큰 질환 신호 없음)", "mind",
+      "피로 · 스트레스 · 수면 부족 · 가벼운 감기 기운처럼 몸이 잠깐 지친 상태로, 입력한 내용에서는 걱정할 만한 질환 신호가 보이지 않습니다.",
+      "필요할 때 가정의학과", ["지금은 검사가 꼭 필요하지 않음", "계속되거나 심해지면 진찰"],
+      {"headache": 1, "fatigue": 1.5, "bloating": 1, "lightheaded": 1, "muscle": 1, "nausea": 0.5, "insomnia": 1, "constipation": 0.5,
+       "diarrhea": 0.5, "nasal": 0.5, "sore_throat": 0.5, "cough": 0.5, "abd_pain": 0.5, "neck_shoulder": 1, "eye_dry": 0.5, "epigastric": 0.5},
+      base=-1, dur={"acute": 2, "subacute": -1, "chronic": -4}, course={"better": 3, "same": 0.5, "worse": -3, "waxing": -0.5},
+      risk={"fever": -3, "weight_loss": -4, "night_sweats": -2, "smoking": -0.5}),
+    # ---------------- 안과 ----------------
+    c("dry_eye", "안구건조증", "ent",
+      "눈물이 부족하거나 빨리 말라 눈 표면이 건조해진 상태입니다. 화면을 오래 보거나 건조한 곳에서 심해집니다.",
+      "안과", ["눈물막 검사", "세극등 현미경 검사"],
+      {"eye_dry": 5, "eye_itch": 1, "eye_red": 1}, dur={"acute": -1, "subacute": 1, "chronic": 2}, kwd={"컴퓨터": 1, "스마트폰": 1, "렌즈": 1}),
+    c("stye", "다래끼(맥립종 · 콩다래끼)", "ent",
+      "눈꺼풀의 기름샘이 막히거나 세균에 감염돼 볼록하게 붓는 병입니다. 대부분 온찜질로 좋아집니다.",
+      "안과", ["진찰(필요 시 절개 배농)"],
+      {"eyelid_lump": 6, "eye_red": 1}, dur={"acute": 1, "chronic": -1}),
+    c("retina", "망막박리 · 유리체 박리(날파리증 급증)", "ent",
+      "눈 안쪽 망막이 떨어지거나 당겨지는 상태로, 갑자기 날파리 · 번쩍임이 늘고 시야가 가려지면 빨리 치료해야 시력을 지킬 수 있습니다.",
+      "안과(당일)", ["산동 안저 검사", "빛간섭 단층촬영(OCT)"],
+      {"floaters": 6, "eye_pain_vision": 1}, onset={"sudden": 2}, age={"50_60": 1, "70p": 1}, urgency=U, requires=["floaters"]),
+    c("cataract", "백내장 등 서서히 오는 시력 저하", "ent",
+      "눈 속 수정체가 뿌옇게 흐려져 몇 달 ~ 몇 년에 걸쳐 시야가 흐려집니다. 나이가 들면 흔하고 수술로 좋아집니다.",
+      "안과", ["시력 검사", "세극등 현미경 검사", "안저 검사"],
+      {"blur_slow": 5}, dur={"acute": -2, "subacute": 1, "chronic": 2}, onset={"gradual": 2},
+      age={"u20": -3, "50_60": 2, "70p": 3}, chronic={"dm": 1}, urgency="soon"),
+    # ---------------- 치과 ----------------
+    c("wisdom", "사랑니 주변 염증(지치주위염)", "ent",
+      "잇몸에 반쯤 묻힌 사랑니 주변에 음식물이 끼어 염증이 생긴 상태입니다. 붓고 아파 입을 벌리기 힘들어집니다.",
+      "치과(구강외과)", ["치과 진찰", "파노라마 X-선"],
+      {"gum_swell": 5, "tooth_pain": 2, "sore_throat": 0.5, "jaw_click": 0.5}, dur={"acute": 2, "chronic": -1},
+      age={"u20": 2, "30_40": 1, "70p": -2}, risk={"fever": 1}),
+    c("tooth_sens", "치아 시림(지각과민 · 초기 충치)", "ent",
+      "잇몸이 내려가거나 치아 겉면이 닳아 찬 것 · 단 것에 이가 시린 상태입니다. 초기 충치일 수도 있습니다.",
+      "치과", ["치과 진찰", "치아 X-선"],
+      {"tooth_cold": 5, "tooth_pain": 1}, dur={"acute": -1, "subacute": 1, "chronic": 1}),
+    c("mouth_ulcer", "구내염(입안 헐음)", "ent",
+      "입안 점막에 작은 궤양이 생겨 따가운 상태로, 피로 · 스트레스 때 잘 생기고 보통 1~2주 안에 낫습니다.",
+      "치과 · 이비인후과 · 가정의학과", ["대부분 검사 필요 없음", "3주 넘게 안 나으면 조직검사"],
+      {"mouth_sore": 6}, dur={"acute": 2, "subacute": -1, "chronic": -2}, course={"better": 1}),
+    # ---------------- 비뇨의학과 · 산부인과 ----------------
+    c("bph", "전립선비대증", "ent",
+      "나이가 들며 전립선이 커져 요도를 눌러 소변 줄기가 약해지고 밤에 자주 깨서 소변을 보게 됩니다.",
+      "비뇨의학과", ["전립선 초음파", "소변 검사 · 요속 검사", "PSA 혈액검사"],
+      {"urine_weak": 5, "dysuria": 1}, dur={"acute": -2, "subacute": 1, "chronic": 2}, onset={"gradual": 1},
+      age={"u20": -4, "30_40": -1, "50_60": 2, "70p": 3}, sexOnly="m", urgency="soon"),
+    c("prostatitis", "전립선염", "ent",
+      "전립선에 염증이 생겨 소변 볼 때 아프고 아랫배 · 회음부 · 허리가 뻐근합니다.",
+      "비뇨의학과", ["소변 검사 · 배양", "전립선 진찰"],
+      {"dysuria": 3, "urine_weak": 2, "low_back": 1, "groin_pain": 1}, risk={"fever": 1}, age={"u20": -1, "30_40": 1}, sexOnly="m"),
+    c("testis", "고환 통증(부고환염 · 고환 꼬임)", "ent",
+      "부고환의 염증이나, 고환이 꼬여 피가 통하지 않는 응급 상태(고환 꼬임)일 수 있습니다. 갑자기 심하게 아프면 바로 진료가 필요합니다.",
+      "비뇨의학과(갑자기 심하면 응급실)", ["음낭 도플러 초음파", "소변 검사"],
+      {"testis_pain": 7, "dysuria": 1, "groin_pain": 1}, onset={"sudden": 1}, risk={"fever": 1}, sexOnly="m", urgency=U, requires=["testis_pain"]),
+    c("incontinence", "요실금 · 과민성 방광", "ent",
+      "기침 · 재채기 때 소변이 새거나(복압성), 갑자기 참기 힘들게 마려운(절박성) 상태로 출산 · 나이와 관련이 많습니다.",
+      "비뇨의학과 · 산부인과", ["소변 검사", "배뇨 일지", "요역동학 검사"],
+      {"leak": 6, "dysuria": 1, "urine_weak": 1}, sex={"f": 1}, age={"50_60": 1, "70p": 2}, dur={"acute": -1, "subacute": 1, "chronic": 2}),
+    c("vaginitis", "질염(분비물 · 가려움)", "ent",
+      "질 안의 세균 · 곰팡이 균형이 깨져 분비물이 늘고 가렵거나 냄새가 나는 흔한 병입니다.",
+      "산부인과", ["질 분비물 검사"],
+      {"vag_discharge": 6, "dysuria": 1, "rash": 0.5}, sexOnly="f"),
+    # ---------------- 항문 · 피부 · 혈당 ----------------
+    c("hemorrhoid", "치질(치핵 · 치열)", "gi",
+      "항문 주변 혈관이 부풀거나(치핵) 항문이 찢어져(치열) 아프고 배변 때 피가 묻습니다. 변비가 있으면 잘 생깁니다.",
+      "외과(대장항문외과)", ["항문 진찰", "필요 시 대장내시경"],
+      {"anal_pain": 6, "constipation": 1.5, "gi_bleed": 0.5}, age={"u20": -1}),
+    c("fungal", "무좀 · 백선(곰팡이 피부 감염)", "ent",
+      "피부에 곰팡이가 자라 각질이 일어나고 가려운 병으로, 발가락 사이 · 발바닥 · 사타구니에 흔합니다.",
+      "피부과", ["피부 각질 진균 검사(KOH)"],
+      {"itch_scaly": 6, "rash": 1}, dur={"acute": -1, "subacute": 1, "chronic": 2}, chronic={"dm": 1}),
+    c("diabetes", "당뇨병(혈당 이상)", "mind",
+      "혈당이 높아 목이 자주 마르고 소변이 많아지며 피곤하고 살이 빠질 수 있습니다. 오래 두면 눈 · 콩팥 · 신경이 상합니다.",
+      "내분비내과 · 가정의학과", ["공복 혈당", "당화혈색소(HbA1c)", "소변 검사"],
+      {"thirst": 6, "fatigue": 1, "numbness": 0.5, "blur_slow": 0.5}, risk={"weight_loss": 2}, chronic={"dm": 4},
+      age={"u20": -1, "50_60": 1, "70p": 1}, dur={"acute": -1, "subacute": 1, "chronic": 1}, urgency="soon"),
+]
+# 통증 세기 · 위험 신호가 하나도 없는지(calm)에 따른 가중치: 큰 문제 없음 쪽 후보를 가리는 데 쓴다
+KB["nrsBands"] = [{"id": "low", "label": "약함(0~3점)", "max": 3}, {"id": "mid", "label": "중간(4~6점)", "max": 6}, {"id": "high", "label": "심함(7~10점)", "max": 10}]
+KB["calmLabels"] = {"yes": "위험 신호 · 위험 인자 없음", "no": "위험 신호나 위험 인자가 있음"}
+NRS_CALM = {
+    "simple_muscle": ({"low": 2.5, "mid": 1, "high": -3}, {"yes": 2, "no": -2}),
+    "bruise": ({"low": 3, "mid": 0.5, "high": -3}, None),
+    "minor": ({"low": 3, "mid": 0, "high": -4}, {"yes": 3, "no": -3}),
+    "mouth_ulcer": ({"low": 1, "high": -1}, {"yes": 1}), "tooth_sens": ({"low": 1}, None), "dry_eye": ({"low": 1, "high": -1}, None),
+    "myalgia": ({"high": -0.5}, None), "fracture": ({"low": -1, "high": 1.5}, None),
+    "appendicitis": ({"low": -1.5, "high": 1}, {"yes": -0.5}), "acs": ({"low": -1}, None), "pancreatitis": ({"low": -2, "high": 1.5}, None),
+    "stone": ({"low": -1.5, "high": 1.5}, None), "sah": ({"low": -2}, None), "testis": ({"high": 1}, None),
+}
+for _c in KB["conditions"]:
+    if _c["id"] in NRS_CALM:
+        _n, _k = NRS_CALM[_c["id"]]
+        if _n:
+            _c["nrs"] = _n
+        if _k:
+            _c["calm"] = _k
+for _c in KB["conditions"]:
+    if _c["id"] in ("simple_muscle", "bruise", "minor"):
+        _c["benign"] = True
+
 KB["adjust"] = [
     {"id": "chronic_finding_vs_uri",
      "if": {"dur": ["chronic"], "finding": ["ggo", "nodule"]},
@@ -766,6 +893,11 @@ KB["fuConfig"] = {"min": 3, "max": 7, "temp": 3, "topK": 5, "minGain": 0.5, "sto
 
 # ---------------- 화면용: 증상 짧은 이름 · 아이콘 ----------------
 SYM_UI = {
+    "eye_dry": ("눈이 뻑뻑함", "🏜️"), "eyelid_lump": ("눈꺼풀 부음·볼록", "🔴"), "floaters": ("날파리·번쩍임 급증", "✨"),
+    "blur_slow": ("서서히 뿌옇게 보임", "🌁"), "gum_swell": ("잇몸 붓고 고름", "🦷"), "tooth_cold": ("이가 시림", "🧊"), "mouth_sore": ("입안이 헐었음", "👄"),
+    "urine_weak": ("소변 줄기 약함·밤에 자주", "🚽"), "leak": ("소변이 샘", "💧"), "testis_pain": ("고환 통증·부음", "⚠️"),
+    "vag_discharge": ("분비물·가려움", "🌸"), "itch_scaly": ("각질·가려움(무좀)", "🦶"), "anal_pain": ("항문 통증·출혈", "🩹"),
+    "thirst": ("갈증·소변 많음", "🥤"),
     "cough": ("기침", "😷"), "sputum": ("가래", "💧"), "night_cough": ("밤·새벽 기침", "🌙"), "wheeze": ("쌕쌕 숨소리", "🌬️"),
     "postnasal": ("목 뒤로 콧물", "👃"), "reflux_cough": ("기침할 때 신물", "🔥"), "palpitation": ("가슴 두근거림", "💓"),
     "edema": ("다리·발목 부기", "🦶"), "hemoptysis": ("피 섞인 가래", "🩸"), "chest_pain": ("가슴 통증·조임", "💔"), "dyspnea": ("숨이 많이 참", "🫁"),
@@ -858,6 +990,12 @@ KB["spots"] = [
     sp("mind", "mind", "잠 · 마음 · 피로", "mind", ["insomnia", "snoring", "fatigue", "anxiety", "panic", "low_mood", "cold_intol", "suicidal"]),
     sp("whole", "whole", "온몸(여기저기)", "msk", ["muscle", "joint_pain", "morning_stiff", "joint_swelling", "fatigue", "numbness", "headache", "rash", "cold_intol", "edema"], short="온몸"),
 ]
+# 안과 · 치과 · 비뇨의학과 · 산부인과 · 피부 · 항문 · 혈당 증상을 해당 부위에 붙인다
+for _sid, _adds in {"eye": ["eye_dry", "eyelid_lump", "floaters", "blur_slow"], "jaw": ["gum_swell", "tooth_cold", "mouth_sore"],
+                    "suprapubic": ["urine_weak", "leak", "vag_discharge"], "groin": ["testis_pain", "vag_discharge", "itch_scaly"],
+                    "buttock": ["anal_pain"], "foot": ["itch_scaly"], "toe": ["itch_scaly"], "skin": ["itch_scaly"],
+                    "whole": ["thirst"], "mind": ["thirst"]}.items():
+    next(x for x in KB["spots"] if x["id"] == _sid)["syms"].extend(_adds)
 _all_syms = {x["id"]: r for r, items in KB["symptoms"].items() for x in items}
 _zone_ids = [z["id"] for z in KB["zones"]]
 _region_ids = {r["id"] for r in KB["regions"]}
@@ -896,6 +1034,9 @@ ORGAN = {
     "plantar_fasciitis": "spot", "dvt": "spot", "conjunctivitis": "eye", "eye_emerg": "eye", "dental": "jaw", "tmj": "jaw", "zoster": "spot",
     "pharyngitis": "throat", "rhinitis": "sinus", "sinusitis": "sinus", "otitis": "ear", "ssnhl": "ear", "derm": "skin",
     "urticaria": "skin", "anaphylaxis": "throat", "uti": "bladder", "pyelo": "kidney", "stone": "kidney",
+    "simple_muscle": "spot", "bruise": "spot", "minor": "spot", "dry_eye": "eye", "stye": "eye", "retina": "eye", "cataract": "eye",
+    "wisdom": "jaw", "tooth_sens": "jaw", "mouth_ulcer": "jaw", "bph": "bladder", "prostatitis": "bladder", "testis": "spot", "incontinence": "bladder",
+    "vaginitis": "uterus", "hemorrhoid": "intestine", "fungal": "skin", "diabetes": "pancreas",
     "insomnia_d": "brain", "osa": "throat", "gad": "brain", "depression": "brain", "thyroid": "thyroid", "anemia": "heart", "crisis": "brain",
 }
 KB["organs"] = [
@@ -959,6 +1100,11 @@ SHORT = {
     "epicondylitis": "테니스엘보 · 골프엘보", "carpal_tunnel": "손목터널증후군", "meniscus": "무릎 연골판 · 인대 손상",
     "plantar_fasciitis": "족저근막염", "dvt": "다리 혈전(심부정맥혈전증)", "conjunctivitis": "결막염", "eye_emerg": "녹내장 · 포도막염 등 눈 응급",
     "dental": "충치 · 잇몸 질환", "tmj": "턱관절 장애", "zoster": "대상포진",
+    "simple_muscle": "단순 근육통(큰 문제 없음)", "bruise": "가벼운 타박상 · 삠", "minor": "큰 문제 없어 보여요",
+    "dry_eye": "안구건조증", "stye": "다래끼", "retina": "망막박리 의심", "cataract": "백내장 · 시력 저하",
+    "wisdom": "사랑니 염증", "tooth_sens": "치아 시림", "mouth_ulcer": "구내염", "bph": "전립선비대증", "prostatitis": "전립선염",
+    "testis": "고환 통증(꼬임 확인)", "incontinence": "요실금 · 과민성 방광", "vaginitis": "질염", "hemorrhoid": "치질",
+    "fungal": "무좀 · 곰팡이 피부염", "diabetes": "당뇨병 의심",
 }
 assert set(SHORT) == {c["id"] for c in KB["conditions"]}
 for c in KB["conditions"]:
@@ -1012,6 +1158,14 @@ SPOT = {
     "zoster": {"chest_side": 1.5, "upper_back": 1, "flank": 1, "skin": 1, "head_side": 0.5, "eye": 0.5},
     "conjunctivitis": {"eye": 2.5}, "eye_emerg": {"eye": 2.5, "head_side": 0.5, "head_front": 0.5},
     "dental": {"jaw": 3, "ear": 0.5}, "tmj": {"jaw": 2.5, "ear": 1, "head_side": 1},
+    "simple_muscle": {"neck_back": 1.5, "upper_back": 1.5, "low_back": 1, "shoulder": 1, "upper_arm": 1, "thigh": 1, "calf": 1, "forearm": 0.5, "whole": -1,
+                      "chest_side": 0.5, "buttock": 0.5, "epigastric": -2, "rlq": -2, "llq": -2, "ruq": -2, "chest_c": -1.5},
+    "bruise": {"ankle": 1, "knee": 1, "wrist": 0.5, "thigh": 0.5, "calf": 0.5, "shoulder": 0.5, "head_front": -1},
+    "dry_eye": {"eye": 2}, "stye": {"eye": 2.5}, "retina": {"eye": 2.5}, "cataract": {"eye": 2.5},
+    "wisdom": {"jaw": 2.5, "throat": 0.5}, "tooth_sens": {"jaw": 2.5}, "mouth_ulcer": {"jaw": 2.5},
+    "bph": {"suprapubic": 2}, "prostatitis": {"suprapubic": 1.5, "groin": 1, "low_back": 0.5, "buttock": 0.5}, "testis": {"groin": 3},
+    "incontinence": {"suprapubic": 2}, "vaginitis": {"groin": 1.5, "suprapubic": 1}, "hemorrhoid": {"buttock": 2.5},
+    "fungal": {"foot": 2, "toe": 2, "groin": 1.5, "skin": 1}, "diabetes": {"whole": 1, "mind": 0.5},
 }
 _spot_ids = {x["id"] for x in KB["spots"]}
 
@@ -1066,6 +1220,8 @@ PATTERN = {
     "epicondylitis": {"point": 1}, "costochondritis": {"point": 1.5, "deep": -1}, "zoster": {"wide": 0.5, "deep": -0.5},
     "anemia": {"whole": 1.5}, "thyroid": {"whole": 1}, "depression": {"whole": 1, "unsure": 0.5}, "gad": {"moving": 0.5, "unsure": 0.5},
     "derm": {"wide": 0.5}, "gyn_pain": {"deep": 1}, "pyelo": {"deep": 1}, "dvt": {"wide": 0.5},
+    "simple_muscle": {"whole": -3.5, "deep": -1.5, "moving": -0.5, "palm": 0.5}, "bruise": {"point": 1, "palm": 0.5, "whole": -2, "deep": -1},
+    "minor": {"whole": -2, "deep": -1.5, "moving": -0.5},
 }
 SPOT["myalgia"]["whole"] = 2
 SPOT["ra"]["whole"] = 1.5
@@ -1090,6 +1246,16 @@ for c in KB["conditions"]:
         assert set(SPOT[c["id"]]) <= _spot_ids, c["id"]
         c["spot"] = SPOT[c["id"]]
 assert set(SPOT) <= {c["id"] for c in KB["conditions"]}
+
+# 질환 쉬운 설명(결과 화면에서 질환 이름을 누르면 보임): 모든 질환에 하나씩 있어야 한다
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kb_info import INFO  # noqa: E402
+assert set(INFO) == _cond_ids, sorted(set(INFO) ^ _cond_ids)
+for c in KB["conditions"]:
+    _w, _s, _care, _go = INFO[c["id"]]
+    assert len(_s) == 3 and all((_w, _care, _go)), c["id"]
+    c["info"] = {"what": _w, "signs": _s, "care": _care, "go": _go}
 
 out = json.dumps(KB, ensure_ascii=False, separators=(",", ":"))
 sys.stdout.write(out)
