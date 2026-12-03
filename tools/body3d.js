@@ -34,6 +34,18 @@
     hand: [0, 0, 1], hip: [1, 0, 0], thigh: [0, 0, 1], knee: [0, 0, 1], calf: [0, 0, 1], ankle: [1, 0, 0], foot: [0, 1, 0.4], toe: [0, 0.3, 1],
     skin: [0, 0, 1], mind: [0, 1, 0.3], whole: [0, 0, 1]
   };
+  // 팔은 어깨(0.19, 1.4)를 중심으로 바깥으로 17° 벌린 자세다. 아래 표는 팔을 내린 자세 기준이라 불러올 때 돌린다.
+  var ARM_C = 0.9563, ARM_S = 0.2924, ARM_P = [0.19, 1.4];
+  var ARM_SPOTS = { shoulder: 1, upper_arm: 1, elbow: 1, forearm: 1, wrist: 1, hand: 1 };
+  function armWorld(P, dir) { // 내린 자세 → 벌린 자세 (dir 이면 방향 벡터)
+    var sg = P[0] < 0 ? -1 : 1, x = Math.abs(P[0]) - (dir ? 0 : ARM_P[0]), y = P[1] - (dir ? 0 : ARM_P[1]);
+    return [sg * (ARM_C * x - ARM_S * y + (dir ? 0 : ARM_P[0])), ARM_S * x + ARM_C * y + (dir ? 0 : ARM_P[1]), P[2]];
+  }
+  function armRest(P, dir) { // 벌린 자세 → 내린 자세
+    var sg = P[0] < 0 ? -1 : 1, x = Math.abs(P[0]) - (dir ? 0 : ARM_P[0]), y = P[1] - (dir ? 0 : ARM_P[1]);
+    return [sg * (ARM_C * x + ARM_S * y + (dir ? 0 : ARM_P[0])), -ARM_S * x + ARM_C * y + (dir ? 0 : ARM_P[1]), P[2]];
+  }
+  Object.keys(ARM_SPOTS).forEach(function (k) { SPOT_POS[k] = armWorld(SPOT_POS[k]); SPOT_N[k] = armWorld(SPOT_N[k], true); });
   var FULL = { t: [0, 0.88, 0], d: 4.1, yaw: 0, pitch: 0.05 };
   var ORGAN_VIEW = {
     brain: { t: [0, 1.63, 0], d: 1.4, yaw: 0.6 }, ear: { t: [0.03, 1.62, 0], d: 1.35, yaw: 1.0 }, sinus: { t: [0, 1.61, 0.04], d: 1.3, yaw: 0.45 },
@@ -53,6 +65,7 @@
     knee: [0.1, 0.5, 0.055], hand: [0.27, 0.79, 0.02], toe: [0.088, 0.024, 0.16], neck_muscle: [0.09, 1.43, -0.06], skin: [0.16, 1.2, 0.06],
     eye: [0.031, 1.637, 0.076], jaw: [0.03, 1.56, 0.07], pancreas: [0.03, 1.065, 0.01]
   };
+  ORGAN_POS.hand = armWorld(ORGAN_POS.hand);
 
   // ---------------- 인체 모양 (부호 거리 함수) ----------------
   var BODY_GLSL = [
@@ -128,15 +141,15 @@
     " return smn(d,sdRC(q,vec3(0.293,0.818,0.019),vec3(0.311,0.77,0.032),0.0112,0.0085),0.016);}",
     // 다리: 허벅지, 무릎뼈, 종아리, 복사뼈, 발(뒤꿈치 · 발등 · 발가락)
     "float pThigh(vec3 q){float b=bx(q,vec3(0.1,0.69,0.0),vec3(0.105,0.23,0.105));if(b>0.05)return b;",
-    " float d=sdRC(q,vec3(0.088,0.87,0.0),vec3(0.098,0.505,0.008),0.085,0.051);",
+    " float d=sdRC(q,vec3(0.09,0.87,0.0),vec3(0.098,0.51,0.006),0.086,0.047);",
     " d=smn(d,sdE(q-vec3(0.106,0.69,0.032),vec3(0.056,0.15,0.052)),0.045);d=smn(d,sdE(q-vec3(0.08,0.565,0.03),vec3(0.03,0.05,0.032)),0.03);",
     " d=smn(d,sdE(q-vec3(0.108+0.01*uSex,0.84,-0.006),vec3(0.047+0.01*uSex,0.07+0.006*uSex,0.062)),0.055);",
     " d=smn(d,sdE(q-vec3(0.098,0.67,-0.03),vec3(0.052,0.13,0.046)),0.045);",
     " d=smn(d,sdE(q-vec3(0.1,0.512,0.046),vec3(0.024,0.028,0.015)),0.022);",
-    " return smn(d,sdE(q-vec3(0.098,0.5,0.006),vec3(0.049,0.045,0.047)),0.035);}",
+    " return smn(d,sdE(q-vec3(0.098,0.5,0.004),vec3(0.043,0.04,0.042)),0.05);}",
     "float pShin(vec3 q){float b=bx(q,vec3(0.1,0.29,-0.01),vec3(0.072,0.22,0.072));if(b>0.05)return b;",
-    " float d=sdRC(q,vec3(0.098,0.49,0.006),vec3(0.103,0.09,-0.018),0.046,0.027);",
-    " d=smn(d,sdE(q-vec3(0.102,0.37,-0.032),vec3(0.044,0.105,0.042)),0.045);",
+    " float d=sdRC(q,vec3(0.098,0.49,0.004),vec3(0.103,0.09,-0.018),0.043,0.024);",
+    " d=smn(d,sdE(q-vec3(0.107,0.375,-0.03),vec3(0.044,0.1,0.042)),0.05);",
     " d=smn(d,sdE(q-vec3(0.084,0.36,-0.026),vec3(0.033,0.092,0.036)),0.035);",
     " d=smn(d,sdE(q-vec3(0.124,0.082,-0.018),vec3(0.011,0.016,0.014)),0.014);",
     " return smn(d,sdE(q-vec3(0.084,0.092,-0.014),vec3(0.011,0.016,0.014)),0.014);}",
@@ -151,13 +164,15 @@
     " d=smn(d,sdE(q-vec3(0.127,0.015,0.133),vec3(0.0083,0.0093,0.013)),0.008);",
     " d=smn(d,sdE(q-vec3(0.136,0.014,0.123),vec3(0.0078,0.0088,0.012)),0.008);",
     " return max(d,-q.y);}",
-    "float body(vec3 p){vec3 q=vec3(sqrt(p.x*p.x+0.0001),p.y,p.z);",
+    // 해부학 자세: 팔을 어깨에서 바깥으로 17° 벌린다 (팔 모양 함수는 내린 자세 기준 좌표로 계산)
+    "vec3 armQ(vec3 q){vec2 d=q.xy-vec2(0.19,1.4);return vec3(0.9563*d.x+0.2924*d.y+0.19,-0.2924*d.x+0.9563*d.y+1.4,q.z);}",
+    "float body(vec3 p){vec3 q=vec3(sqrt(p.x*p.x+0.0001),p.y,p.z);vec3 r=armQ(q);",
     " float d=pTorso(p,q);d=smn(d,pNeck(p,q),0.03);d=smn(d,pHead(p,q),0.02);",
-    " float a=smn(smn(pUArm(q),pFArm(q),0.02),pHand(q),0.014);d=smn(d,a,0.03);",
+    " float a=smn(smn(pUArm(r),pFArm(r),0.02),pHand(r),0.014);d=smn(d,a,0.04);",
     " float l=smn(smn(pThigh(q),pShin(q),0.025),pFoot(q),0.022);return smn(d,l,0.035);}",
     // 이 점이 어느 몸 조각에 속하는가 (PARTS 순서)
-    "float partAt(vec3 p){vec3 q=vec3(sqrt(p.x*p.x+0.0001),p.y,p.z);float d[9];",
-    " d[0]=pHead(p,q);d[1]=pNeck(p,q);d[2]=pTorso(p,q);d[3]=pUArm(q);d[4]=pFArm(q);d[5]=pHand(q);d[6]=pThigh(q);d[7]=pShin(q);d[8]=pFoot(q);",
+    "float partAt(vec3 p){vec3 q=vec3(sqrt(p.x*p.x+0.0001),p.y,p.z),r=armQ(q);float d[9];",
+    " d[0]=pHead(p,q);d[1]=pNeck(p,q);d[2]=pTorso(p,q);d[3]=pUArm(r);d[4]=pFArm(r);d[5]=pHand(r);d[6]=pThigh(q);d[7]=pShin(q);d[8]=pFoot(q);",
     " float m=d[0],k=0.0;for(int i=1;i<9;i++){if(d[i]<m){m=d[i];k=float(i);}}return k;}"
   ].join("\n");
 
@@ -185,7 +200,7 @@
     " if(i<14.5)return min(sdE(p-vec3(0.0,0.91,0.01),vec3(0.03,0.028,0.022)),sdE(q-vec3(0.05,0.92,0.008),vec3(0.012,0.01,0.01)));",
     " if(i<15.5)return sdC(p,vec3(0.0,0.9,-0.065),vec3(0.0,1.52,-0.045),0.016)+abs(fract(p.y*55.0)-0.5)*0.01;",
     " if(i<16.5)return sdE(q-vec3(0.098,0.5,0.012),vec3(0.044,0.042,0.042));",
-    " if(i<17.5)return sdE(q-vec3(0.271,0.79,0.012),vec3(0.03,0.06,0.012));",
+    " if(i<17.5)return sdE(armQ(q)-vec3(0.271,0.79,0.012),vec3(0.03,0.06,0.012));",
     " if(i<18.5)return sdE(q-vec3(0.088,0.022,0.148),vec3(0.016,0.013,0.02));",
     " if(i<19.5)return sdE(q-vec3(0.09,1.43,-0.04),vec3(0.09,0.035,0.035));",
     " if(i<20.5)return 1e3;",
@@ -201,55 +216,17 @@
     "float rel(vec3 p){vec3 q=vec3(sqrt(p.x*p.x+1e-4),p.y,p.z);float x=q.x,y=p.y,h=0.0,s=uSex;",
     " float fr=smoothstep(0.02,0.06,p.z)*smoothstep(0.83,0.86,y)*smoothstep(1.46,1.42,y)*smoothstep(0.18,0.15,x);",
     " if(fr>0.0){float ys=min(min(abs(y-1.17),abs(y-1.105)),abs(y-1.04));",
-    "  h-=fr*step(0.9,y)*step(y,1.225)*exp(-x*x*40000.0);",
-    "  h-=fr*step(x,0.066)*step(1.0,y)*step(y,1.2)*exp(-ys*ys*60000.0)*0.8;",
-    "  h-=fr*exp(-(x-0.071)*(x-0.071)*26000.0)*smoothstep(0.92,0.97,y)*smoothstep(1.25,1.2,y);",
+    "  h-=fr*smoothstep(0.89,0.93,y)*smoothstep(1.24,1.2,y)*exp(-x*x*40000.0)*0.7;",
     "  vec2 e=vec2((x-0.064+0.004*s)/(0.088-0.02*s),(y-1.318+0.05*s)/(0.066-0.012*s));float el=length(e);h-=fr*exp(-(el-1.0)*(el-1.0)*50.0)*smoothstep(1.34-0.04*s,1.3-0.04*s,y)*0.9;",
-    "  float dl=x-0.15-(1.39-y)*0.16;h-=fr*exp(-dl*dl*22000.0)*smoothstep(1.22,1.3,y);",
     "  float ig=(y-0.862)-(x-0.02)*0.95;h-=fr*exp(-ig*ig*26000.0)*step(x,0.135)*step(y,0.98);}",
-    " float bk=smoothstep(-0.03,-0.07,p.z)*smoothstep(0.92,0.96,y)*smoothstep(1.48,1.44,y);",
-    " if(bk>0.0){h-=bk*exp(-x*x*30000.0);float sc=length(vec2((x-0.07)/0.06,(y-1.3)/0.085));h-=bk*exp(-(sc-1.0)*(sc-1.0)*60.0)*0.3;",
-    "  float lt=(x-0.13)+(1.25-y)*0.35;h-=bk*exp(-lt*lt*20000.0)*step(y,1.25)*step(1.0,y)*0.6;}",
-    " float tf=smoothstep(0.0,0.04,p.z)*step(0.53,y)*step(y,0.85)*step(0.03,x);",
-    " if(tf>0.0){float cx=0.104+(y-0.7)*0.04;h-=tf*(exp(-(x-cx-0.027)*(x-cx-0.027)*20000.0)+exp(-(x-cx+0.025)*(x-cx+0.025)*20000.0))*0.8;",
-    "  float sr=x-0.15+(0.84-y)*0.29;h-=tf*exp(-sr*sr*20000.0)*0.7;}",
-    " float sf=smoothstep(-0.01,0.03,p.z)*step(0.12,y)*step(y,0.45)*step(0.04,x);if(sf>0.0)h-=sf*exp(-(x-0.09)*(x-0.09)*30000.0)*0.6;",
-    " float ua=smoothstep(0.16,0.18,x)*smoothstep(1.12,1.16,y)*smoothstep(1.34,1.3,y);if(ua>0.0){float bz=p.z+0.012;h-=ua*exp(-bz*bz*12000.0)*0.6;}",
+    " float bk=smoothstep(-0.03,-0.07,p.z)*smoothstep(0.92,0.96,y)*smoothstep(1.48,1.44,y);h-=bk*exp(-x*x*30000.0)*0.6;",
     " return h;}",
     "vec3 nRel(vec3 p,vec3 n){vec2 e=vec2(0.0015,0.0);vec3 g=vec3(rel(p+e.xyy)-rel(p-e.xyy),rel(p+e.yxy)-rel(p-e.yxy),rel(p+e.yyx)-rel(p-e.yyx))/(2.0*e.x);",
-    " return normalize(n-0.0028*(g-dot(g,n)*n));}",
-    "float gH=0.0;vec3 tissue(vec3 p,vec3 n,float pt,float h){vec3 q=vec3(sqrt(p.x*p.x+1e-4),p.y,p.z);float x=q.x,y=p.y,sg=p.x<0.0?-1.0:1.0,nx=n.x*sg,sv;",
-    " if(pt<0.5)sv=y*420.0+sin(atan(p.z,p.x)*5.0)*3.0;",
-    " else if(pt<1.5)sv=(y+x*1.4)*380.0;",
-    " else if(pt<2.5){if(p.z>0.02&&y>1.235)sv=(y-x*0.45)*430.0;else if(p.z>0.02&&x<0.07)sv=x*700.0;else if(p.z>-0.02)sv=(y+x*0.9)*380.0;else sv=(y-x*0.7)*340.0;}",
-    " else{vec2 c=pt<3.5?vec2(0.205,-0.015):pt<4.5?vec2(0.245,-0.01):pt<5.5?vec2(0.27,0.012):pt<6.5?vec2(0.1,0.01):pt<7.5?vec2(0.1,-0.012):vec2(0.108,0.04);sv=atan(p.z-c.y,x-c.x)*(pt>4.5&&pt<5.5?5.0:17.0)+y*14.0;}",
-    " sv*=1.5;float f=0.5+0.5*sin(sv+2.0*sin(sv*0.11+y*30.0));f*=f;float f2=0.5+0.5*sin(sv*2.3+1.7);",
-    " float fk=pt<0.5?0.3:0.75;vec3 m=vec3(0.82,0.38,0.32)*(1.0+fk*(0.1*f+0.04*f2-0.1));",
-    " float t=0.0,fz=step(0.03,p.z),ys=min(min(abs(y-1.17),abs(y-1.105)),abs(y-1.04));",
-    " if(pt>1.5&&pt<2.5){t=max(t,smoothstep(0.011,0.005,x)*step(0.89,y)*step(y,1.235)*fz);",
-    "  t=max(t,smoothstep(0.014,0.006,x)*step(1.26,y)*step(y,1.43)*fz*0.7);",
-    "  t=max(t,step(x,0.066)*step(1.0,y)*step(y,1.2)*fz*exp(-ys*ys*80000.0)*0.85);",
-    "  float ig=(y-0.862)-(x-0.02)*0.95;t=max(t,fz*exp(-ig*ig*30000.0)*step(x,0.13)*step(y,0.98)*0.8);",
-    "  t=max(t,step(0.0,p.z)*step(x,0.16)*exp(-(y-1.425+0.06*x)*(y-1.425+0.06*x)*30000.0)*0.55);",
-    "  t=max(t,smoothstep(-0.05,-0.08,p.z)*smoothstep(0.012,0.004,x)*step(0.93,y)*0.5);",
-    "  t=max(t,smoothstep(-0.05,-0.08,p.z)*smoothstep(1.05,1.0,y)*smoothstep(0.92,0.96,y)*smoothstep(0.075,0.03,x)*0.45);}",
-    " if(pt>5.5&&pt<7.5){float kd=length(vec2((x-0.1)*1.15,(y-0.5)*0.75));t=max(t,smoothstep(0.048,0.026,kd)*smoothstep(-0.03,0.025,p.z));",
-    "  t=max(t,step(6.5,pt)*smoothstep(0.022,0.008,abs(x-0.097))*smoothstep(0.015,0.04,p.z)*0.6);",
-    "  t=max(t,step(5.5,pt)*step(pt,6.5)*smoothstep(0.8,0.95,nx)*smoothstep(0.54,0.6,y)*smoothstep(0.8,0.74,y)*0.35);",
-    "  t=max(t,step(6.5,pt)*smoothstep(0.26,0.13,y)*smoothstep(-0.022,-0.038,p.z)*smoothstep(0.024,0.01,abs(x-0.103)));",
-    "  t=max(t,step(6.5,pt)*smoothstep(0.022,0.008,abs(y-0.112)));}",
-    " if(pt>3.5&&pt<5.5)t=max(t,smoothstep(0.012,0.004,abs(y-0.874)));",
-    " if(pt>4.5&&pt<5.5)t=max(t,0.5+0.2*f2);",
-    " if(pt>7.5)t=max(t,0.55+0.25*smoothstep(0.03,0.06,y));",
-    " if(pt<0.5&&uSex<0.5)t=max(t,smoothstep(1.69,1.75,y)*0.65);",
-    " if(pt>2.5&&pt<3.5)t=max(t,smoothstep(1.16,1.11,y)*smoothstep(-0.0,0.03,p.z+0.02)*0.45);",
-    " vec3 c=mix(m,vec3(0.93,0.87,0.76)*(0.92+0.08*f2),clamp(t,0.0,1.0));",
-    " c*=1.0+0.4*clamp(h,-1.0,0.0);",
-    " gH=0.0;if(uSex>0.5&&pt<0.5&&hair(p)<0.02){float hl=1.712-0.9*clamp(0.06-p.z,0.0,0.12);float hm=smoothstep(hl-0.003,hl+0.003,y);gH=hm;c=mix(c,vec3(0.32,0.2,0.14)*(0.85+0.2*(0.5+0.5*sin((p.x*0.8+p.y)*700.0))),hm);}",
-    " return c;}",
+    " return normalize(n-0.0007*(g-dot(g,n)*n));}",
+    "float hairM(vec3 p){if(hair(p)>0.02)return 0.0;float hl=1.712-0.9*clamp(0.06-p.z,0.0,0.12);return smoothstep(hl-0.003,hl+0.003,p.y);}",
     // 열지도 색(제트 컬러맵): 0 파랑 → 0.5 초록·노랑 → 1 빨강
     "vec3 jet(float t){return clamp(vec3(1.5-abs(4.0*t-3.0),1.5-abs(4.0*t-2.0),1.5-abs(4.0*t-1.0)),0.0,1.0);}",
-    "const vec3 BMIN=vec3(-0.36,-0.01,-0.17),BMAX=vec3(0.36,1.78,0.2);",
+    "const vec3 BMIN=vec3(-0.54,-0.01,-0.17),BMAX=vec3(0.54,1.78,0.2);",
     "void main(){",
     " vec2 uv=(gl_FragCoord.xy+uOff-0.5*uRes)/uRes.y;",
     " vec3 ro=uCam,fw=normalize(uTgt-ro),rt=normalize(cross(fw,vec3(0.0,1.0,0.0))),up=cross(rt,fw);",
@@ -283,13 +260,14 @@
     "  vec3 c;float al;",
     "  if(uMode<0.5){",
     // 실제 같은 모형: 은은한 도자기빛 피부 + 부드러운 그림자(AO) + 청록 가장자리 빛 + 살짝 반사
-    "   float ao=aoB(p,n),hh=rel(p);vec3 m=nRel(p,n);float pt=partAt(p);vec3 alb=tissue(p,m,pt,hh);",
-    "   nl=dot(m,L);wr=clamp((nl+0.3)/1.3,0.0,1.0);fl=clamp(dot(m,F),0.0,1.0);dif=0.5+0.5*nl;",
-    "   vec3 hv=normalize(L-rd);float sp=pow(clamp(dot(m,hv),0.0,1.0),36.0);",
-    "   c=alb*(0.2+0.86*wr*wr)*mix(0.5,1.0,ao);",
-    "   c+=alb*vec3(1.0,0.55,0.45)*0.14*pow(clamp(1.0-wr,0.0,1.0),2.0)*ao;",
-    "   c+=vec3(0.3,0.5,0.6)*fl*0.12*ao;",
-    "   c+=(A*fr*0.3*(0.6+0.4*ao)+vec3(1.0,0.95,0.9)*sp*0.22*ao)*(1.0-0.7*gH);",
+    "   float ao=aoB(p,n);vec3 m=nRel(p,n);nl=dot(m,L);wr=clamp((nl+0.38)/1.38,0.0,1.0);fl=clamp(dot(m,F),0.0,1.0);dif=0.5+0.5*nl;",
+    "   vec3 hv=normalize(L-rd);float sp=pow(clamp(dot(m,hv),0.0,1.0),42.0);",
+    "   vec3 base=vec3(0.76,0.82,0.85);float hm=uSex>0.5&&p.y>1.58?hairM(p):0.0;base=mix(base,vec3(0.36,0.42,0.47),hm);",
+    "   c=base*(0.16+0.78*wr*wr)*mix(0.55,1.0,ao);",
+    "   c+=vec3(0.9,0.62,0.55)*0.06*pow(clamp(1.0-wr,0.0,1.0),2.0)*ao;",
+    "   c+=vec3(0.35,0.55,0.62)*fl*0.2*ao;",
+    "   c+=vec3(0.85,0.5,0.42)*0.05*smoothstep(0.0,0.6,wr)*(1.0-wr);",
+    "   c+=(A*fr*0.55*(0.6+0.4*ao)+vec3(0.95,1.0,1.0)*sp*0.2*ao)*(1.0-0.6*hm);",
     "   al=1.0;",
     "   if(uScan>0.5){float b=exp(-abs(p.y-sy)*60.0);c+=A*0.7*b;}",
     "   if(uAim.w>0.5){float dd=length(p-uAim.xyz);float ring=exp(-abs(dd-0.016)*420.0)+0.6*exp(-dd*dd*16000.0);c=mix(c,A*1.25,clamp(ring,0.0,1.0)*0.85);}",
@@ -332,6 +310,8 @@
   function nrm(a) { var l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
   // WebGL 없이 고를 때(평면 그림) 쓰는 대략적인 몸 조각 판정
   function partOf(P) {
+    var R = armRest(P), rx = Math.abs(R[0]), ry = R[1];
+    if (ry > 0.66 && ry < 1.46 && (rx > 0.178 || (ry < 0.88 && rx > 0.2)) && Math.abs(P[0]) > 0.17) return ry > 1.105 ? 3 : ry > 0.862 ? 4 : 5;
     var ax = Math.abs(P[0]), y = P[1];
     if (y > 1.585) return 0;
     if (y > 0.66 && y < 1.46 && (ax > 0.178 || (y < 0.88 && ax > 0.2))) return y > 1.105 ? 3 : y > 0.862 ? 4 : 5;
@@ -342,6 +322,7 @@
   function classify(P, N, part) {
     N = nrm(N || [0, 0, P[2] >= 0 ? 1 : -1]);
     if (typeof part !== "number" || part < 0) part = partOf(P);
+    if (part >= 3 && part <= 5) { P = armRest(P); N = armRest(N, true); } // 팔은 내린 자세 기준으로 나눈다
     var x = P[0], ax = Math.abs(x), y = P[1], z = P[2], sgn = x < 0 ? -1 : 1, nx = N[0] * sgn, ny = N[1], nz = N[2], s;
     function abd() {
       if (y > 1.045) return ax < 0.04 ? "epigastric" : x < 0 ? "ruq" : "luq";
@@ -524,7 +505,7 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       return out;
     }
-    var BMIN = [-0.36, -0.01, -0.17], BSZ = [0.72, 1.79, 0.37];
+    var BMIN = [-0.54, -0.01, -0.17], BSZ = [1.08, 1.79, 0.37];
     function pickAt(clientX, clientY, full) {
       if (!resize()) return null;
       var r = canvas.getBoundingClientRect();
@@ -695,5 +676,5 @@
     return api;
   }
   root.Body3D = { create: create, FULL: FULL, ZONES: ZONES, SPOTS: SPOTS, SPOT_ZONE: SPOT_ZONE, ORGANS: ORGANS, ORGAN_POS: ORGAN_POS, PARTS: PARTS,
-    SPOT_POS: SPOT_POS, SPOT_N: SPOT_N, spotPos: spotPos, spotN: spotN, classify: classify, partOf: partOf };
+    SPOT_POS: SPOT_POS, SPOT_N: SPOT_N, spotPos: spotPos, spotN: spotN, armWorld: armWorld, classify: classify, partOf: partOf };
 })(typeof window !== "undefined" ? window : globalThis);
