@@ -435,6 +435,12 @@ textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--
 .rc.ok .ring{background:conic-gradient(var(--ok) calc(var(--p) * 1%),#1a2a35 0);box-shadow:0 0 16px rgba(61,220,132,.35)}
 .rc.ok .ring b,.rc.ok .rt small{color:var(--ok)}
 .tri.mild .led{animation:none}
+.lay{flex:none;margin-top:6px;padding:6px 10px;border-radius:10px;border:1px dashed rgba(120,220,230,.35);background:rgba(20,40,48,.5)}
+.lay b{display:block;font-size:12px;font-weight:700;color:#cfe3e8;margin-bottom:4px}.lay b em{font-style:normal;color:var(--teal)}
+.lay div{display:flex;flex-wrap:wrap;gap:4px}.lay .lc.lo{opacity:.5}
+.lay .lc{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:11.5px;font-weight:700;color:#b9ccd2}
+.lay .lc i{width:7px;height:7px;border-radius:50%;background:#7fd6e6}.lay .lc.l-muscle i{background:#ff8a5c}.lay .lc.l-nerve i{background:#ffd866}.lay .lc.l-skin i{background:#ffb3c4}.lay .lc.l-organ i{background:#ff6a33}
+.lay .lc em{font-style:normal;font:700 11px var(--mono);color:var(--muted)}.lay .lc.on{border-color:rgba(255,255,255,.35);color:#fff}
 .oth{flex:none;display:grid;gap:5px;margin-top:8px}
 .oth .oh{display:flex;align-items:baseline;gap:8px;padding:0 2px}
 .oth .oh b{font-size:12.5px;font-weight:800;color:var(--text)}
@@ -493,6 +499,8 @@ textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--
 .cand p{margin:8px 0;font-size:14px;color:var(--muted)}
 .ibtn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:7px 12px;border-radius:10px;font:inherit;font-size:13.5px;font-weight:800;color:var(--teal);background:var(--teal-bg);border:1px solid rgba(46,230,214,.4);cursor:pointer}
 .info .glance{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.lnote{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:3;width:max-content;max-width:calc(100% - 24px);margin:0;padding:4px 10px;border-radius:9px;background:rgba(6,20,26,.72);border:1px solid rgba(120,220,230,.22);font-size:11px;line-height:1.45;color:#b9d3d9;text-align:center;pointer-events:none;}
+.lnote b{color:#e6f6f8;font-weight:700}
 .info .ut{display:inline-flex;align-items:center;font-size:13px;font-weight:800;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);color:var(--text)}
 .info .ut.u-ok{color:var(--ok);border-color:rgba(61,220,132,.45);background:rgba(61,220,132,.1)}
 .info .ut.u-soon{color:var(--soon);border-color:color-mix(in srgb,var(--soon) 45%,transparent);background:color-mix(in srgb,var(--soon) 10%,transparent)}
@@ -660,7 +668,7 @@ __BODY3D_JS__
     set: function (k, v) { memStore[k] = v; try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
     del: function (k) { delete memStore[k]; try { localStorage.removeItem(k); } catch (e) {} }
   };
-  var state = { server: false, answers: null, cur: null, trail: [], view: "intro", fuTrail: [], leaders: {}, busy: false, uid: "guest", flip: false, coOrgan: null, coTag: "", coSel: null };
+  var state = { coLayer: null, server: false, answers: null, cur: null, trail: [], view: "intro", fuTrail: [], leaders: {}, busy: false, uid: "guest", flip: false, coOrgan: null, coTag: "", coSel: null };
   var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var $ = function (id) { return document.getElementById(id); };
   function qa(el, sel) { return Array.prototype.slice.call(el.querySelectorAll(sel)); }
@@ -703,6 +711,14 @@ __BODY3D_JS__
   function findSym(id) { var out = null; Object.keys(KB.symptoms).forEach(function (r) { KB.symptoms[r].forEach(function (s) { if (s.id === id) out = s; }); }); return out; }
   var condById = {}, organLabel = {}, spotById = {};
   function organOf(cid) { var c = condById[cid]; return c && c.organ ? c.organ : null; }
+  // 같은 자리라도 피부 · 근육 · 신경 · 속 장기 중 어디서 오는지 (질환마다 KB 에 적힌 층)
+  var LAYER_TAG = { skin: "피부", muscle: "근육 · 관절", nerve: "신경", organ: "속 장기", mind: "마음 · 잠" };
+  function layerOf(cid) { var c = condById[cid]; return c && c.layer ? c.layer : "organ"; }
+  function layerMix(cands) {
+    var m = {}, tot = 0;
+    cands.forEach(function (c) { var l = layerOf(c.id); m[l] = (m[l] || 0) + c.pct; tot += c.pct; });
+    return Object.keys(m).map(function (k) { return [k, Math.round(m[k] * 100 / Math.max(1, tot))]; }).sort(function (x, y) { return y[1] - x[1]; });
+  }
   function shortName(c) { var k = condById[c.id]; return k && k.short ? k.short : c.name; }
 
   // ---------------- 아픈 곳(세부 부위) ----------------
@@ -879,16 +895,16 @@ __BODY3D_JS__
   }
   function organHook() {
     var org = state.coOrgan, sel = state.coSel, P = null, name = "";
-    if (org === "spot" || !org) { if (sel) { P = sel.P; name = state.view === "result" ? spotShort(sel.spot, sel.side) : "표시한 곳"; } }
-    else if (org !== "skin") { P = BD.ORGAN_POS[org]; name = organLabel[org] || ""; }
+    if (org === "spot" || !org) { if (sel) { P = sel.P; name = state.view === "result" ? spotShort(sel.spot, sel.side) + (state.coLayer ? " " + LAYER_TAG[state.coLayer] : "") : "누른 자리"; } }
+    else if (org !== "skin") { P = BD.organPos ? BD.organPos(org) : BD.ORGAN_POS[org]; name = organLabel[org] || ""; }
     var tag = org ? state.coTag : "아픈 곳";
     placeAnn(P, name ? '<small>' + esc(tag) + '</small>' + esc(name) : "", (org || "-") + "|" + name + "|" + tag, org && org !== "spot" ? 0.09 : 0.075);
   }
-  function xrayOpts(a, org, heat) {
+  function xrayOpts(a, org, heat, layer) {
     var sel = selOf(a);
     if (org === "spot" && !sel) org = null;
     var near = sel && spotById[sel.spot] && (spotById[sel.spot].zone === "head" || spotById[sel.spot].zone === "ent");
-    return { mode: "xray", pins: pinsOf(a), organ: org, heat: heat === undefined ? 0.8 : Math.max(0.15, heat), whole: !!(a && a.spot === "whole"),
+    return { mode: "xray", pins: pinsOf(a), organ: org, layer: layer || null, heat: heat === undefined ? 0.8 : Math.max(0.15, heat), whole: !!(a && a.spot === "whole"),
       focus: sel ? sel.P : null, focusN: sel ? sel.N : null, view: org && org !== "spot" ? "organ" : sel ? "focus" : "full",
       dist: near ? 1.15 : 1.6, dmul: !org || org === "spot" ? 1.3 : 1.12, sway: 0.35 };
   }
@@ -1078,6 +1094,7 @@ __BODY3D_JS__
       stage: stageHtml('<div class="pins" id="pins"></div>' +
         '<div class="tapcue" id="tapCue" aria-hidden="true"><div class="hand"><i></i><i></i><span>👆</span></div>' +
         '<div class="tc"><b>아픈 곳을 <em>몸에서</em><br>직접 눌러 주세요</b><small>손가락으로 콕! 누르면 돼요</small></div></div>' +
+        '<p class="lnote" id="lnote" hidden><b>피부 · 근육 · 신경 · 장기</b> 중 어디 문제인지는<br>다음 질문으로 가려낼게요</p>' +
         '<div class="vtools"><button type="button" class="vt" id="btnFull" hidden>' + ICON.full + '<span>전체</span></button>' +
         '<span class="zbx"><button type="button" class="vt ic" id="btnZout" aria-label="작게 보기">−</button><button type="button" class="vt ic" id="btnZin" aria-label="크게 보기">+</button></span>' +
         '<span class="sp"></span><span class="fb" role="group" aria-label="보는 방향"><button type="button" class="vt" id="btnVFront" aria-pressed="true">앞모습</button><button type="button" class="vt" id="btnVBack" aria-pressed="false">뒷모습</button></span></div>', "pick", "부위"),
@@ -1176,6 +1193,7 @@ __BODY3D_JS__
           if (pd) { pd.textContent = lbl || "—"; pd.className = lbl ? "" : "na"; }
           texts(); paintPins();
           var cue = $("tapCue"); if (cue) cue.classList.toggle("off", n > 0 || !!(a.spot && NOPOINT[a.spot]) || adding);
+          var ln = $("lnote"); if (ln) ln.hidden = !n; // 찍은 자리를 한 장기로 단정하지 않는다는 안내
         }
         // 아픈 곳이 분명하지 않을 때: 온몸 · 옮겨 다님 · 속 깊이 · 콕 집기 어려움 · 피부 · 잠·마음 · 목록
         function openVague() {
@@ -1266,13 +1284,8 @@ __BODY3D_JS__
     });
   }
 
-  function leadOrgan(a) {
-    if (!a.symptoms.length) return null;
-    try {
-      var r = ENGINE.diagnose(JSON.parse(JSON.stringify(a)), "");
-      return r.candidates.length ? organOf(r.candidates[0].id) : null;
-    } catch (e) { return null; }
-  }
+  // 고르는 동안에는 한 장기를 미리 칠하지 않는다: 누른 자리가 있으면 그 둘레 전체(피부 · 근육 · 신경 · 장기)를 살펴보는 모양
+  function lookOrgan(a) { return selOf(a) ? "spot" : null; }
   VIEWS.symptoms = function (a) {
     var list = symList(a), cols = list.length > 6 ? 3 : 2;
     return {
@@ -1284,14 +1297,14 @@ __BODY3D_JS__
       foot: '<button class="btn primary" id="btnNext" type="button"></button>',
       bind: function (el) {
         var cur;
-        state.coTag = "관련 부위"; state.coSel = selOf(a);
+        state.coTag = "살펴보는 곳"; state.coSel = selOf(a); state.coLayer = null;
         function refresh() {
           var n = a.symptoms.length, nb = $("btnNext");
           nb.disabled = !n; nb.textContent = n ? n + "개 골랐어요 · 다음" : "하나 이상 골라 주세요";
-          var org = leadOrgan(a);
+          var org = lookOrgan(a);
           if (org !== cur) { cur = org; state.coOrgan = org; use3d(xrayOpts(a, org), organHook); }
         }
-        state.coOrgan = cur = leadOrgan(a);
+        state.coOrgan = cur = lookOrgan(a);
         use3d(xrayOpts(a, cur), organHook);
         toggleMulti(el, a.symptoms, function (id, on) {
           if (on) { var s = findSym(id); if (s && s.flag) showFlagModal([{ level: s.flag, code: "sym:" + s.id, title: s.label, reason: s.flagReason }]); }
@@ -1595,7 +1608,7 @@ __BODY3D_JS__
     var a = finalAnswers(), q = ENGINE.nextQuestion(a);
     if (!q) { submit(); return; }
     state.view = "deep";
-    var n = state.fuTrail.length, org = q.leaders.length ? organOf(q.leaders[0].id) : null;
+    var n = state.fuTrail.length, org = lookOrgan(state.answers);
     var html = '<div class="side">' + navHtml("deep", Math.min(1, (n + 1) / q.max), "맞춤 질문 " + (n + 1), '<button class="lk" id="btnSkipDeep" type="button">결과 보기</button>') + pinfoHtml(state.answers) +
       '<div class="q af"><span class="dtag"><i></i>후보를 좁히는 중</span><h2 id="qTitle" tabindex="-1">' + esc(q.q) + '</h2>' + (q.hint ? '<p>' + esc(q.hint) + '</p>' : "") + '</div>' +
       '<div class="yn st af" role="group" aria-labelledby="qTitle">' +
@@ -1607,7 +1620,7 @@ __BODY3D_JS__
         return '<div><span>' + esc(shortName(l)) + '</span><b class="num" data-from="' + prev + '" data-to="' + l.pct + '">' + prev + '%</b><div class="tr"><i style="width:' + prev + '%" data-w="' + l.pct + '"></i></div></div>';
       }).join("") + '</div>', "", "정밀 문진");
     var el = show(html, dir, "s-deep");
-    state.coOrgan = org; state.coTag = "살펴보는 곳"; state.coSel = selOf(state.answers);
+    state.coOrgan = org; state.coTag = "살펴보는 곳"; state.coSel = selOf(state.answers); state.coLayer = null;
     use3d(xrayOpts(state.answers, org, 0.5), organHook);
     var next = {};
     q.leaders.forEach(function (l) { next[l.id] = l.pct; });
@@ -1735,6 +1748,14 @@ __BODY3D_JS__
   }
 
   // ---------------- 결과 = 판독 리포트 ----------------
+  function layHtml(cands, sel) {
+    if (!sel || !cands.length) return "";
+    var mix = layerMix(cands).filter(function (x) { return x[0] !== "mind"; }), got = {};
+    mix.forEach(function (x) { got[x[0]] = 1; });
+    ["muscle", "nerve", "skin", "organ"].forEach(function (k) { if (!got[k]) mix.push([k, 0]); }); // 후보에 없는 층도 '낮음'으로 함께 보여 준다
+    return '<div class="lay af" aria-label="같은 자리라도 원인이 있는 곳"><b>같은 자리라도 원인은 여러 곳일 수 있어요</b><div>' +
+      mix.map(function (x, i) { return '<span class="lc l-' + x[0] + (i === 0 && x[1] ? " on" : "") + (x[1] ? "" : " lo") + '"><i aria-hidden="true"></i>' + esc(LAYER_TAG[x[0]]) + '<em>' + (x[1] ? x[1] + "%" : "낮음") + '</em></span>'; }).join("") + '</div></div>';
+  }
   function showResult(rec) {
     state.view = "result"; state.lastResult = rec;
     var r = rec.result, t = r.triage, c0 = r.candidates[0] || null, a = rec.answers || {}, org = c0 ? organOf(c0.id) : null;
@@ -1754,15 +1775,18 @@ __BODY3D_JS__
       (c0 ? '<button type="button" class="rc af' + (t.mild ? " ok" : "") + '" data-info="0" aria-label="' + esc(shortName(c0)) + ' 설명 보기"><div class="ring" style="--p:' + (REDUCED ? c0.pct : 0) + '" aria-label="후보 중 비율 ' + c0.pct + '%"><b class="num">' + (REDUCED ? c0.pct : 0) + '%</b></div>' +
         '<div class="rt"><small>' + (t.mild ? "가장 가까운 설명" : "가능성 1순위") + '</small><h3>' + esc(shortName(c0)) + '</h3>' +
         (whatShort(c0) ? '<p class="rwhat">' + esc(whatShort(c0)) + '</p>' : "") + '<span class="rdept">🏥 ' + esc(deptShort(c0.dept)) + '</span></div>' +
-        '<span class="chev" aria-hidden="true"><i>›</i>설명</span></button>' +
+        '<span class="chev" aria-hidden="true"><i>›</i>설명</span></button>' + layHtml(r.candidates, sel) +
         (others.length ? '<div class="oth af"><div class="oh"><b>다른 후보</b><em>%는 후보끼리 비교한 값</em></div>' + others.map(function (c, i) {
           return '<button type="button" data-info="' + (i + 1) + '"><span class="on">' + (i + 2) + '</span><span class="nm">' + esc(shortName(c)) + '</span><span class="bar"><i style="width:' + Math.max(4, Math.round(c.pct / Math.max(1, c0.pct) * 100)) + '%"></i></span><b>' + c.pct + '%</b></button>'; }).join("") + '</div>' : "")
         : '<div class="rc none af">입력한 내용만으로는 질환을 좁히기 어려워요. 증상이 계속되면 가정의학과·내과 진찰을 받아 보세요.</div>') +
       '<div class="acts af"><button class="btn" id="btnNote" type="button">요약지</button><button class="btn" id="btnMore" type="button">자세히</button><button class="btn primary" id="btnNew" type="button">새로 접수</button></div></div>' +
       stageHtml(annHtml(), "sm", "판독 영상", a);
     var el = show(html, 1, "s-result");
-    state.coOrgan = org; state.coTag = "의심 부위"; state.coSel = sel;
-    use3d(org || sel ? xrayOpts(a, org, 0.65) : introOpts({ sway: 0.3 }), organHook);
+    // 1순위가 근육 · 신경 · 피부 쪽이면 장기를 칠하지 않고 누른 자리의 그 층을 보여 준다
+    var lay = c0 ? layerOf(c0.id) : null, show3 = lay === "muscle" || lay === "nerve" || lay === "skin" ? lay : null;
+    if (show3 && sel) org = "spot"; else show3 = null;
+    state.coOrgan = org; state.coTag = "가능성 높은 곳"; state.coSel = sel; state.coLayer = show3;
+    use3d(org || sel ? xrayOpts(a, org, 0.65, show3) : introOpts({ sway: 0.3 }), organHook);
     qa(el, ".ring").forEach(function (ring) {
       if (REDUCED) return;
       var to = c0.pct, b = ring.querySelector("b");
@@ -1814,7 +1838,8 @@ __BODY3D_JS__
     }
     var nfu = (s.followups || []).length;
     html += '<p class="disc">%는 후보 질환끼리 비교한 상대적인 가능성이에요. 실제로 그 병에 걸렸을 확률은 아니에요.' + (nfu ? " 맞춤 질문 " + nfu + "개의 답이 반영됐어요." : "") + '</p>' +
-      '<p class="disc">' + esc(r.disclaimer) + '</p>';
+      '<p class="disc">' + esc(r.disclaimer) + '</p>' +
+      '<p class="disc">3D 인체 모형 출처: BodyParts3D © The Database Center for Life Science (CC BY 4.0) · 여성 장기 HuBMAP Human Reference Atlas (CC BY 4.0) · 여성 몸 MakeHuman (CC0) · open-anatomy-3d 를 거쳐 메디내비에 맞게 줄이고 다듬음 (CC BY 4.0)</p>';
     openSheet(html, function (box) {
       qa(box, "[data-ci]").forEach(function (b) { b.addEventListener("click", function () { openInfo(r.candidates[+b.getAttribute("data-ci")], rec); }); });
     });
@@ -1841,6 +1866,7 @@ __BODY3D_JS__
     function sec(title, body, cls) { n++; return '<section class="isec' + (cls ? " " + cls : "") + '"><h4><i>' + n + '</i>' + title + '</h4>' + body + '</section>'; }
     var html = '<h2 id="sheetTitle">' + esc(shortName(c)) + '<button class="ib" type="button" data-close aria-label="닫기">' + ICON.close + '</button></h2><div class="info">' +
       '<div class="glance"><span class="ut u-' + u[1] + '">' + esc(u[0]) + '</span><span class="ut dp">🏥 ' + esc(deptShort(c.dept || k.dept)) + '</span>' +
+      (c.id && condById[c.id] && LAYER_TAG[layerOf(c.id)] ? '<span class="ut ly">' + esc(LAYER_TAG[layerOf(c.id)]) + ' 문제</span>' : "") +
       (typeof c.pct === "number" ? '<span class="ut pc">후보 중 ' + c.pct + '%</span>' : "") + '</div>' +
       (shortName(c) !== c.name ? '<p class="full">' + esc(c.name) + '</p>' : "") +
       '<p class="what">' + esc(f ? f.what : (c.desc || k.desc || "")) + '</p>';
@@ -1976,6 +2002,7 @@ __BODY3D_JS__
       KB = JSON.parse($("medinavi-kb").textContent);
       ENGINE = window.MediNaviEngine.create(KB);
       BD = window.Body3D;
+      if (BD) BD.sexHint = function () { return state.answers && state.answers.sex; }; // 고른 성별의 몸 위치를 쓴다
       KB.conditions.forEach(function (c) { condById[c.id] = c; });
       (KB.organs || []).forEach(function (o) { organLabel[o.id] = o.label; });
       (KB.spots || []).forEach(function (s) { spotById[s.id] = s; });

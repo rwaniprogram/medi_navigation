@@ -1,0 +1,165 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script src="body3d_ref.js"></script></head><body><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MeshoptSimplifier, MeshoptEncoder } from './mo/index.module.js';
+await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
+const BD = window.Body3D;
+const sex = new URLSearchParams(location.search).get('sex') || 'male', F = sex === 'female';
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./models/anatomy-' + sex + '.glb');
+gltf.scene.updateMatrixWorld(true);
+const RAW = {};
+gltf.scene.traverse(o => { if (!o.isMesh) return; const n = o.name.replace(/_\d+$/, ''); const pa = o.geometry.attributes.position, out = new Float32Array(pa.count * 3), v = new THREE.Vector3();
+  for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(out, 3)); g.setIndex(o.geometry.index.clone()); RAW[n] = mergeVertices(g, 1e-5); });
+// ---- 면 방향을 이웃과 같게 맞춘다 (일부 모형은 삼각형 방향이 뒤섞여 있다) ----
+function orient(g) { const I = g.index.array, nt = I.length / 3, E = new Map(), done = new Uint8Array(nt);
+  const key = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a;
+  for (let t = 0; t < nt; t++) for (let e = 0; e < 3; e++) { const k = key(I[t * 3 + e], I[t * 3 + (e + 1) % 3]); let l = E.get(k); if (!l) E.set(k, l = []); l.push(t); }
+  const has = (t, a, b) => { for (let e = 0; e < 3; e++) if (I[t * 3 + e] === a && I[t * 3 + (e + 1) % 3] === b) return true; return false; };
+  for (let s0 = 0; s0 < nt; s0++) { if (done[s0]) continue; done[s0] = 1; const q = [s0];
+    while (q.length) { const t = q.pop(); for (let e = 0; e < 3; e++) { const a = I[t * 3 + e], b = I[t * 3 + (e + 1) % 3]; const l = E.get(key(a, b)); if (!l || l.length !== 2) continue;
+      for (const u of l) { if (u === t || done[u]) continue; if (has(u, a, b)) { window.FL = (window.FL || 0) + 1; const k = I[u * 3 + 1]; I[u * 3 + 1] = I[u * 3 + 2]; I[u * 3 + 2] = k; } done[u] = 1; q.push(u); } } } }
+  // 덩어리마다 부피가 음수면 뒤집기는 아래(simp)에서 전체로 한 번 한다
+}
+window.__s=1;
+for (const n in RAW) orient(RAW[n]); // 피부가 얇은 두 겹(바깥 · 안쪽)이라 밖에서 보이는 삼각형만 남긴다
+{ const g = RAW.skin, I = g.index.array, P = g.attributes.position.array, nt = I.length / 3;
+  const pos = new Float32Array(nt * 9), col = new Float32Array(nt * 9);
+  for (let t = 0; t < nt; t++) { const id = t + 1, r = (id & 255) / 255, gg = ((id >> 8) & 255) / 255, b = ((id >> 16) & 255) / 255;
+    for (let e = 0; e < 3; e++) { const v = I[t * 3 + e]; pos.set([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], t * 9 + e * 3); col.set([r, gg, b], t * 9 + e * 3); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const R = 1024, rr = new THREE.WebGLRenderer({ antialias: false }); rr.setSize(R, R); rr.outputColorSpace = THREE.LinearSRGBColorSpace;
+  const rt = new THREE.WebGLRenderTarget(R, R, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const sc = new THREE.Scene(); sc.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  const seen = new Uint8Array(nt + 1), buf = new Uint8Array(R * R * 4), ctr = new THREE.Vector3(0, 0.88, 0);
+  const DIRS = []; const K = 160; for (let i = 0; i < K; i++) { const y = 1 - 2 * (i + 0.5) / K, r = Math.sqrt(1 - y * y), th = i * 2.39996; DIRS.push(new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r)); }
+  for (const dv of DIRS) { const cam = new THREE.OrthographicCamera(-0.95, 0.95, 0.95, -0.95, 0.01, 10); cam.position.copy(ctr).addScaledVector(dv, 4); cam.up.set(Math.abs(dv.y) > 0.9 ? 1 : 0, Math.abs(dv.y) > 0.9 ? 0 : 1, 0); cam.lookAt(ctr);
+    rr.setRenderTarget(rt); rr.setClearColor(0x000000, 1); rr.clear(); rr.render(sc, cam); rr.readRenderTargetPixels(rt, 0, 0, R, R, buf);
+    for (let i = 0; i < buf.length; i += 4) { const id = buf[i] | (buf[i + 1] << 8) | (buf[i + 2] << 16); if (id) seen[id] = 1; } }
+  const keep = []; for (let t = 0; t < nt; t++) if (seen[t + 1]) keep.push(I[t * 3], I[t * 3 + 1], I[t * 3 + 2]);
+  console.log('visible tris', keep.length / 3, 'of', nt); g.setIndex(keep); rr.dispose(); }
+// 피부가 두 겹(바깥 · 안쪽 면)이면 바깥 덩어리만 남긴다
+for (const n of ['skin']) { const g = RAW[n], I = g.index.array, P = g.attributes.position.array, nv = P.length / 3, par = new Int32Array(nv).map((_, i) => i);
+  const fd = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  for (let t = 0; t < I.length; t += 3) { const a = fd(I[t]), b = fd(I[t + 1]), c = fd(I[t + 2]); par[b] = a; par[fd(c)] = a; }
+  const comp = {}; for (let i = 0; i < nv; i++) { const r = fd(i); const o = comp[r] = comp[r] || { n: 0, mn: [9, 9, 9], mx: [-9, -9, -9] }; o.n++; for (let a = 0; a < 3; a++) { o.mn[a] = Math.min(o.mn[a], P[i * 3 + a]); o.mx[a] = Math.max(o.mx[a], P[i * 3 + a]); } }
+  const list = Object.entries(comp).sort((a, b) => b[1].n - a[1].n); console.log('comps', list.length, JSON.stringify(list.slice(0, 4).map(([k, o]) => [o.n, o.mn.map(v => +v.toFixed(3)), o.mx.map(v => +v.toFixed(3))])));
+  window.COMPS = list.length; }
+// ---- 크기: 키 1.76 으로 맞춘다 (분류 기준과 같은 키) ----
+let ymin = 9, ymax = -9; { const P = RAW.skin.attributes.position.array; for (let i = 1; i < P.length; i += 3) { ymin = Math.min(ymin, P[i]); ymax = Math.max(ymax, P[i]); } }
+const S = 1.76 / (ymax - ymin);
+for (const n in RAW) { const P = RAW[n].attributes.position.array; for (let i = 0; i < P.length; i += 3) { P[i] *= S; P[i + 1] = (P[i + 1] - ymin) * S; P[i + 2] *= S; } }
+// ---- 피부 다듬기: 생식기 · 젖꼭지 ----
+{
+  const g = RAW.skin, pa = g.attributes.position, n = pa.count, P = pa.array, idx = g.index.array;
+  const nb = Array.from({ length: n }, () => new Set());
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const k = 1.76 / 1.72, spots = [];
+  [-1, 1].forEach(sg => { let best = -1, bz = -9; for (let i = 0; i < n; i++) { const x = P[i * 3] * sg, y = P[i * 3 + 1], z = P[i * 3 + 2]; if (x > 0.04 * k && x < 0.14 * k && y > 1.08 * k && y < 1.32 * k && z > bz) { bz = z; best = i; } } spots.push([P[best * 3], P[best * 3 + 1], P[best * 3 + 2], F ? 0.03 : 0.022]); });
+  const w = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    let m = ss(0.1 * k, 0.065 * k, Math.abs(x)) * ss(0.68 * k, 0.72 * k, y) * ss(0.92 * k, 0.885 * k, y) * ss(-0.03, 0.0, z);
+    spots.forEach(s => { const d = Math.hypot(x - s[0], y - s[1], z - s[2]); m = Math.max(m, ss(s[3], s[3] * 0.45, d)); }); w[i] = m; }
+  const tmp = new Float32Array(P.length);
+  for (let it = 0; it < 160; it++) { tmp.set(P);
+    for (let i = 0; i < n; i++) { if (w[i] <= 0) continue; let ax = 0, ay = 0, az = 0, c = 0; nb[i].forEach(j => { ax += tmp[j * 3]; ay += tmp[j * 3 + 1]; az += tmp[j * 3 + 2]; c++; });
+      const f = w[i] * 0.7; P[i * 3] += (ax / c - P[i * 3]) * f; P[i * 3 + 1] += (ay / c - P[i * 3 + 1]) * f; P[i * 3 + 2] += (az / c - P[i * 3 + 2]) * f;
+      if (!F) { const x = P[i * 3], y = P[i * 3 + 1] / k; const core = ss(0.09, 0.06, Math.abs(x) / k) * ss(0.70, 0.73, y) * ss(0.9, 0.875, y); if (core > 0) { const zl = (0.082 - 3.0 * (0.875 - y) ** 2 - 1.6 * (x / k) ** 2) * k; if (P[i * 3 + 2] > zl) P[i * 3 + 2] += (zl - P[i * 3 + 2]) * core; } } } }
+}
+// ---- 남길 것 ----
+const BONES = ['skull', 'mandible', 'teeth', 'spine_cervical', 'spine_thoracic', 'spine_lumbar', 'ribs_l', 'ribs_r', 'sternum', 'clavicle_l', 'clavicle_r', 'scapula_l', 'scapula_r', 'humerus_l', 'humerus_r', 'forearm_l', 'forearm_r', 'hand_l', 'hand_r', 'pelvis', 'femur_l', 'femur_r', 'patella_l', 'patella_r', 'lower_leg_l', 'lower_leg_r', 'foot_l', 'foot_r'];
+const ORGANS = ['brain', 'cerebellum', 'brainstem', 'eye_l', 'eye_r', 'pharynx', 'trachea', 'bronchi', 'esophagus', 'lung_l', 'lung_r', 'heart', 'liver', 'gallbladder', 'stomach', 'spleen', 'pancreas', 'small_intestine', 'colon', 'appendix', 'kidney_l', 'kidney_r', 'bladder', 'uterus', 'ovary_l', 'ovary_r', 'prostate', 'spinal_cord'];
+const MUSC = Object.keys(RAW).filter(n => /muscle|deltoid|trapezius|gluteal|quadriceps|hamstring|calf|adductor|iliopsoas/.test(n) && !/foot_muscles|hand_muscles/.test(n));
+const TGT = { skin: 26000, skull: 2600, ribs_l: 2200, ribs_r: 2200, brain: 2400, liver: 1600, heart: 1600, lung_l: 1600, lung_r: 1600, pharynx: 600, spine_thoracic: 1600, spine_lumbar: 1200, spine_cervical: 900, pelvis: 1800, teeth: 600, back_muscles_l: 1600, back_muscles_r: 1600, abdominal_muscles: 1600 };
+const out = [], bufs = []; let off = 0;
+function push(u8) { const pad = (4 - (u8.length % 4)) % 4; bufs.push(u8); if (pad) bufs.push(new Uint8Array(pad)); const o = off; off += u8.length + pad; return [o, u8.length]; }
+// 전체 상자
+const BOX = { min: [-0.6, -0.01, -0.25], size: [1.2, 1.8, 0.5] };
+const qz = (v, a) => Math.max(0, Math.min(65535, Math.round((v - BOX.min[a]) / BOX.size[a] * 65535)));
+function simp(n, tgt) {
+  const g = RAW[n], P = g.attributes.position.array, I = new Uint32Array(g.index.array);
+  let idx = I; const t = Math.min(I.length / 3, tgt || (/muscle|deltoid|trapezius|gluteal|quadriceps|hamstring|calf|adductor|iliopsoas/.test(n) ? 900 : 700));
+  if (t * 3 < I.length) idx = MeshoptSimplifier.simplify(I, P, 3, t * 3, 0.02, [])[0];
+  { let vol = 0; for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3; vol += P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c]); }
+    if (vol < 0) { idx = new Uint32Array(idx); for (let t = 0; t < idx.length; t += 3) { const k = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = k; } } }
+  const [remap, uniq] = MeshoptEncoder.reorderMesh(idx, true, false);
+  const P2 = new Float32Array(uniq * 3), old = new Int32Array(uniq);
+  for (let i = 0; i < remap.length; i++) if (remap[i] !== 0xffffffff) { const j = remap[i]; P2[j * 3] = P[i * 3]; P2[j * 3 + 1] = P[i * 3 + 1]; P2[j * 3 + 2] = P[i * 3 + 2]; old[j] = i; }
+  return { P: P2, I: idx, uniq };
+}
+function STAT(tag, P, I) { const N = new Float64Array(P.length); for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3; const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; const nz = ux * vy - uy * vx; N[a + 2] += nz; N[b + 2] += nz; N[c + 2] += nz; }
+  let f = 0, fc = 0; for (let i = 0; i < P.length / 3; i++) if (P[i * 3 + 2] > 0.09 && P[i * 3 + 1] > 1 && P[i * 3 + 1] < 1.4) { f += Math.sign(N[i * 3 + 2]); fc++; } console.log(tag, (f / fc).toFixed(2), fc); }
+STAT('raw', RAW.skin.attributes.position.array, RAW.skin.index.array);
+const meshes = {};
+const groupOf = n => n === 'skin' ? 'skin' : BONES.includes(n) ? 'bone' : ORGANS.includes(n) ? 'organ' : 'muscle';
+for (const n of ['skin', ...BONES, ...ORGANS, ...MUSC]) { if (!RAW[n]) continue; meshes[n] = simp(n, TGT[n]); }
+STAT('simp', meshes.skin.P, meshes.skin.I);
+// ---- 피부: 몸 조각(가까운 뼈) ----
+const PARTB = { skull: 0, mandible: 0, teeth: 0, spine_cervical: 1, pharynx: 1, trachea: 1, humerus_l: 3, humerus_r: 3, forearm_l: 4, forearm_r: 4, hand_l: 5, hand_r: 5, femur_l: 6, femur_r: 6, patella_l: 7, patella_r: 7, lower_leg_l: 7, lower_leg_r: 7, foot_l: 8, foot_r: 8 };
+const ref = []; // [x,y,z,part]
+for (const n of [...BONES, 'pharynx', 'trachea']) { const g = RAW[n]; if (!g) continue; const P = g.attributes.position.array, step = Math.max(1, Math.floor(P.length / 3 / 600)); for (let i = 0; i < P.length / 3; i += step) ref.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], n in PARTB ? PARTB[n] : 2); }
+const sk = meshes.skin, SP = sk.P, nv = sk.uniq, part = new Uint8Array(nv);
+for (let i = 0; i < nv; i++) { let bd = 1e9, bp = 2; const x = SP[i * 3], y = SP[i * 3 + 1], z = SP[i * 3 + 2];
+  for (let j = 0; j < ref.length; j += 4) { const dx = ref[j] - x, dy = ref[j + 1] - y, dz = ref[j + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; bp = ref[j + 3]; } } part[i] = bp; }
+// 머리 꼭대기 위쪽은 머리 (뼈에서 멀어도)
+for (let i = 0; i < nv; i++) if (SP[i * 3 + 1] > 1.6 && part[i] !== 0 && Math.abs(SP[i * 3]) < 0.12) part[i] = 0;
+// 피부 법선
+const SN = new Float32Array(nv * 3); { const I = sk.I; for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3; const ux = SP[b] - SP[a], uy = SP[b + 1] - SP[a + 1], uz = SP[b + 2] - SP[a + 2], vx = SP[c] - SP[a], vy = SP[c + 1] - SP[a + 1], vz = SP[c + 2] - SP[a + 2]; const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const k of [a, b, c]) { SN[k] += nx; SN[k + 1] += ny; SN[k + 2] += nz; } } for (let i = 0; i < nv; i++) { const l = Math.hypot(SN[i * 3], SN[i * 3 + 1], SN[i * 3 + 2]) || 1; SN[i * 3] /= l; SN[i * 3 + 1] /= l; SN[i * 3 + 2] /= l; } }
+// ---- 표준 좌표 (부위 분류 기준 몸에 맞춘 좌표) ----
+const bb = n => { const P = RAW[n].attributes.position.array; const mn = [9, 9, 9], mx = [-9, -9, -9]; for (let i = 0; i < P.length; i += 3) for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], P[i + a]); mx[a] = Math.max(mx[a], P[i + a]); } return { mn, mx, c: mn.map((v, a) => (v + mx[a]) / 2) }; };
+const L = { top: 1.76, chin: bb('mandible').mn[1], notch: bb('sternum').mx[1], xiph: bb('sternum').mn[1], crest: bb('pelvis').mx[1], pub: bb('pelvis').mn[1], knee: bb('patella_l').c[1], ankle: bb('lower_leg_l').mn[1] };
+const YK = [[0, 0], [L.ankle, 0.08], [L.knee, 0.5], [L.pub, 0.8], [L.crest, 1.0], [L.xiph, 1.13], [L.notch, 1.44], [L.chin, 1.55], [L.top, 1.76], [3, 3.0]];
+const ymap = y => { for (let i = 1; i < YK.length; i++) if (y <= YK[i][0]) { const a = YK[i - 1], b = YK[i]; return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]); } return y; };
+// 팔: 어깨 · 팔꿈치 · 손목 · 손끝 (쪽마다)
+function arm(sg) { const s = sg > 0 ? '_l' : '_r'; const hu = bb('humerus' + s), fo = bb('forearm' + s), ha = bb('hand' + s);
+  const Sh = [hu.c[0], hu.mx[1], hu.c[2]], El = [hu.c[0] + (fo.c[0] - hu.c[0]) * 0.5, hu.mn[1], hu.c[2]], Wr = [fo.c[0] + (ha.c[0] - fo.c[0]) * 0.3, fo.mn[1], fo.c[2]], Tp = [ha.c[0], ha.mn[1], ha.c[2]];
+  El[0] = (hu.c[0] + fo.c[0]) / 2; return [Sh, El, Wr, Tp]; }
+const ARMS = { 1: arm(1), '-1': arm(-1) };
+const REST = [1.40, 1.105, 0.862, 0.67], RX = 0.215;
+const can = new Float32Array(nv * 3), cnn = new Float32Array(nv * 3);
+for (let i = 0; i < nv; i++) { const x = SP[i * 3], y = SP[i * 3 + 1], z = SP[i * 3 + 2], p = part[i]; let C, N = [SN[i * 3], SN[i * 3 + 1], SN[i * 3 + 2]];
+  if (p >= 3 && p <= 5) { const sg = x < 0 ? -1 : 1, A = ARMS[sg], seg = p - 3; const a = A[seg], b = A[seg + 1];
+    const ax = b[0] - a[0], ay = b[1] - a[1], len = Math.hypot(ax, ay), ux = ax / len, uy = ay / len; // 아래로 향하는 축
+    const rx = x - a[0], ry = y - a[1], t = (rx * ux + ry * uy) / len, perp = rx * (-uy) - ry * ux * -1; // 축에서 옆으로
+    const lat = -(rx * uy - ry * ux); // 축 기준 바깥 거리 (오른손 법칙)
+    const ang = Math.atan2(ux, -uy); // 아래 방향에서 기운 각
+    const yR = REST[seg] + (REST[seg + 1] - REST[seg]) * t;
+    const R = [sg * RX + sg * Math.abs(sg) * (lat * sg), yR, z];
+    // 법선도 같은 각만큼 되돌린다 (xy 평면)
+    const c = Math.cos(-ang), s2 = Math.sin(-ang); const Nr = [N[0] * c - N[1] * s2, N[0] * s2 + N[1] * c, N[2]];
+    C = BD.armWorld(R); N = BD.armWorld(Nr, true);
+  } else C = [x, ymap(y), z];
+  can.set(C, i * 3); cnn.set(N, i * 3); }
+// ---- 확인: 분류 결과 ----
+const lab = new Array(nv); for (let i = 0; i < nv; i++) { const h = BD.classify([can[i * 3], can[i * 3 + 1], can[i * 3 + 2]], [cnn[i * 3], cnn[i * 3 + 1], cnn[i * 3 + 2]], part[i]); lab[i] = h.spot + (h.side ? (h.side === 'left' ? 'L' : 'R') : ''); }
+window.LAB = lab;
+// ---- 부위 대표점 (실제 몸 위) ----
+const spots = {};
+Object.keys(BD.SPOT_POS).forEach(id => { const T = BD.SPOT_POS[id], TN = BD.SPOT_N[id]; let best = -1, bd = 1e9, any = -1, ad = 1e9;
+  for (let i = 0; i < nv; i++) { const d = (can[i * 3] - T[0]) ** 2 + (can[i * 3 + 1] - T[1]) ** 2 + (can[i * 3 + 2] - T[2]) ** 2; const ok = lab[i].replace(/[LR]$/, '') === id && SP[i * 3] * (T[0] || 1e-9) >= 0;
+    if (ok && d < bd) { bd = d; best = i; } if (d < ad) { ad = d; any = i; } }
+  const i = best >= 0 ? best : any; spots[id] = [[+SP[i * 3].toFixed(4), +SP[i * 3 + 1].toFixed(4), +SP[i * 3 + 2].toFixed(4)], [+SN[i * 3].toFixed(3), +SN[i * 3 + 1].toFixed(3), +SN[i * 3 + 2].toFixed(3)], best >= 0 ? 1 : 0]; });
+// ---- 담기 ----
+const hdr = { sex: F ? 'f' : 'm', box: BOX, meshes: [], spots, land: L };
+for (const n in meshes) { const m = meshes[n], nv2 = m.uniq; const V = new Uint16Array(nv2 * 4);
+  for (let i = 0; i < nv2; i++) { V[i * 4] = qz(m.P[i * 3], 0); V[i * 4 + 1] = qz(m.P[i * 3 + 1], 1); V[i * 4 + 2] = qz(m.P[i * 3 + 2], 2); V[i * 4 + 3] = n === 'skin' ? part[i] : 0; }
+  const e = { n, g: groupOf(n), nv: nv2, ni: m.I.length };
+  e.v = push(MeshoptEncoder.encodeVertexBuffer(new Uint8Array(V.buffer), nv2, 8));
+  e.i = push(MeshoptEncoder.encodeIndexBuffer(new Uint8Array(m.I.buffer), m.I.length, 4));
+  if (n === 'skin') { const C = new Uint16Array(nv2 * 4), Nn = new Int8Array(nv2 * 4);
+    for (let i = 0; i < nv2; i++) { for (let a = 0; a < 3; a++) { C[i * 4 + a] = qz(can[i * 3 + a], a); Nn[i * 4 + a] = Math.round(cnn[i * 3 + a] * 127); } }
+    e.c = push(MeshoptEncoder.encodeVertexBuffer(new Uint8Array(C.buffer), nv2, 8)); e.cn = push(MeshoptEncoder.encodeVertexBuffer(new Uint8Array(Nn.buffer), nv2, 4)); }
+  const b = bb(n); e.ctr = b.c.map(v => +v.toFixed(4)); e.mn = b.mn.map(v => +v.toFixed(4)); e.mx = b.mx.map(v => +v.toFixed(4));
+  hdr.meshes.push(e); }
+const all = new Uint8Array(off); let o = 0; bufs.forEach(b => { all.set(b, o); o += b.length; });
+let s = ''; for (let i = 0; i < all.length; i += 0x8000) s += String.fromCharCode.apply(null, all.subarray(i, i + 0x8000));
+window.OUT = { hdr, b64: btoa(s), bytes: all.length, tris: hdr.meshes.reduce((a, m) => a + m.ni / 3, 0) };
+// 확인용 그림: 부위별 색
+window.DBG = { P: Array.from(SP), I: Array.from(sk.I), lab };
+window.done = true;
+</script></body></html>

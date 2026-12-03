@@ -4,7 +4,8 @@ import subprocess, sys, os
 d=os.path.dirname(os.path.abspath(__file__))
 kb=subprocess.check_output([sys.executable, os.path.join(d,'kb_gen.py')]).decode()
 eng=open(os.path.join(d,'engine.js')).read()
-b3d=open(os.path.join(d,'body3d.js')).read()
+# 인체 모형: 메시 압축 해제기(meshoptimizer, MIT) + 모형 데이터 + 렌더러
+b3d='\n'.join(open(os.path.join(d,*f)).read() for f in (('mesh','meshopt_decoder.js'),('mesh','body_mesh.js'),('body3d.js',)))
 t=open(os.path.join(d,'template.html')).read()
 for part in (kb, eng, b3d):
     assert '</script' not in part

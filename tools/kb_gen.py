@@ -1462,5 +1462,18 @@ for c in KB["conditions"]:
     assert len(_s) == 3 and all((_w, _care, _go)), c["id"]
     c["info"] = {"what": _w, "signs": _s, "care": _care, "go": _go}
 
+# ---------------- 어느 층의 문제인가 (같은 자리라도 피부 · 근육 · 신경 · 속 장기 중 어디서 오는지) ----------------
+LAYER_MUSCLE = {"tension", "lbp_mech", "oa", "ra", "gout", "septic_arthritis", "myalgia", "fracture", "costochondritis", "frozen_shoulder",
+                "epicondylitis", "meniscus", "plantar_fasciitis", "simple_muscle", "bruise", "minor", "tmj", "hernia", "spine_red"}
+LAYER_NERVE = {"neuropathy", "disc", "cauda", "carpal_tunnel", "zoster", "migraine", "cluster", "bppv", "vestibular"}
+LAYER_SKIN = {"derm", "urticaria", "fungal"}
+LAYER_MIND = {"insomnia_d", "gad", "depression", "crisis"}
+KB["layers"] = [{"id": "skin", "label": "피부"}, {"id": "muscle", "label": "근육 · 뼈 · 관절"}, {"id": "nerve", "label": "신경"},
+                {"id": "organ", "label": "속 장기"}, {"id": "mind", "label": "마음 · 잠"}]
+for c in KB["conditions"]:
+    i = c["id"]
+    c["layer"] = ("muscle" if i in LAYER_MUSCLE else "nerve" if i in LAYER_NERVE else "skin" if i in LAYER_SKIN
+                  else "mind" if i in LAYER_MIND else "organ")
+
 out = json.dumps(KB, ensure_ascii=False, separators=(",", ":"))
 sys.stdout.write(out)
