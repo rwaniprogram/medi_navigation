@@ -65,36 +65,40 @@
     "float smx(float a,float b,float k){return -smn(-a,-b,k);}",
     "float bx(vec3 p,vec3 c,vec3 h){vec3 d=abs(p-c)-h;return length(max(d,0.0))+min(max(d.x,max(d.y,d.z)),0.0);}",
     // 머리 · 얼굴 (의학용 인체 모형처럼 매끈하고 비례가 맞는 얼굴): 머리뼈, 이마, 얼굴, 광대, 턱, 눈두덩, 눈, 코, 입술, 귀
+    // 여자 모형: 뒤로 묶은 머리 (머리카락 덮개 + 쪽머리)
+    "float hair(vec3 p){float c=sdE(p-vec3(0.0,1.678,-0.016),vec3(0.085,0.1,0.11));",
+    " c=smx(c,(p.z-0.078)+(p.y-1.685)*0.25,0.01);c=smx(c,1.592-p.y-0.4*max(-p.z-0.03,0.0),0.01);",
+    " return smn(c,sdE(p-vec3(0.0,1.672,-0.128),vec3(0.04,0.038,0.034)),0.02);}",
     "float pHead(vec3 p,vec3 q){float b=bx(p,vec3(0.0,1.645,0.01),vec3(0.1,0.125,0.125));if(b>0.05)return b;",
     " float d=sdE(p-vec3(0.0,1.672,-0.016),vec3(0.076,0.09,0.1));",
     " d=smn(d,sdE(p-vec3(0.0,1.676,0.03),vec3(0.066,0.07,0.06)),0.04);",
     " d=smn(d,sdE(p-vec3(0.0,1.607,0.016),vec3(0.059,0.07,0.068)),0.045);",
     " d=smn(d,sdE(q-vec3(0.042,1.612,0.036),vec3(0.018,0.018,0.026)),0.04);",
     " d=smn(d,sdE(q-vec3(0.04,1.572,0.012),vec3(0.022,0.026,0.04)),0.035);",
-    " d=smn(d,sdRC(q,vec3(0.056,1.592,-0.012),vec3(0.018,1.54,0.05),0.011,0.012),0.03);",
+    " d=smn(d,sdRC(q,vec3(0.056,1.592,-0.012),vec3(0.018,1.54,0.05),0.011-0.003*uSex,0.012-0.004*uSex),0.03);",
     " d=smn(d,sdE(p-vec3(0.0,1.544,0.057),vec3(0.021,0.017,0.02)),0.035);",
-    " d=smn(d,sdC(q,vec3(0.0,1.657,0.081),vec3(0.04,1.652,0.071),0.0085),0.03);",
+    " d=smn(d,sdC(q,vec3(0.0,1.657,0.081),vec3(0.04,1.652,0.071),0.0085-0.003*uSex),0.03);",
     " d=smx(d,-sdE(q-vec3(0.03,1.636,0.1),vec3(0.02,0.011,0.014)),0.02);",
     " d=smn(d,sdRC(p,vec3(0.0,1.646,0.087),vec3(0.0,1.608,0.1),0.006,0.0088),0.017);",
     " d=smn(d,sdE(q-vec3(0.009,1.603,0.09),vec3(0.0085,0.0062,0.0072)),0.012);",
     " d=smn(d,sdE(p-vec3(0.0,1.572,0.077),vec3(0.017,0.009,0.0075)),0.016);",
     " float e=sdE(q-vec3(0.076,1.625,-0.01),vec3(0.0095,0.026,0.016));",
     " e=smx(e,-sdE(q-vec3(0.084,1.623,-0.007),vec3(0.004,0.014,0.008)),0.004);",
-    " return smn(d,e,0.012);}",
+    " d=smn(d,e,0.012);if(uSex>0.5)d=smn(d,hair(p),0.006);return d;}",
     "float pNeck(vec3 p,vec3 q){float b=bx(p,vec3(0.0,1.51,0.0),vec3(0.085,0.11,0.085));if(b>0.05)return b;",
-    " float d=sdRC(p,vec3(0.0,1.44,-0.014),vec3(0.0,1.585,-0.01),0.059,0.049);",
+    " float d=sdRC(p,vec3(0.0,1.44,-0.014),vec3(0.0,1.585,-0.01),0.059-0.007*uSex,0.049-0.005*uSex);",
     " d=smn(d,sdC(q,vec3(0.022,1.452,0.036),vec3(0.046,1.565,-0.004),0.012),0.022);",
-    " return smn(d,sdE(p-vec3(0.0,1.505,0.04),vec3(0.012,0.014,0.01)),0.02);}",
+    " return smn(d,sdE(p-vec3(0.0,1.505,0.04),vec3(0.012,0.014,0.01))+0.03*uSex,0.02);}",
     // 몸통: 갈비뼈, 가슴, 배, 골반, 엉덩이, 승모근, 날개뼈, 척추 홈, 배꼽 (어른 남성 표준 비례)
     "float pTorso(vec3 p,vec3 q){float b=bx(p,vec3(0.0,1.15,-0.005),vec3(0.25,0.37,0.17));if(b>0.05)return b;",
-    " float d=sdE(p-vec3(0.0,1.275,-0.006),vec3(0.152,0.19,0.108));",
-    " d=smn(d,sdE(p-vec3(0.0,1.392,-0.018),vec3(0.15,0.05,0.084)),0.07);",
-    " d=smn(d,sdE(q-vec3(0.064,1.315,0.052),vec3(0.07,0.05,0.045)),0.045);",
-    " d=smn(d,sdE(p-vec3(0.0,1.08,0.006),vec3(0.136,0.15,0.096)),0.07);",
+    " float s=uSex;float d=sdE(p-vec3(0.0,1.275,-0.006),vec3(0.156-0.016*s,0.19,0.108-0.006*s));",
+    " d=smn(d,sdE(p-vec3(0.0,1.392,-0.018),vec3(0.155-0.017*s,0.05,0.084-0.006*s)),0.07);",
+    " d=smn(d,sdE(q-vec3(0.066,1.318,0.052),vec3(0.078,0.056,0.047))+0.012*s,0.045);if(s>0.5)d=smn(d,sdE(q-vec3(0.06,1.272,0.078),vec3(0.05,0.047,0.042)),0.04);",
+    " d=smn(d,sdE(p-vec3(0.0,1.08,0.006),vec3(0.13-0.012*s,0.15,0.094-0.004*s)),0.07);",
     " d=smn(d,sdE(p-vec3(0.0,0.975,0.026),vec3(0.115,0.068,0.07)),0.05);",
-    " d=smn(d,sdE(p-vec3(0.0,0.912,-0.008),vec3(0.142,0.092,0.1)),0.06);",
-    " d=smn(d,sdE(q-vec3(0.058,0.872,-0.054),vec3(0.066,0.072,0.06)),0.045);",
-    " d=smn(d,sdRC(q,vec3(0.032,1.478,-0.032),vec3(0.158,1.415,-0.022),0.036,0.03),0.055);",
+    " d=smn(d,sdE(p-vec3(0.0,0.912,-0.008),vec3(0.142+0.012*s,0.092,0.1+0.004*s)),0.06);",
+    " d=smn(d,sdE(q-vec3(0.058+0.006*s,0.872,-0.054-0.006*s),vec3(0.066+0.008*s,0.072+0.004*s,0.06+0.008*s)),0.045);",
+    " d=smn(d,sdRC(q,vec3(0.032,1.478,-0.032),vec3(0.16-0.014*s,1.415,-0.022),0.038-0.006*s,0.031-0.005*s),0.055);",
     " d=smn(d,sdE(q-vec3(0.07,1.3,-0.075),vec3(0.06,0.09,0.03)),0.07);",
     " d=smn(d,sdE(q-vec3(0.042,1.07,-0.07),vec3(0.034,0.12,0.03)),0.045);",
     " d=smn(d,sdE(q-vec3(0.03,1.18,-0.088),vec3(0.024,0.165,0.026)),0.04);",
@@ -102,13 +106,13 @@
     " return d;}",
     // 팔 (해부학 자세: 팔을 몸에서 조금 떼고 손바닥이 앞을 본다)
     "float pUArm(vec3 q){float b=bx(q,vec3(0.215,1.25,-0.015),vec3(0.075,0.2,0.075));if(b>0.05)return b;",
-    " float d=sdRC(q,vec3(0.18,1.39,-0.014),vec3(0.228,1.105,-0.03),0.047,0.035);",
-    " d=smn(d,sdE(q-vec3(0.19,1.372,-0.008),vec3(0.047,0.068,0.053)),0.05);",
-    " d=smn(d,sdE(q-vec3(0.214,1.235,0.008),vec3(0.03,0.075,0.032)),0.035);",
-    " return smn(d,sdE(q-vec3(0.212,1.255,-0.042),vec3(0.032,0.085,0.031)),0.035);}",
+    " float s=uSex;float d=sdRC(q,vec3(0.18,1.39,-0.014),vec3(0.228,1.105,-0.03),0.047-0.005*s,0.035-0.004*s);",
+    " d=smn(d,sdE(q-vec3(0.192,1.37,-0.008),vec3(0.052,0.076,0.057)-0.007*s),0.05);",
+    " d=smn(d,sdE(q-vec3(0.215,1.235,0.01),vec3(0.032,0.078,0.034)-0.006*s),0.035);",
+    " return smn(d,sdE(q-vec3(0.212,1.255,-0.042),vec3(0.033,0.088,0.032)-0.006*s),0.035);}",
     "float pFArm(vec3 q){float b=bx(q,vec3(0.245,0.985,-0.012),vec3(0.062,0.15,0.062));if(b>0.05)return b;",
     " float d=sdRC(q,vec3(0.228,1.105,-0.03),vec3(0.262,0.864,0.004),0.035,0.022);",
-    " d=smn(d,sdE(q-vec3(0.236,1.035,-0.012),vec3(0.037,0.072,0.034)),0.04);",
+    " d=smn(d,sdE(q-vec3(0.237,1.035,-0.012),vec3(0.039,0.075,0.035)-0.006*uSex),0.04);",
     " d=smn(d,sdE(q-vec3(0.229,1.1,-0.054),vec3(0.016,0.02,0.015)),0.02);",
     " return smn(d,sdE(q-vec3(0.259,0.872,0.004),vec3(0.025,0.032,0.016)),0.03);}",
     "float sdRB(vec3 p,vec3 h,float r){vec3 d=abs(p)-h;return length(max(d,0.0))+min(max(d.x,max(d.y,d.z)),0.0)-r;}",
@@ -125,15 +129,15 @@
     // 다리: 허벅지, 무릎뼈, 종아리, 복사뼈, 발(뒤꿈치 · 발등 · 발가락)
     "float pThigh(vec3 q){float b=bx(q,vec3(0.1,0.69,0.0),vec3(0.105,0.23,0.105));if(b>0.05)return b;",
     " float d=sdRC(q,vec3(0.088,0.87,0.0),vec3(0.098,0.505,0.008),0.085,0.051);",
-    " d=smn(d,sdE(q-vec3(0.104,0.68,0.03),vec3(0.054,0.14,0.05)),0.045);",
-    " d=smn(d,sdE(q-vec3(0.108,0.84,-0.006),vec3(0.047,0.07,0.062)),0.055);",
+    " d=smn(d,sdE(q-vec3(0.106,0.69,0.032),vec3(0.056,0.15,0.052)),0.045);d=smn(d,sdE(q-vec3(0.08,0.565,0.03),vec3(0.03,0.05,0.032)),0.03);",
+    " d=smn(d,sdE(q-vec3(0.108+0.01*uSex,0.84,-0.006),vec3(0.047+0.01*uSex,0.07+0.006*uSex,0.062)),0.055);",
     " d=smn(d,sdE(q-vec3(0.098,0.67,-0.03),vec3(0.052,0.13,0.046)),0.045);",
     " d=smn(d,sdE(q-vec3(0.1,0.512,0.046),vec3(0.024,0.028,0.015)),0.022);",
     " return smn(d,sdE(q-vec3(0.098,0.5,0.006),vec3(0.049,0.045,0.047)),0.035);}",
     "float pShin(vec3 q){float b=bx(q,vec3(0.1,0.29,-0.01),vec3(0.072,0.22,0.072));if(b>0.05)return b;",
     " float d=sdRC(q,vec3(0.098,0.49,0.006),vec3(0.103,0.09,-0.018),0.046,0.027);",
     " d=smn(d,sdE(q-vec3(0.102,0.37,-0.032),vec3(0.044,0.105,0.042)),0.045);",
-    " d=smn(d,sdE(q-vec3(0.084,0.35,-0.024),vec3(0.031,0.09,0.034)),0.035);",
+    " d=smn(d,sdE(q-vec3(0.084,0.36,-0.026),vec3(0.033,0.092,0.036)),0.035);",
     " d=smn(d,sdE(q-vec3(0.124,0.082,-0.018),vec3(0.011,0.016,0.014)),0.014);",
     " return smn(d,sdE(q-vec3(0.084,0.092,-0.014),vec3(0.011,0.016,0.014)),0.014);}",
     "float pFoot(vec3 q){float b=bx(q,vec3(0.108,0.05,0.05),vec3(0.06,0.06,0.14));if(b>0.05)return b;",
@@ -160,7 +164,7 @@
   var VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}";
   var FS = [
     "precision highp float;",
-    "uniform vec2 uRes,uOff;uniform float uTime,uMode,uPick,uOrg,uScan,uWhole,uDeep;uniform vec3 uCam,uTgt,uOP;",
+    "uniform vec2 uRes,uOff;uniform float uTime,uMode,uPick,uOrg,uScan,uWhole,uDeep,uSex;uniform vec3 uCam,uTgt,uOP;",
     "uniform vec4 uPin[6];uniform float uPinH[6];uniform vec4 uRip,uAim;",
     BODY_GLSL,
     "float organ(vec3 p){vec3 q=vec3(abs(p.x),p.y,p.z);float i=uOrg;",
@@ -193,6 +197,56 @@
     "vec3 nB(vec3 p){vec2 e=vec2(0.0008,-0.0008);return normalize(e.xyy*body(p+e.xyy)+e.yyx*body(p+e.yyx)+e.yxy*body(p+e.yxy)+e.xxx*body(p+e.xxx));}",
     "vec3 nO(vec3 p){vec2 e=vec2(0.0012,-0.0012);return normalize(e.xyy*organ(p+e.xyy)+e.yyx*organ(p+e.yyx)+e.yxy*organ(p+e.yxy)+e.xxx*organ(p+e.xxx));}",
     "float aoB(vec3 p,vec3 n){float o=0.0,s=1.0;for(int i=1;i<5;i++){float h=0.011*float(i);o+=(h-body(p+n*h))*s;s*=0.62;}return clamp(1.0-o*10.0,0.0,1.0);}",
+    // 근육 해부학 모형: 근육 사이 홈(높이 지도)과 힘줄 · 근육결 색
+    "float rel(vec3 p){vec3 q=vec3(sqrt(p.x*p.x+1e-4),p.y,p.z);float x=q.x,y=p.y,h=0.0,s=uSex;",
+    " float fr=smoothstep(0.02,0.06,p.z)*smoothstep(0.83,0.86,y)*smoothstep(1.46,1.42,y)*smoothstep(0.18,0.15,x);",
+    " if(fr>0.0){float ys=min(min(abs(y-1.17),abs(y-1.105)),abs(y-1.04));",
+    "  h-=fr*step(0.9,y)*step(y,1.225)*exp(-x*x*40000.0);",
+    "  h-=fr*step(x,0.066)*step(1.0,y)*step(y,1.2)*exp(-ys*ys*60000.0)*0.8;",
+    "  h-=fr*exp(-(x-0.071)*(x-0.071)*26000.0)*smoothstep(0.92,0.97,y)*smoothstep(1.25,1.2,y);",
+    "  vec2 e=vec2((x-0.064+0.004*s)/(0.088-0.02*s),(y-1.318+0.05*s)/(0.066-0.012*s));float el=length(e);h-=fr*exp(-(el-1.0)*(el-1.0)*50.0)*smoothstep(1.34-0.04*s,1.3-0.04*s,y)*0.9;",
+    "  float dl=x-0.15-(1.39-y)*0.16;h-=fr*exp(-dl*dl*22000.0)*smoothstep(1.22,1.3,y);",
+    "  float ig=(y-0.862)-(x-0.02)*0.95;h-=fr*exp(-ig*ig*26000.0)*step(x,0.135)*step(y,0.98);}",
+    " float bk=smoothstep(-0.03,-0.07,p.z)*smoothstep(0.92,0.96,y)*smoothstep(1.48,1.44,y);",
+    " if(bk>0.0){h-=bk*exp(-x*x*30000.0);float sc=length(vec2((x-0.07)/0.06,(y-1.3)/0.085));h-=bk*exp(-(sc-1.0)*(sc-1.0)*60.0)*0.3;",
+    "  float lt=(x-0.13)+(1.25-y)*0.35;h-=bk*exp(-lt*lt*20000.0)*step(y,1.25)*step(1.0,y)*0.6;}",
+    " float tf=smoothstep(0.0,0.04,p.z)*step(0.53,y)*step(y,0.85)*step(0.03,x);",
+    " if(tf>0.0){float cx=0.104+(y-0.7)*0.04;h-=tf*(exp(-(x-cx-0.027)*(x-cx-0.027)*20000.0)+exp(-(x-cx+0.025)*(x-cx+0.025)*20000.0))*0.8;",
+    "  float sr=x-0.15+(0.84-y)*0.29;h-=tf*exp(-sr*sr*20000.0)*0.7;}",
+    " float sf=smoothstep(-0.01,0.03,p.z)*step(0.12,y)*step(y,0.45)*step(0.04,x);if(sf>0.0)h-=sf*exp(-(x-0.09)*(x-0.09)*30000.0)*0.6;",
+    " float ua=smoothstep(0.16,0.18,x)*smoothstep(1.12,1.16,y)*smoothstep(1.34,1.3,y);if(ua>0.0){float bz=p.z+0.012;h-=ua*exp(-bz*bz*12000.0)*0.6;}",
+    " return h;}",
+    "vec3 nRel(vec3 p,vec3 n){vec2 e=vec2(0.0015,0.0);vec3 g=vec3(rel(p+e.xyy)-rel(p-e.xyy),rel(p+e.yxy)-rel(p-e.yxy),rel(p+e.yyx)-rel(p-e.yyx))/(2.0*e.x);",
+    " return normalize(n-0.0028*(g-dot(g,n)*n));}",
+    "float gH=0.0;vec3 tissue(vec3 p,vec3 n,float pt,float h){vec3 q=vec3(sqrt(p.x*p.x+1e-4),p.y,p.z);float x=q.x,y=p.y,sg=p.x<0.0?-1.0:1.0,nx=n.x*sg,sv;",
+    " if(pt<0.5)sv=y*420.0+sin(atan(p.z,p.x)*5.0)*3.0;",
+    " else if(pt<1.5)sv=(y+x*1.4)*380.0;",
+    " else if(pt<2.5){if(p.z>0.02&&y>1.235)sv=(y-x*0.45)*430.0;else if(p.z>0.02&&x<0.07)sv=x*700.0;else if(p.z>-0.02)sv=(y+x*0.9)*380.0;else sv=(y-x*0.7)*340.0;}",
+    " else{vec2 c=pt<3.5?vec2(0.205,-0.015):pt<4.5?vec2(0.245,-0.01):pt<5.5?vec2(0.27,0.012):pt<6.5?vec2(0.1,0.01):pt<7.5?vec2(0.1,-0.012):vec2(0.108,0.04);sv=atan(p.z-c.y,x-c.x)*(pt>4.5&&pt<5.5?5.0:17.0)+y*14.0;}",
+    " sv*=1.5;float f=0.5+0.5*sin(sv+2.0*sin(sv*0.11+y*30.0));f*=f;float f2=0.5+0.5*sin(sv*2.3+1.7);",
+    " float fk=pt<0.5?0.3:0.75;vec3 m=vec3(0.82,0.38,0.32)*(1.0+fk*(0.1*f+0.04*f2-0.1));",
+    " float t=0.0,fz=step(0.03,p.z),ys=min(min(abs(y-1.17),abs(y-1.105)),abs(y-1.04));",
+    " if(pt>1.5&&pt<2.5){t=max(t,smoothstep(0.011,0.005,x)*step(0.89,y)*step(y,1.235)*fz);",
+    "  t=max(t,smoothstep(0.014,0.006,x)*step(1.26,y)*step(y,1.43)*fz*0.7);",
+    "  t=max(t,step(x,0.066)*step(1.0,y)*step(y,1.2)*fz*exp(-ys*ys*80000.0)*0.85);",
+    "  float ig=(y-0.862)-(x-0.02)*0.95;t=max(t,fz*exp(-ig*ig*30000.0)*step(x,0.13)*step(y,0.98)*0.8);",
+    "  t=max(t,step(0.0,p.z)*step(x,0.16)*exp(-(y-1.425+0.06*x)*(y-1.425+0.06*x)*30000.0)*0.55);",
+    "  t=max(t,smoothstep(-0.05,-0.08,p.z)*smoothstep(0.012,0.004,x)*step(0.93,y)*0.5);",
+    "  t=max(t,smoothstep(-0.05,-0.08,p.z)*smoothstep(1.05,1.0,y)*smoothstep(0.92,0.96,y)*smoothstep(0.075,0.03,x)*0.45);}",
+    " if(pt>5.5&&pt<7.5){float kd=length(vec2((x-0.1)*1.15,(y-0.5)*0.75));t=max(t,smoothstep(0.048,0.026,kd)*smoothstep(-0.03,0.025,p.z));",
+    "  t=max(t,step(6.5,pt)*smoothstep(0.022,0.008,abs(x-0.097))*smoothstep(0.015,0.04,p.z)*0.6);",
+    "  t=max(t,step(5.5,pt)*step(pt,6.5)*smoothstep(0.8,0.95,nx)*smoothstep(0.54,0.6,y)*smoothstep(0.8,0.74,y)*0.35);",
+    "  t=max(t,step(6.5,pt)*smoothstep(0.26,0.13,y)*smoothstep(-0.022,-0.038,p.z)*smoothstep(0.024,0.01,abs(x-0.103)));",
+    "  t=max(t,step(6.5,pt)*smoothstep(0.022,0.008,abs(y-0.112)));}",
+    " if(pt>3.5&&pt<5.5)t=max(t,smoothstep(0.012,0.004,abs(y-0.874)));",
+    " if(pt>4.5&&pt<5.5)t=max(t,0.5+0.2*f2);",
+    " if(pt>7.5)t=max(t,0.55+0.25*smoothstep(0.03,0.06,y));",
+    " if(pt<0.5&&uSex<0.5)t=max(t,smoothstep(1.69,1.75,y)*0.65);",
+    " if(pt>2.5&&pt<3.5)t=max(t,smoothstep(1.16,1.11,y)*smoothstep(-0.0,0.03,p.z+0.02)*0.45);",
+    " vec3 c=mix(m,vec3(0.93,0.87,0.76)*(0.92+0.08*f2),clamp(t,0.0,1.0));",
+    " c*=1.0+0.4*clamp(h,-1.0,0.0);",
+    " gH=0.0;if(uSex>0.5&&pt<0.5&&hair(p)<0.02){float hl=1.712-0.9*clamp(0.06-p.z,0.0,0.12);float hm=smoothstep(hl-0.003,hl+0.003,y);gH=hm;c=mix(c,vec3(0.32,0.2,0.14)*(0.85+0.2*(0.5+0.5*sin((p.x*0.8+p.y)*700.0))),hm);}",
+    " return c;}",
     // 열지도 색(제트 컬러맵): 0 파랑 → 0.5 초록·노랑 → 1 빨강
     "vec3 jet(float t){return clamp(vec3(1.5-abs(4.0*t-3.0),1.5-abs(4.0*t-2.0),1.5-abs(4.0*t-1.0)),0.0,1.0);}",
     "const vec3 BMIN=vec3(-0.36,-0.01,-0.17),BMAX=vec3(0.36,1.78,0.2);",
@@ -229,13 +283,13 @@
     "  vec3 c;float al;",
     "  if(uMode<0.5){",
     // 실제 같은 모형: 은은한 도자기빛 피부 + 부드러운 그림자(AO) + 청록 가장자리 빛 + 살짝 반사
-    "   float ao=aoB(p,n);vec3 hv=normalize(L-rd);float sp=pow(clamp(dot(n,hv),0.0,1.0),42.0);",
-    "   vec3 base=vec3(0.76,0.82,0.85);",
-    "   c=base*(0.16+0.78*wr*wr)*mix(0.55,1.0,ao);",
-    "   c+=vec3(0.9,0.62,0.55)*0.06*pow(clamp(1.0-wr,0.0,1.0),2.0)*ao;",
-    "   c+=vec3(0.35,0.55,0.62)*fl*0.2*ao;",
-    "   c+=vec3(0.85,0.5,0.42)*0.05*smoothstep(0.0,0.6,wr)*(1.0-wr);",
-    "   c+=A*fr*0.55*(0.6+0.4*ao)+vec3(0.95,1.0,1.0)*sp*0.2*ao;",
+    "   float ao=aoB(p,n),hh=rel(p);vec3 m=nRel(p,n);float pt=partAt(p);vec3 alb=tissue(p,m,pt,hh);",
+    "   nl=dot(m,L);wr=clamp((nl+0.3)/1.3,0.0,1.0);fl=clamp(dot(m,F),0.0,1.0);dif=0.5+0.5*nl;",
+    "   vec3 hv=normalize(L-rd);float sp=pow(clamp(dot(m,hv),0.0,1.0),36.0);",
+    "   c=alb*(0.2+0.86*wr*wr)*mix(0.5,1.0,ao);",
+    "   c+=alb*vec3(1.0,0.55,0.45)*0.14*pow(clamp(1.0-wr,0.0,1.0),2.0)*ao;",
+    "   c+=vec3(0.3,0.5,0.6)*fl*0.12*ao;",
+    "   c+=(A*fr*0.3*(0.6+0.4*ao)+vec3(1.0,0.95,0.9)*sp*0.22*ao)*(1.0-0.7*gH);",
     "   al=1.0;",
     "   if(uScan>0.5){float b=exp(-abs(p.y-sy)*60.0);c+=A*0.7*b;}",
     "   if(uAim.w>0.5){float dd=length(p-uAim.xyz);float ring=exp(-abs(dd-0.016)*420.0)+0.6*exp(-dd*dd*16000.0);c=mix(c,A*1.25,clamp(ring,0.0,1.0)*0.85);}",
@@ -371,11 +425,11 @@
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     var loc = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     var U = {};
-    ["uRes", "uOff", "uTime", "uMode", "uPick", "uOrg", "uScan", "uWhole", "uDeep", "uCam", "uTgt", "uOP", "uPin", "uPinH", "uRip", "uAim"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+    ["uRes", "uOff", "uTime", "uMode", "uPick", "uOrg", "uScan", "uWhole", "uDeep", "uSex", "uCam", "uTgt", "uOP", "uPin", "uPinH", "uRip", "uAim"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
 
     var reduced = !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches);
     var st = { mode: "intro", org: -1, op: [0, 1, 0], pins: [], heat: 1, whole: 0, wholeGoal: 0, rip: null, aim: null,
-      scan: false, idle: true, base: FULL, sway: 0.45, spin: false };
+      scan: false, idle: true, sex: 0, base: FULL, sway: 0.45, spin: false };
     var cam = { yaw: 0, pitch: 0.05, d: 4.35, t: [0, 0.88, 0] }, goal = { yaw: 0, pitch: 0.05, d: 4.35, t: [0, 0.88, 0] };
     var DPR = Math.min(root.devicePixelRatio || 1, 2);
     var qLock = +root.MEDINAVI_GL_QUALITY || 0;
@@ -404,7 +458,7 @@
       gl.uniform1f(U.uTime, reduced ? 1.0 : time);
       gl.uniform1f(U.uMode, mode === undefined ? (st.mode === "xray" ? 1 : 0) : mode);
       gl.uniform1f(U.uPick, st.mode === "pick" ? 1 : 0);
-      gl.uniform1f(U.uOrg, st.org); gl.uniform1f(U.uScan, st.scan && !reduced ? 1 : 0); gl.uniform1f(U.uWhole, st.whole); gl.uniform1f(U.uDeep, 0);
+      gl.uniform1f(U.uOrg, st.org); gl.uniform1f(U.uScan, st.scan && !reduced ? 1 : 0); gl.uniform1f(U.uWhole, st.whole); gl.uniform1f(U.uDeep, 0); gl.uniform1f(U.uSex, st.sex);
       gl.uniform3f(U.uCam, c[0], c[1], c[2]); gl.uniform3f(U.uTgt, cam.t[0], cam.t[1], cam.t[2]);
       gl.uniform3f(U.uOP, st.op[0], st.op[1], st.op[2]);
       for (var i = 0; i < 6; i++) {
@@ -592,6 +646,7 @@
     api.set = function (o) {
       o = o || {};
       if (o.mode) st.mode = o.mode;
+      if ("sex" in o) st.sex = o.sex === "f" ? 1 : 0;
       if ("pins" in o) setPins(o.pins, o.jump);
       if ("heat" in o) st.heat = Math.max(0, Math.min(1.2, +o.heat || 0));
       if ("whole" in o) { st.wholeGoal = o.whole ? 0.75 : 0; if (o.jump) st.whole = st.wholeGoal; }

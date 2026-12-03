@@ -210,10 +210,11 @@ class Engine:
 
     def extract(self, text):
         t = (text or "").lower()
+        tn = re.sub(r"\s+", "", t)  # 띄어쓰기를 다르게 써도 알아듣는다
         hits, seen = [], set()
         for k in self.kb["keywords"]:
             for word in k["words"]:
-                if self._text_has(t, word):
+                if self._text_has(t, word) or self._text_has(tn, re.sub(r"\s+", "", word.lower())):
                     key = k["kind"] + ":" + k["id"]
                     if key not in seen:
                         seen.add(key)

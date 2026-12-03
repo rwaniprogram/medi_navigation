@@ -80,11 +80,13 @@
       return false;
     }
 
+    // 띄어쓰기를 다르게 써도 알아듣는다: '배아파요' = '배가 아파요'의 '배 아' 와 같이 공백을 뺀 글에서도 한 번 더 찾는다
+    function squash(x) { return x.replace(/\s+/g, ""); }
     function extract(text) {
-      var t = (text || "").toLowerCase(), hits = [], seen = {};
+      var t = (text || "").toLowerCase(), tn = squash(t), hits = [], seen = {};
       KB.keywords.forEach(function (k) {
         for (var j = 0; j < k.words.length; j++) {
-          if (textHas(t, k.words[j])) {
+          if (textHas(t, k.words[j]) || textHas(tn, squash(k.words[j].toLowerCase()))) {
             var key = k.kind + ":" + k.id;
             if (!seen[key]) { seen[key] = 1; hits.push({ kind: k.kind, id: k.id, word: k.words[j] }); }
             break;
@@ -465,7 +467,7 @@
       return L.join("\n");
     }
 
-    return { validate: validate, diagnose: diagnose, nextQuestion: nextQuestion, extract: extract, version: KB.version };
+    return { validate: validate, diagnose: diagnose, nextQuestion: nextQuestion, extract: extract, history: history, version: KB.version };
   }
 
   root.MediNaviEngine = { create: create };

@@ -63,6 +63,24 @@ class EngineTests(unittest.TestCase):
         r = self.dx(symptoms=["sputum"], text="기침은 없어요")
         self.assertNotIn("기침", r["summary"]["keywords"])
 
+    def test_free_text_everyday_words(self):  # 말하듯 적어도 알아듣는다: 띄어쓰기 · 말투가 달라도, 부정은 빼고
+        def ids(t):
+            return {h["id"] for h in self.e.extract(t)}
+        self.assertTrue({"abd_pain", "nausea"} <= ids("어제부터 배아파요 그리고 토했어요"))
+        self.assertIn("fever", ids("열나요"))
+        self.assertIn("headache", ids("머리가 지끈거려요"))
+        self.assertIn("tooth_cold", ids("찬 물 마시면 이가 시려요"))
+        self.assertIn("eye_red", ids("눈이 빨개요"))
+        self.assertIn("bloating", ids("점심 먹고 체했나 봐요"))
+        self.assertIn("muscle", ids("몸살 기운이 있어요"))
+        self.assertIn("trauma", ids("계단에서 넘어졌어요"))
+        self.assertNotIn("headache", ids("두통은 없어요"))
+        self.assertNotIn("abd_pain", ids("배는 안 아파요"))
+        self.assertNotIn("rash", ids("병원에 가려고요"))
+        r = self.dx(region="gi", symptoms=["nausea"], text="배아파요 열나요")
+        self.assertIn("배가 아픔(쥐어짜거나 콕콕 쑤심)", r["summary"]["text_symptoms"])
+        self.assertIn("38℃ 넘는 열 · 오한", r["summary"]["risks"])
+
     def test_validation_rejects_bad_input(self):
         self.assertIn("symptoms", self.e.validate(answers(symptoms=["headache"])))  # 다른 영역 증상
         self.assertIn("nrs", self.e.validate(answers(nrs=11)))
@@ -340,7 +358,9 @@ class EngineTests(unittest.TestCase):
                                  onset=rnd.choice(["sudden", "gradual"]), course=rnd.choice(["worse", "same", "better", "waxing"]),
                                  chronics=rnd.sample([x["id"] for x in kb["chronics"]], rnd.randint(0, 2)),
                                  surgeries=rnd.sample([x["id"] for x in kb["surgeries"]], rnd.randint(0, 1)),
-                                 text=rnd.choice(["", "맹장 수술 받았어요", "최근에 쓸개 수술 했어요", "당뇨 있어요", "아버지가 위암", "수술은 안 받았어요", "고혈압약 먹어요"]),
+                                 text=rnd.choice(["", "맹장 수술 받았어요", "최근에 쓸개 수술 했어요", "당뇨 있어요", "아버지가 위암", "수술은 안 받았어요", "고혈압약 먹어요",
+                                                  "어제부터 배아파요 열나고 토했어요", "머리가 지끈거리고 속이 메슥거려요", "이가 시려요", "두통은 없어요 눈이 빨개요",
+                                                  "몸살 기운에 목이 칼칼해요", "넘어져서 발목을 삐끗했어요"]),
                                  risks=rnd.sample(["fever", "smoking", "weight_loss", "night_sweats"], rnd.randint(0, 2)),
                                  pregnancy=rnd.choice([None, "yes", "no", "unknown"]),
                                  nrs=rnd.randint(0, 10), followups={k: rnd.choice(["yes", "no", "unsure"]) for k in rnd.sample(fu_ids, rnd.randint(0, 6))}))
