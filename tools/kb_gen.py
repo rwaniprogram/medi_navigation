@@ -57,6 +57,7 @@ KB["symptoms"] = {
     ],
     "gi": [
         s("epigastric", "명치 통증 · 속쓰림"),
+        s("abd_wall", "몸을 틀거나 힘주면 아픈 배(근육이 당김)"),
         s("reflux", "신물이 올라옴"),
         s("bloating", "더부룩함 · 체한 느낌"),
         s("nausea", "메스꺼움 · 구토"),
@@ -245,6 +246,7 @@ KB["keywords"] = [
     kw(["허리", "요통"], "sym", "low_back"),
     kw(["다리로 뻗치", "다리까지 내려", "다리가 당기", "엉덩이부터 다리", "좌골"], "sym", "radiating"),
     kw(["어깨가 결", "어깨 결림", "어깨가 뭉", "뒷목", "담 걸", "담이 걸", "승모근", "목 어깨"], "sym", "neck_shoulder"),
+    kw(["배 근육", "복근", "윗몸일으키기", "윗몸 일으키기", "배에 힘주면", "배에 힘을 주면", "몸을 비틀면", "뱃살이 당", "배가 당기", "배가 당겨", "배 근육이 당"], "sym", "abd_wall"),
     kw(["근육통", "몸살", "온몸이 쑤", "삭신", "온몸이 아", "알이 배", "근육이 아"], "sym", "muscle"),
     kw(["관절", "무릎이 아", "무릎 아프", "무릎 아파", "무릎이 시큰", "손목이 아", "발목이 아", "손가락 마디", "팔꿈치가 아", "어깨가 아", "고관절"], "sym", "joint_pain"),
     kw(["관절이 부", "무릎이 부", "무릎에 물", "통풍", "엄지발가락이 빨"], "sym", "joint_swelling"),
@@ -694,6 +696,12 @@ KB["conditions"] += [
       {"muscle": 4, "neck_shoulder": 3, "low_back": 2, "chestwall_pain": 1.5, "joint_pain": 0.5, "shoulder_move": 0.5},
       dur={"acute": 2, "subacute": -1, "chronic": -3}, course={"better": 2, "same": 0.5, "worse": -2},
       onset={"gradual": 0.5}, risk={"fever": -4, "weight_loss": -3, "night_sweats": -2}),
+    c("abd_wall", "배 근육 통증 · 근육 당김(복벽 통증)", "gi",
+      "운동 · 기침 · 무리한 자세로 배 근육이 당기거나 뭉친 상태예요. 몸을 틀거나 배에 힘을 줄 때, 누를 때 아프고 속 장기 증상(구토 · 설사 · 열)은 없는 경우가 많아요.",
+      "필요할 때 가정의학과 · 재활의학과", ["대부분 검사 필요 없음", "계속되거나 열 · 구토가 생기면 진찰"],
+      {"abd_wall": 6, "muscle": 2, "trauma": 1, "abd_pain": 0.5, "epigastric": 0.3},
+      dur={"acute": 1.5, "subacute": 0.5, "chronic": -2}, course={"better": 1.5, "same": 0.5, "worse": -1.5},
+      risk={"fever": -4, "weight_loss": -3}, kwd={"운동 후": 2, "윗몸": 2, "기침": 1}),
     c("bruise", "가벼운 타박상 · 삠", "msk",
       "부딪히거나 살짝 삐어 생긴 멍 · 붓기로, 대부분 냉찜질과 휴식으로 1~2주 안에 좋아집니다. 뼈 · 인대 손상이 의심되면 X-선을 찍습니다.",
       "필요할 때 정형외과 · 가정의학과", ["심하게 붓거나 디딜 수 없으면 X-선"],
@@ -780,6 +788,7 @@ KB["nrsBands"] = [{"id": "low", "label": "약함(0~3점)", "max": 3}, {"id": "mi
 KB["calmLabels"] = {"yes": "위험 신호 · 위험 인자 없음", "no": "위험 신호나 위험 인자가 있음"}
 NRS_CALM = {
     "simple_muscle": ({"low": 2.5, "mid": 1, "high": -3}, {"yes": 2, "no": -2}),
+    "abd_wall": ({"low": 1.5, "mid": 0.5, "high": -2.5}, {"yes": 1.5, "no": -1.5}),
     "bruise": ({"low": 3, "mid": 0.5, "high": -3}, None),
     "minor": ({"low": 3, "mid": 0, "high": -4}, {"yes": 3, "no": -3}),
     "mouth_ulcer": ({"low": 1, "high": -1}, {"yes": 1}), "tooth_sens": ({"low": 1}, None), "dry_eye": ({"low": 1, "high": -1}, None),
@@ -795,7 +804,7 @@ for _c in KB["conditions"]:
         if _k:
             _c["calm"] = _k
 for _c in KB["conditions"]:
-    if _c["id"] in ("simple_muscle", "bruise", "minor"):
+    if _c["id"] in ("simple_muscle", "abd_wall", "bruise", "minor"):
         _c["benign"] = True
 
 KB["adjust"] = [
@@ -881,6 +890,8 @@ FOLLOWUPS = [
     f("g_press_fever", "아픈 쪽 아랫배를 누르면 아프고, 열도 나나요?", {"diverticulitis": 5, "appendicitis": 2, "ibs": -2}),
     f("g_back_through", "명치 통증이 등까지 뚫고 나가듯 아픈가요?", {"pancreatitis": 6, "pud": 1, "biliary": 1, "gastritis": -1}),
     f("g_drink", "아프기 전에 술을 많이 마셨나요?", {"pancreatitis": 4, "gastritis": 1, "gout": 1}),
+    f("g_wall", "배에 힘을 주거나(윗몸 일으키기) 몸을 비틀 때 더 아픈가요?", {"abd_wall": 6, "hernia": 1, "gastritis": -1, "gerd": -1, "ibs": -1, "gastroenteritis": -1}),
+    f("g_meal", "먹는 것(식사 · 공복)에 따라 통증이 달라지나요?", {"gastritis": 2, "pud": 2, "gerd": 1, "biliary": 2, "abd_wall": -3}),
     f("g_bulge", "서 있거나 힘줄 때 사타구니가 볼록 나왔다가, 누우면 들어가나요?", {"hernia": 7}),
     f("g_fatty", "기름진 음식을 먹은 뒤 오른쪽 윗배가 아팠나요?", {"biliary": 6, "gastritis": -1}),
     f("g_shoulder", "배 통증이 오른쪽 어깨나 등으로 뻗치나요?", {"biliary": 3}),
@@ -972,7 +983,7 @@ SYM_UI = {
     "headache": ("두통", "🤕"), "photophobia": ("빛·소리에 예민", "💡"), "nausea_h": ("메스꺼움·구토", "🤢"), "dizziness_spin": ("빙글빙글 어지럼", "💫"),
     "lightheaded": ("일어설 때 핑 돎", "😵"), "numbness": ("손발 저림", "✋"), "syncope": ("잠깐 정신 잃음", "😶"), "neck_stiff": ("목이 뻣뻣함", "🧣"),
     "thunderclap": ("벼락 같은 두통", "⚡"), "weakness": ("한쪽 마비·말 어눌", "🧠"),
-    "epigastric": ("명치 통증·속쓰림", "😣"), "reflux": ("신물 올라옴", "🌋"), "bloating": ("더부룩·체함", "🎈"), "nausea": ("메스꺼움·구토", "🤢"),
+    "epigastric": ("명치 통증·속쓰림", "😣"), "abd_wall": ("힘주면 아픈 배", "💪"), "reflux": ("신물 올라옴", "🌋"), "bloating": ("더부룩·체함", "🎈"), "nausea": ("메스꺼움·구토", "🤢"),
     "diarrhea": ("설사", "🚽"), "constipation": ("변비·배변 변화", "🧻"), "rlq": ("오른쪽 아랫배 통증", "📍"), "ruq": ("오른쪽 윗배 통증", "📌"),
     "jaundice": ("눈·피부가 노래짐", "🟡"), "severe_abd": ("참기 힘든 복통", "😖"), "gi_bleed": ("검은 변·혈변·토혈", "🩸"),
     "low_back": ("허리 통증", "🦴"), "radiating": ("다리로 뻗치는 통증", "⚡"), "neck_shoulder": ("목·어깨 결림", "💆"), "muscle": ("근육통", "💪"),
@@ -1028,13 +1039,13 @@ KB["spots"] = [
     sp("throat", "ent", "목 앞(목구멍)", "ent", ["sore_throat", "cough", "nasal", "postnasal", "reflux", "swelling_face"], short="목구멍"),
     sp("chest_c", "chest", "가슴 한가운데", "resp", ["cough", "sputum", "chest_pain", "palpitation", "chestwall_pain", "reflux", "reflux_cough", "wheeze", "night_cough", "dyspnea", "hemoptysis"]),
     sp("chest_side", "chest", "가슴(갈비뼈 쪽)", "resp", ["cough", "sputum", "chestwall_pain", "band_rash", "wheeze", "night_cough", "palpitation", "chest_pain", "dyspnea", "hemoptysis"], lat=True, short="가슴"),
-    sp("epigastric", "abdomen", "명치(윗배 가운데)", "gi", ["epigastric", "reflux", "bloating", "nausea", "diarrhea", "constipation", "jaundice", "severe_abd", "gi_bleed"], short="명치"),
-    sp("ruq", "abdomen", "오른쪽 윗배", "gi", ["ruq", "nausea", "bloating", "epigastric", "jaundice", "diarrhea", "severe_abd", "gi_bleed"]),
-    sp("luq", "abdomen", "왼쪽 윗배", "gi", ["abd_pain", "bloating", "nausea", "diarrhea", "constipation", "epigastric", "severe_abd", "gi_bleed"]),
-    sp("umbilical", "abdomen", "배꼽 주변", "gi", ["abd_pain", "diarrhea", "nausea", "bloating", "constipation", "severe_abd", "gi_bleed"]),
-    sp("rlq", "abdomen", "오른쪽 아랫배", "gi", ["rlq", "nausea", "diarrhea", "constipation", "bloating", "dysuria", "period_pain", "severe_abd", "gi_bleed"]),
-    sp("llq", "abdomen", "왼쪽 아랫배", "gi", ["llq", "constipation", "diarrhea", "bloating", "nausea", "dysuria", "period_pain", "severe_abd", "gi_bleed"]),
-    sp("suprapubic", "abdomen", "아랫배 가운데(방광 쪽)", "ent", ["dysuria", "hematuria", "abd_pain", "period_pain", "constipation", "severe_abd"], short="아랫배 가운데"),
+    sp("epigastric", "abdomen", "명치(윗배 가운데)", "gi", ["epigastric", "reflux", "bloating", "nausea", "diarrhea", "constipation", "jaundice", "abd_wall", "band_rash", "severe_abd", "gi_bleed"], short="명치"),
+    sp("ruq", "abdomen", "오른쪽 윗배", "gi", ["ruq", "nausea", "bloating", "epigastric", "jaundice", "diarrhea", "abd_wall", "band_rash", "severe_abd", "gi_bleed"]),
+    sp("luq", "abdomen", "왼쪽 윗배", "gi", ["abd_pain", "bloating", "nausea", "diarrhea", "constipation", "epigastric", "abd_wall", "band_rash", "severe_abd", "gi_bleed"]),
+    sp("umbilical", "abdomen", "배꼽 주변", "gi", ["abd_pain", "diarrhea", "nausea", "bloating", "constipation", "abd_wall", "band_rash", "severe_abd", "gi_bleed"]),
+    sp("rlq", "abdomen", "오른쪽 아랫배", "gi", ["rlq", "nausea", "diarrhea", "constipation", "bloating", "dysuria", "period_pain", "abd_wall", "band_rash", "severe_abd", "gi_bleed"]),
+    sp("llq", "abdomen", "왼쪽 아랫배", "gi", ["llq", "constipation", "diarrhea", "bloating", "nausea", "dysuria", "period_pain", "abd_wall", "band_rash", "severe_abd", "gi_bleed"]),
+    sp("suprapubic", "abdomen", "아랫배 가운데(방광 쪽)", "ent", ["dysuria", "hematuria", "abd_pain", "period_pain", "constipation", "abd_wall", "band_rash", "severe_abd"], short="아랫배 가운데"),
     sp("groin", "abdomen", "사타구니", "gi", ["groin_pain", "groin_bulge", "dysuria", "hematuria", "joint_pain", "severe_abd"], lat=True),
     sp("neck_back", "back", "뒷목 · 목덜미", "msk", ["neck_shoulder", "headache", "numbness", "muscle", "dizziness_spin", "trauma", "neck_stiff"], short="뒷목"),
     sp("upper_back", "back", "등(날개뼈 사이)", "msk", ["muscle", "neck_shoulder", "band_rash", "cough", "trauma", "chest_pain"], short="등"),
@@ -1102,7 +1113,7 @@ ORGAN = {
     "plantar_fasciitis": "spot", "dvt": "spot", "conjunctivitis": "eye", "eye_emerg": "eye", "dental": "jaw", "tmj": "jaw", "zoster": "spot",
     "pharyngitis": "throat", "rhinitis": "sinus", "sinusitis": "sinus", "otitis": "ear", "ssnhl": "ear", "derm": "skin",
     "urticaria": "skin", "anaphylaxis": "throat", "uti": "bladder", "pyelo": "kidney", "stone": "kidney",
-    "simple_muscle": "spot", "bruise": "spot", "minor": "spot", "dry_eye": "eye", "stye": "eye", "retina": "eye", "cataract": "eye",
+    "simple_muscle": "spot", "abd_wall": "spot", "bruise": "spot", "minor": "spot", "dry_eye": "eye", "stye": "eye", "retina": "eye", "cataract": "eye",
     "wisdom": "jaw", "tooth_sens": "jaw", "mouth_ulcer": "jaw", "bph": "bladder", "prostatitis": "bladder", "testis": "spot", "incontinence": "bladder",
     "vaginitis": "uterus", "hemorrhoid": "intestine", "fungal": "skin", "diabetes": "pancreas",
     "insomnia_d": "brain", "osa": "throat", "gad": "brain", "depression": "brain", "thyroid": "thyroid", "anemia": "heart", "crisis": "brain",
@@ -1168,7 +1179,7 @@ SHORT = {
     "epicondylitis": "테니스엘보 · 골프엘보", "carpal_tunnel": "손목터널증후군", "meniscus": "무릎 연골판 · 인대 손상",
     "plantar_fasciitis": "족저근막염", "dvt": "다리 혈전(심부정맥혈전증)", "conjunctivitis": "결막염", "eye_emerg": "녹내장 · 포도막염 등 눈 응급",
     "dental": "충치 · 잇몸 질환", "tmj": "턱관절 장애", "zoster": "대상포진",
-    "simple_muscle": "단순 근육통(큰 문제 없음)", "bruise": "가벼운 타박상 · 삠", "minor": "큰 문제 없어 보여요",
+    "simple_muscle": "단순 근육통(큰 문제 없음)", "abd_wall": "배 근육 통증 · 당김", "bruise": "가벼운 타박상 · 삠", "minor": "큰 문제 없어 보여요",
     "dry_eye": "안구건조증", "stye": "다래끼", "retina": "망막박리 의심", "cataract": "백내장 · 시력 저하",
     "wisdom": "사랑니 염증", "tooth_sens": "치아 시림", "mouth_ulcer": "구내염", "bph": "전립선비대증", "prostatitis": "전립선염",
     "testis": "고환 통증(꼬임 확인)", "incontinence": "요실금 · 과민성 방광", "vaginitis": "질염", "hemorrhoid": "치질",
@@ -1463,7 +1474,7 @@ for c in KB["conditions"]:
     c["info"] = {"what": _w, "signs": _s, "care": _care, "go": _go}
 
 # ---------------- 어느 층의 문제인가 (같은 자리라도 피부 · 근육 · 신경 · 속 장기 중 어디서 오는지) ----------------
-LAYER_MUSCLE = {"tension", "lbp_mech", "oa", "ra", "gout", "septic_arthritis", "myalgia", "fracture", "costochondritis", "frozen_shoulder",
+LAYER_MUSCLE = {"abd_wall", "tension", "lbp_mech", "oa", "ra", "gout", "septic_arthritis", "myalgia", "fracture", "costochondritis", "frozen_shoulder",
                 "epicondylitis", "meniscus", "plantar_fasciitis", "simple_muscle", "bruise", "minor", "tmj", "hernia", "spine_red"}
 LAYER_NERVE = {"neuropathy", "disc", "cauda", "carpal_tunnel", "zoster", "migraine", "cluster", "bppv", "vestibular"}
 LAYER_SKIN = {"derm", "urticaria", "fungal"}
