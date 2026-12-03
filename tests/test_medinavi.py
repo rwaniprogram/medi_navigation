@@ -408,6 +408,102 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(py_res, js_res)
 
 
+class PublicDataTests(unittest.TestCase):  # 공공 데이터 수집 · 정제(심평원 CSV) → 기본 확률
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "tools", "public_data"))
+        import hira_collect
+        import kcd_map
+        import prior
+        cls.hc, cls.km, cls.pr = hira_collect, kcd_map, prior
+
+    def test_every_condition_is_mapped_or_explained(self):  # 질환마다 KCD 코드가 있거나, 없는 이유가 있다
+        kb = server.load_kb()
+        ids = {c["id"] for c in kb["conditions"]}
+        self.assertEqual(set(self.km.KCD) | set(self.km.UNMAPPED), ids)
+        for cid, codes in self.km.KCD.items():
+            for k in codes:
+                self.assertRegex(k, r"^[A-Z][0-9]{2}$", cid)
+        self.assertEqual(self.hc.parse_age("02_10~19세"), (10, 19))
+        self.assertEqual(self.hc.parse_age("18_85세 이상"), (85, 999))
+        self.assertEqual(self.hc.parse_age("01_0~9세"), (0, 9))
+        self.assertEqual(self.hc.band_of(0, 9), None)  # 0~9세는 쓰지 않는다
+        self.assertEqual(self.hc.band_of(25, 29), "u20")
+        self.assertEqual(self.hc.band_of(80, 999), "70p")
+
+    def test_collect_csv(self):  # CP949 CSV, 5세 · 10세 연령군, 남/여, 쉼표 숫자를 읽어 질환 · 칸별로 모은다
+        rows = [["진료년도", "주상병코드", "성별", "연령군", "환자수", "명세서청구건수", "입내원일수", "보험자부담금", "요양급여비용총액"],
+                ["2025", "J45", "남", "01_0~9세", "900", "1", "1", "1", "1"],
+                ["2025", "J45", "남", "02_10~19세", "1,200", "1", "1", "1", "1"],
+                ["2025", "J46", "남", "03_20~29세", "30", "1", "1", "1", "1"],
+                ["2025", "j45", "여", "09_80세 이상", "500", "1", "1", "1", "1"],
+                ["2025", "I21", "남", "07_60~69세", "4000", "1", "1", "1", "1"],
+                ["2025", "Z00", "여", "05_40~49세", "7000", "1", "1", "1", "1"],
+                ["2025", "K29", "?", "05_40~49세", "10", "1", "1", "1", "1"]]
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "hira.csv")
+            with open(p, "w", encoding="cp949", newline="") as f:
+                import csv
+                csv.writer(f).writerows(rows)
+            out, extract = self.hc.collect(p)
+        self.assertEqual(out["source"]["encoding"], "cp949")
+        self.assertEqual(out["source"]["year"], "2025")
+        self.assertEqual(out["conditions"]["asthma_cva"]["u20.m"], 1230)  # 0~9세 900명은 빼고 10~29세만
+        self.assertEqual(out["conditions"]["asthma_cva"]["70p.f"], 500)
+        self.assertEqual(out["conditions"]["acs"]["50_60.m"], 4000)
+        self.assertEqual(out["cellTotals"]["30_40.f"], 7000)  # 메디내비가 안 쓰는 코드도 칸 전체 수에는 들어간다
+        self.assertEqual(out["source"]["rowsUnder10"], 1)
+        self.assertEqual(out["source"]["rowsBad"], 1)
+        self.assertIn("J00", out["absentCodes"])
+        self.assertEqual(len(extract), 4)
+
+    def test_prior_math(self):  # 흔한 병일수록, 그 나이 · 성별에 몰린 병일수록 점수가 높다 (범위는 잘라 둔다)
+        cells = [a + "." + s for a in ("u20", "30_40", "50_60", "70p") for s in ("m", "f")]
+        tot = {k: 1000000 for k in cells}
+        old = {k: (50000 if k.startswith("70p") else 500) for k in cells}
+        common = {k: 200000 for k in cells}
+        rare = {k: 50 for k in cells}
+        female = {k: (30000 if k.endswith(".f") else 0) for k in cells}
+        stats = {"cellTotals": tot, "conditions": {"old": old, "common": common, "rare": rare, "gyn": female}}
+        p = self.pr.priors(stats, {"gyn": "f"})
+        self.assertGreater(p["common"]["30_40.m"], p["rare"]["30_40.m"])
+        self.assertGreater(p["old"]["70p.m"], p["old"]["u20.m"] + 3)
+        self.assertEqual(set(p["gyn"]), {k for k in cells if k.endswith(".f")})
+        self.assertAlmostEqual(p["gyn"]["30_40.f"], p["gyn"]["70p.f"])
+        lo = self.pr.BASE_CLIP[0] + self.pr.CELL_CLIP[0]
+        hi = self.pr.BASE_CLIP[1] + self.pr.CELL_CLIP[1]
+        for v in p.values():
+            for x in v.values():
+                self.assertTrue(lo <= x <= hi)
+
+    def test_kb_uses_public_data(self):  # 통계 파일이 있으면 코드 붙은 질환은 손으로 정한 나이 · 성별 점수 대신 통계 점수를 쓴다
+        kb = server.load_kb()
+        pd = kb.get("publicData")
+        if not os.path.exists(self.pr.STATS_PATH):
+            self.assertIsNone(pd)
+            self.skipTest("심평원 통계 파일(tools/public_data/hira_stats.json) 없음")
+        self.assertIn("공공누리", pd["license"])
+        self.assertIn("출처", pd["credit"])
+        by = {c["id"]: c for c in kb["conditions"]}
+        for cid in self.km.KCD:
+            c = by[cid]
+            self.assertEqual(c["kcd"], self.km.KCD[cid])
+            self.assertNotIn("age", c, cid)
+            self.assertNotIn("sex", c, cid)
+            self.assertEqual(c["base"], 0, cid)
+            want = 4 if c.get("sexOnly") else 8
+            self.assertEqual(len(c["prior"]), want, cid)
+            self.assertEqual(set(c["stat"]), set(c["prior"]), cid)
+        for cid in self.km.UNMAPPED:
+            self.assertNotIn("prior", by[cid])
+        e = server.Engine(kb)
+        r = e.diagnose(answers(age="70p", sex="m", symptoms=["cough", "sputum"]), "t")
+        top = r["candidates"][0]
+        self.assertTrue(top["kcd"])
+        self.assertTrue(any(x.startswith("공공 통계: ") for x in top["reasons"]) or abs(by[top["id"]]["prior"]["70p.m"]) < pd["reason"]["cut"])
+        self.assertIn("질병 코드(KCD): " + top["kcd"][0], r["note"])
+
+
 class ServerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

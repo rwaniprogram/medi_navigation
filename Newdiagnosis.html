@@ -540,6 +540,21 @@ textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--
 .info .box.care b{color:var(--ok)} .info .box.go{border-color:rgba(255,77,94,.4);background:linear-gradient(90deg,rgba(255,77,94,.1),transparent 80%),var(--panel-2)} .info .box.go b{color:#ff7a86}
 .info .tests li{position:relative;padding:8px 12px 8px 30px;border-radius:10px;border:1px solid var(--line);font-size:14px;line-height:1.45;color:#d6e3e8}
 .info .tests li::before{content:"✓";position:absolute;left:11px;top:8px;color:var(--teal);font-weight:800;font-size:13px}
+.info .stat{padding:12px 14px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line)}
+.info .sbig{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.info .sbig b{font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--teal);font-family:var(--mono)}
+.info .sbig span{font-size:13px;font-weight:700;color:var(--muted)}
+.info .sbars{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px}
+.info .sbars li{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;font-size:12.5px;font-weight:700;color:#d6e3e8}
+.info .sbars .bar{height:10px;border-radius:6px;background:rgba(120,220,230,.10);overflow:hidden}
+.info .sbars .bar i{display:block;height:100%;border-radius:6px;background:rgba(46,230,214,.55)}
+.info .sbars li.me{color:var(--text)}
+.info .sbars li.me .bar i{background:var(--orange)}
+.info .sbars li.me em{font-style:normal;margin-left:4px;padding:0 6px;border-radius:6px;background:rgba(255,138,61,.18);color:var(--orange);font-size:11px}
+.info .sbars .n{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.info .scode{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.info .scode b{font-family:var(--mono);color:#d6e3e8}
+.info .ssrc{margin:6px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted)}
 .kvl{font-size:12px;color:var(--muted);font-weight:800;margin-top:10px}
 .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .pill{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
@@ -694,6 +709,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
     function lab(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].label; return id; }
     function durLabel(id) { for (var i = 0; i < KB.durations.length; i++) if (KB.durations[i].id === id) return KB.durations[i].label + "(" + KB.durations[i].desc + ")"; return id; }
     function idsOf(list) { return list.map(function (x) { return x.id; }); }
+    var PD = KB.publicData || null;
     var FU = KB.followups || [], FUC = KB.fuConfig || { min: 3, max: 7, temp: 3, topK: 5, minGain: 0.5, stopShare: 92 }, fuById = {};
     FU.forEach(function (q) { fuById[q.id] = q; });
     var zoneById = {}, sinceById = {}, spotById = {}, SIDE_KO = { left: "왼쪽", right: "오른쪽" };
@@ -993,6 +1009,11 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
         apply(c.op, surgeries, "수술 이력: ", function (x) { return lab(KB.surgeries, x); });
         apply(c.age, [a.age], "연령대: ", function (x) { return lab(KB.ages, x); });
         apply(c.sex, [a.sex], "성별: ", function (x) { return lab(KB.sexes, x); });
+        if (c.prior && PD && hasKey(c.prior, a.age + "." + a.sex)) { // 공공 통계: 같은 나이대 · 성별에서 이 병이 얼마나 흔한지 (심평원 진료 환자 수)
+          var pw = c.prior[a.age + "." + a.sex];
+          score += pw;
+          if (Math.abs(pw) >= PD.reason.cut) reasons.push("공공 통계: " + (pw > 0 ? PD.reason.hi : PD.reason.lo).replace("{group}", lab(KB.ages, a.age) + " " + lab(KB.sexes, a.sex)) + " (" + PD.short + ")" + (pw < 0 ? " (감점)" : ""));
+        }
         apply(c.preg, a.pregnancy ? [a.pregnancy] : [], "임신 여부: ", function (x) { return lab(KB.pregnancy, x); });
         if (c.kw) Object.keys(c.kw).forEach(function (word) {
           if (textHas(text, word)) { score += c.kw[word]; reasons.push("자유 서술 키워드: '" + word + "'"); }
@@ -1065,7 +1086,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
         if (i > 0 && x.pct < 5) return;
         var c = x.c;
         cands.push({ id: c.id, name: c.name, score: x.score, pct: x.pct, fit: Math.floor(95 * (1 - Math.exp(-x.score / 9)) + 0.5),
-          desc: c.desc, dept: c.dept, tests: c.tests.slice(), reasons: x.reasons, urgency: c.urgency, benign: !!c.benign });
+          desc: c.desc, dept: c.dept, tests: c.tests.slice(), reasons: x.reasons, urgency: c.urgency, benign: !!c.benign, kcd: (c.kcd || []).slice() });
       });
 
       // ---- Triage ----
@@ -1138,6 +1159,7 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
       if (r.candidates.length) {
         var c = r.candidates[0];
         L.push("■ 1순위 감별 후보: " + c.name + " (상대 가능성 " + c.pct + "%)");
+        if (c.kcd.length && PD) L.push("  - 질병 코드(KCD): " + c.kcd.map(function (k) { return k + " " + (PD.kcdNames[k] || ""); }).join(" · "));
         L.push("■ 권장 진료과: " + c.dept);
         L.push("■ 참고 검사: " + c.tests.join(", "));
         if (r.candidates.length > 1) L.push("■ 기타 감별 후보: " + r.candidates.slice(1).map(function (x) { return x.name + " " + x.pct + "%"; }).join(", "));
@@ -3425,8 +3447,10 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
       }).join("") + '</div>';
     }
     var nfu = (s.followups || []).length;
-    html += '<p class="disc">%는 후보 질환끼리 비교한 상대적인 가능성이에요. 실제로 그 병에 걸렸을 확률은 아니에요.' + (nfu ? " 맞춤 질문 " + nfu + "개의 답이 반영됐어요." : "") + '</p>' +
+    html += '<p class="disc">%는 후보 질환끼리 비교한 상대적인 가능성이에요. 실제로 그 병에 걸렸을 확률은 아니에요.' + (nfu ? " 맞춤 질문 " + nfu + "개의 답이 반영됐어요." : "") +
+      (KB.publicData ? " 나이 · 성별에 따라 흔한 병인지는 " + esc(KB.publicData.provider) + "의 " + esc(KB.publicData.year) + "년 실제 진료 환자 수로 계산했어요." : "") + '</p>' +
       '<p class="disc">' + esc(r.disclaimer) + '</p>' +
+      (KB.publicData ? '<p class="disc">' + esc(KB.publicData.credit) + '</p>' : "") +
       '<p class="disc">3D 인체 모형 출처: BodyParts3D © The Database Center for Life Science (CC BY 4.0) · 여성 장기 HuBMAP Human Reference Atlas (CC BY 4.0) · 여성 몸 MakeHuman (CC0) · open-anatomy-3d 를 거쳐 메디내비에 맞게 줄이고 다듬음 (CC BY 4.0)</p>';
     openSheet(html, function (box) {
       qa(box, "[data-ci]").forEach(function (b) { b.addEventListener("click", function () { openInfo(r.candidates[+b.getAttribute("data-ci")], rec); }); });
@@ -3442,7 +3466,32 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
     soon: ["1~2주 안에 진료를 예약하세요", "soon"], routine: ["지켜보다가 안 나으면 진료를 받으세요", "ok"] };
   function whenOf(c) { var k = condById[c.id] || {}; return isBenign(c) ? ["집에서 쉬며 지켜봐도 돼요", "ok"] : WHEN_TXT[c.urgency || k.urgency] || WHEN_TXT.routine; }
   function firstSentence(t) { t = String(t || ""); var k = t.search(/\.\s/); return k > 0 ? t.slice(0, k + 1) : t; }
-  var WHY_TAG = { "증상": "고른 증상", "자유 서술": "적어 준 글", "자유 서술 키워드": "적어 준 글", "정밀 문진": "답한 질문", "가점 규칙": "판단 근거", "검진 소견": "검진", "함께 아픈 곳": "아픈 곳" };
+  var WHY_TAG = { "증상": "고른 증상", "자유 서술": "적어 준 글", "자유 서술 키워드": "적어 준 글", "정밀 문진": "답한 질문", "가점 규칙": "판단 근거", "검진 소견": "검진", "함께 아픈 곳": "아픈 곳", "공공 통계": "실제 통계" };
+  // 실제 진료 통계(심평원): 이 병으로 진료받은 사람 수 · 나이대별 막대 · 질병 코드
+  function koCount(n) {
+    if (n >= 100000) return "약 " + Math.round(n / 10000).toLocaleString("ko-KR") + "만 명";
+    if (n >= 10000) return "약 " + (Math.round(n / 1000) / 10) + "만 명";
+    if (n >= 1000) return "약 " + (Math.round(n / 100) * 100).toLocaleString("ko-KR") + "명";
+    return "약 " + n.toLocaleString("ko-KR") + "명";
+  }
+  function statHtml(k) {
+    var pd = KB.publicData, st = k && k.stat;
+    if (!pd || !st) return "";
+    var a = (state.lastResult && state.lastResult.answers) || state.answers || {}, sx = a.sex === "m" || a.sex === "f" ? a.sex : null;
+    var total = 0, rows = KB.ages.map(function (g) {
+      var n = 0;
+      ["m", "f"].forEach(function (x) { var v = st[g.id + "." + x]; if (typeof v === "number") { total += v; if (!sx || sx === x) n += v; } });
+      return { id: g.id, label: g.label, n: n };
+    }), mx = Math.max.apply(null, rows.map(function (r) { return r.n; }).concat([1]));
+    var who = sx ? (sx === "f" ? "여성" : "남성") : "남녀";
+    return '<div class="stat"><div class="sbig"><b>' + esc(koCount(total)) + '</b><span>' + esc(pd.year) + '년에 이 병으로 진료받은 사람(10세 이상)</span></div>' +
+      '<ul class="sbars" aria-label="나이대별 ' + who + ' 환자 수">' + rows.map(function (r) {
+        var me = r.id === a.age;
+        return '<li' + (me ? ' class="me"' : "") + '><span>' + esc(r.label) + (me ? '<em>나</em>' : "") + '</span><span class="bar"><i style="width:' + Math.max(2, Math.round(100 * r.n / mx)) + '%"></i></span><span class="n">' + esc(koCount(r.n).replace("약 ", "")) + '</span></li>';
+      }).join("") + '</ul>' +
+      '<p class="scode">' + esc(who) + ' 나이대별 환자 수 · 질병 코드 ' + (k.kcd || []).map(function (x) { return '<b>' + esc(x) + '</b> ' + esc(pd.kcdNames[x] || ""); }).join(" · ") + '</p>' +
+      '<p class="ssrc">출처: ' + esc(pd.provider) + ' 「' + esc(pd.title) + '」(' + esc(pd.year) + '년 진료분) · ' + esc(pd.license) + '</p></div>';
+  }
   function whyItems(c) {
     return (c.reasons || []).filter(function (x) { return x.indexOf("감점") === -1; }).slice(0, 5).map(function (x) {
       var k = x.indexOf(": "), tag = k > 0 ? x.slice(0, k) : "", val = k > 0 ? x.slice(k + 2) : x;
@@ -3472,6 +3521,8 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
     else if (tests.length) html += sec("병원에 가면", '<ul class="tests">' + tests.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>');
     if (why) html += sec("내 답과 맞는 점", '<ul class="why">' + why + '</ul>');
     if (f) html += sec("흔히 이런 증상이 있어요", '<ul class="signs">' + f.signs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>');
+    var sh = statHtml(k);
+    if (sh) html += sec("실제로 얼마나 흔한 병일까요", sh);
     html += '</div>' + (back ? '<div class="acts2"><button class="btn" type="button" id="btnBack">← 자세히 보기로</button></div>' : "") +
       '<p class="disc">일반적인 건강 정보예요. 실제 진단은 의료진의 진찰로 정해져요.</p>';
     openSheet(html, function () { if (back) $("btnBack").addEventListener("click", function () { openDetails(back); }); });

@@ -1540,5 +1540,36 @@ for c in KB["conditions"]:
     c["layer"] = ("muscle" if i in LAYER_MUSCLE else "nerve" if i in LAYER_NERVE else "skin" if i in LAYER_SKIN
                   else "mind" if i in LAYER_MIND else "organ")
 
+# ---------------- 공공 데이터: 심평원 실제 진료 환자 수로 기본 확률 · 나이 · 성별 점수 (tools/public_data) ----------------
+# hira_stats.json 이 있으면, KCD 코드를 붙인 질환은 손으로 정한 기본 점수(base · PREV)와 나이 · 성별 점수 대신
+# 실제 환자 수에서 계산한 prior("나이대.성별" → 점수)를 쓴다. 코드가 없는 질환(큰 문제 없음 결과 등)은 예전 값을 그대로 쓴다.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "public_data"))
+from kcd_map import KCD as _KCD, KCD_NAMES as _KCD_NAMES, UNMAPPED as _UNMAPPED  # noqa: E402
+from prior import load_stats as _load_stats, priors as _priors, K_BASE as _K_BASE, K_CELL as _K_CELL  # noqa: E402
+assert set(_KCD) | set(_UNMAPPED) == _cond_ids, sorted(_cond_ids ^ (set(_KCD) | set(_UNMAPPED)))
+_stats = None if os.environ.get("MEDINAVI_NO_PUBLIC_DATA") else _load_stats()
+if _stats:
+    _sex_only = {c["id"]: c["sexOnly"] for c in KB["conditions"] if c.get("sexOnly")}
+    _P = _priors(_stats, _sex_only, float(os.environ.get("MEDINAVI_K_BASE") or _K_BASE), float(os.environ.get("MEDINAVI_K_CELL") or _K_CELL))
+    for c in KB["conditions"]:
+        if c["id"] not in _P:
+            continue
+        c["base"] = 0
+        c.pop("age", None)
+        c.pop("sex", None)
+        c["prior"] = _P[c["id"]]
+        c["kcd"] = _KCD[c["id"]]
+        c["stat"] = {k: _stats["conditions"][c["id"]][k] for k in _P[c["id"]]}
+    _src = _stats["source"]
+    KB["publicData"] = {
+        "title": _src["title"], "provider": _src["provider"], "year": _src["year"], "url": _src["url"], "license": _src["license"],
+        "scope": _src["scope"], "short": "심평원 %s" % _src["year"],
+        "credit": "질병 통계 출처: %s, 「%s」(%s년 진료분), 공공데이터포털 · %s · 메디내비가 질환별 · 나이대별로 다시 묶어 씀" % (
+            _src["provider"], _src["title"], _src["year"], _src["license"]),
+        "reason": {"hi": "{group}에게 흔한 병", "lo": "{group}에게 드문 병", "cut": 0.5},
+        "kcdNames": {k: _KCD_NAMES[k] for v in _KCD.values() for k in v},
+        "mapped": len(_P), "unmapped": _UNMAPPED,
+    }
+
 out = json.dumps(KB, ensure_ascii=False, separators=(",", ":"))
 sys.stdout.write(out)

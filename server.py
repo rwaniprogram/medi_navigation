@@ -413,6 +413,7 @@ class Engine:
     def analyze(self, a):
         kb = self.kb
         lab = self._lab
+        pd = kb.get("publicData")
         v = a.get("vitals") or {}
         temp, hr, spo2 = v.get("temp"), v.get("hr"), v.get("spo2")
         temp = temp if _num(temp) else None
@@ -586,6 +587,14 @@ class Engine:
             apply(c.get("op"), surgeries, "수술 이력: ", lambda x: lab(kb["surgeries"], x))
             apply(c.get("age"), [a["age"]], "연령대: ", lambda x: lab(kb["ages"], x))
             apply(c.get("sex"), [a["sex"]], "성별: ", lambda x: lab(kb["sexes"], x))
+            gk = a["age"] + "." + a["sex"]
+            if c.get("prior") and pd and gk in c["prior"]:  # 공공 통계: 같은 나이대 · 성별에서 이 병이 얼마나 흔한지 (심평원 진료 환자 수)
+                pw = c["prior"][gk]
+                score += pw
+                if abs(pw) >= pd["reason"]["cut"]:
+                    grp = lab(kb["ages"], a["age"]) + " " + lab(kb["sexes"], a["sex"])
+                    reasons.append("공공 통계: " + (pd["reason"]["hi"] if pw > 0 else pd["reason"]["lo"]).replace("{group}", grp)
+                                   + " (" + pd["short"] + ")" + (" (감점)" if pw < 0 else ""))
             apply(c.get("preg"), [pregnancy] if pregnancy else [], "임신 여부: ", lambda x: lab(kb["pregnancy"], x))
             for word, w in (c.get("kw") or {}).items():
                 if self._text_has(text, word):
@@ -685,7 +694,7 @@ class Engine:
             cands.append({"id": c["id"], "name": c["name"], "score": x["score"], "pct": x["pct"],
                           "fit": int(math.floor(95 * (1 - math.exp(-x["score"] / 9)) + 0.5)),
                           "desc": c["desc"], "dept": c["dept"], "tests": list(c["tests"]),
-                          "reasons": x["reasons"], "urgency": c["urgency"], "benign": bool(c.get("benign"))})
+                          "reasons": x["reasons"], "urgency": c["urgency"], "benign": bool(c.get("benign")), "kcd": list(c.get("kcd") or [])})
 
         # ---- Triage ----
         level = "routine"
@@ -726,11 +735,11 @@ class Engine:
         }
         result = {"kb_version": self.version, "created_at": now, "triage": triage, "red_flags": flags,
                   "candidates": cands, "summary": summary, "disclaimer": DISCLAIMER}
-        result["note"] = self._note(result)
+        result["note"] = self._note(result, kb.get("publicData"))
         return result
 
     @staticmethod
-    def _note(r):
+    def _note(r, pdn=None):
         s = r["summary"]
         vt = s["vitals"]
 
@@ -777,6 +786,8 @@ class Engine:
         if r["candidates"]:
             c = r["candidates"][0]
             L.append("■ 1순위 감별 후보: %s (상대 가능성 %d%%)" % (c["name"], c["pct"]))
+            if c["kcd"] and pdn:
+                L.append("  - 질병 코드(KCD): " + " · ".join(k + " " + pdn["kcdNames"].get(k, "") for k in c["kcd"]))
             L.append("■ 권장 진료과: " + c["dept"])
             L.append("■ 참고 검사: " + ", ".join(c["tests"]))
             if len(r["candidates"]) > 1:

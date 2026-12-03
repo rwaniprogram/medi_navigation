@@ -24,6 +24,7 @@
     function lab(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].label; return id; }
     function durLabel(id) { for (var i = 0; i < KB.durations.length; i++) if (KB.durations[i].id === id) return KB.durations[i].label + "(" + KB.durations[i].desc + ")"; return id; }
     function idsOf(list) { return list.map(function (x) { return x.id; }); }
+    var PD = KB.publicData || null;
     var FU = KB.followups || [], FUC = KB.fuConfig || { min: 3, max: 7, temp: 3, topK: 5, minGain: 0.5, stopShare: 92 }, fuById = {};
     FU.forEach(function (q) { fuById[q.id] = q; });
     var zoneById = {}, sinceById = {}, spotById = {}, SIDE_KO = { left: "왼쪽", right: "오른쪽" };
@@ -323,6 +324,11 @@
         apply(c.op, surgeries, "수술 이력: ", function (x) { return lab(KB.surgeries, x); });
         apply(c.age, [a.age], "연령대: ", function (x) { return lab(KB.ages, x); });
         apply(c.sex, [a.sex], "성별: ", function (x) { return lab(KB.sexes, x); });
+        if (c.prior && PD && hasKey(c.prior, a.age + "." + a.sex)) { // 공공 통계: 같은 나이대 · 성별에서 이 병이 얼마나 흔한지 (심평원 진료 환자 수)
+          var pw = c.prior[a.age + "." + a.sex];
+          score += pw;
+          if (Math.abs(pw) >= PD.reason.cut) reasons.push("공공 통계: " + (pw > 0 ? PD.reason.hi : PD.reason.lo).replace("{group}", lab(KB.ages, a.age) + " " + lab(KB.sexes, a.sex)) + " (" + PD.short + ")" + (pw < 0 ? " (감점)" : ""));
+        }
         apply(c.preg, a.pregnancy ? [a.pregnancy] : [], "임신 여부: ", function (x) { return lab(KB.pregnancy, x); });
         if (c.kw) Object.keys(c.kw).forEach(function (word) {
           if (textHas(text, word)) { score += c.kw[word]; reasons.push("자유 서술 키워드: '" + word + "'"); }
@@ -395,7 +401,7 @@
         if (i > 0 && x.pct < 5) return;
         var c = x.c;
         cands.push({ id: c.id, name: c.name, score: x.score, pct: x.pct, fit: Math.floor(95 * (1 - Math.exp(-x.score / 9)) + 0.5),
-          desc: c.desc, dept: c.dept, tests: c.tests.slice(), reasons: x.reasons, urgency: c.urgency, benign: !!c.benign });
+          desc: c.desc, dept: c.dept, tests: c.tests.slice(), reasons: x.reasons, urgency: c.urgency, benign: !!c.benign, kcd: (c.kcd || []).slice() });
       });
 
       // ---- Triage ----
@@ -468,6 +474,7 @@
       if (r.candidates.length) {
         var c = r.candidates[0];
         L.push("■ 1순위 감별 후보: " + c.name + " (상대 가능성 " + c.pct + "%)");
+        if (c.kcd.length && PD) L.push("  - 질병 코드(KCD): " + c.kcd.map(function (k) { return k + " " + (PD.kcdNames[k] || ""); }).join(" · "));
         L.push("■ 권장 진료과: " + c.dept);
         L.push("■ 참고 검사: " + c.tests.join(", "));
         if (r.candidates.length > 1) L.push("■ 기타 감별 후보: " + r.candidates.slice(1).map(function (x) { return x.name + " " + x.pct + "%"; }).join(", "));
