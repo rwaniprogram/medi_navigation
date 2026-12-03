@@ -1472,6 +1472,10 @@ for c in KB["conditions"]:
     _w, _s, _care, _go = INFO[c["id"]]
     assert len(_s) == 3 and all((_w, _care, _go)), c["id"]
     c["info"] = {"what": _w, "signs": _s, "care": _care, "go": _go}
+from kb_treat import TREAT  # noqa: E402  병원 치료 · 회복 기간
+assert set(TREAT) == _cond_ids, sorted(set(TREAT) ^ _cond_ids)
+for c in KB["conditions"]:
+    c["info"]["treat"], c["info"]["heal"] = TREAT[c["id"]]
 
 # ---------------- 어느 층의 문제인가 (같은 자리라도 피부 · 근육 · 신경 · 속 장기 중 어디서 오는지) ----------------
 LAYER_MUSCLE = {"abd_wall", "tension", "lbp_mech", "oa", "ra", "gout", "septic_arthritis", "myalgia", "fracture", "costochondritis", "frozen_shoulder",

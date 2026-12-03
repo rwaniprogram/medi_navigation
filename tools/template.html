@@ -110,7 +110,7 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 .st>*{opacity:0;animation:rise .44s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i,0) * 30ms + 90ms)}
 @keyframes rise{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 /* 아래 버튼 = 파랗게 빛나는 콘솔 버튼 */
-.foot{flex:none;display:flex;gap:10px;padding-top:12px;margin-top:auto}
+.foot{flex:none;display:flex;gap:10px;padding-top:12px;margin-top:auto}.foot.empty{display:none}
 .btn{position:relative;overflow:hidden;min-height:50px;border:1px solid var(--line-2);background:linear-gradient(180deg,#112130,#0b1620);border-radius:12px;padding:10px 16px;font-weight:800;font-size:16px;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,border-color .2s,box-shadow .2s,opacity .2s}
 .btn:hover{border-color:var(--teal)}
 .btn:active{transform:scale(.97)}
@@ -435,6 +435,11 @@ textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--
 .rc.ok .ring{background:conic-gradient(var(--ok) calc(var(--p) * 1%),#1a2a35 0);box-shadow:0 0 16px rgba(61,220,132,.35)}
 .rc.ok .ring b,.rc.ok .rt small{color:var(--ok)}
 .tri.mild .led{animation:none}
+.todo{flex:none;display:grid;gap:4px;width:100%;margin-top:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font:inherit;color:inherit;text-align:left;cursor:pointer}
+.todo span{display:flex;gap:8px;align-items:baseline;font-size:13px;line-height:1.45;color:#d6e3e8}
+.todo b{flex:none;font-size:11.5px;font-weight:800;padding:1px 7px;border-radius:6px;background:var(--teal-bg);color:var(--teal)}
+.todo .tw{font-weight:800;color:var(--text)}.todo .t-ok b{background:rgba(61,220,132,.14);color:var(--ok)}.todo .t-ur b,.todo .t-em b{background:rgba(255,77,94,.14);color:#ff7a86}
+.todo .tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lay{flex:none;margin-top:6px;padding:6px 10px;border-radius:10px;border:1px dashed rgba(120,220,230,.35);background:rgba(20,40,48,.5)}
 .lay b{display:block;font-size:12px;font-weight:700;color:#cfe3e8;margin-bottom:4px}.lay b em{font-style:normal;color:var(--teal)}
 .lay div{display:flex;flex-wrap:wrap;gap:4px}.lay .lc.lo{opacity:.5}
@@ -518,6 +523,13 @@ textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--
 .info .why .wv{font-weight:700}
 .info .signs li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);font-size:15px;font-weight:700;line-height:1.4}
 .info .signs li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.info .plan{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2)}
+.info .plan b{font-size:16.5px;font-weight:800;letter-spacing:-.02em}.info .plan span{font-size:13.5px;font-weight:700;color:var(--teal)}
+.info .plan.p-ok{border-color:rgba(61,220,132,.45)}.info .plan.p-ok b{color:var(--ok)}
+.info .plan.p-soon b{color:var(--soon)}.info .plan.p-ur b{color:var(--ur)}.info .plan.p-em{border-color:rgba(255,77,94,.5)}.info .plan.p-em b{color:var(--em)}
+.info .treat{margin:0;padding:12px 14px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);font-size:15px;line-height:1.6;color:#e9f3f6}
+.info .heal{margin:8px 0 0;display:flex;gap:8px;align-items:baseline;font-size:14px;color:#d6e3e8}.info .heal b{flex:none;font-size:13px;color:var(--teal)}
+.info .tl{margin:12px 0 6px;font-size:13px;font-weight:700;color:var(--muted)}
 .info .box{margin-top:8px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2)}
 .info .box b{display:block;font-size:13.5px;font-weight:800;margin-bottom:4px}
 .info .box p{margin:0;font-size:15px;line-height:1.6;color:#e9f3f6}
@@ -1452,7 +1464,7 @@ __BODY3D_JS__
         '<div class="grid st' + (compact ? " cmp" : "") + '" style="--cols:2">' + list.map(function (o, i) { return tileHtml(o, a[key].indexOf(o.id) !== -1, { multi: true, icon: o.icon, i: i, cls: compact ? "row" : "" }); }).join("") + '</div></div>',
       foot: '<button class="btn primary" id="btnNext" type="button"></button>',
       bind: function (el) {
-        function foot() { var n = a[key].length, b = $("btnNext"); b.textContent = n ? n + "개 골랐어요 · 다음" : "고른 것 없이 다음"; $("btnNone").setAttribute("aria-pressed", "false"); }
+        function foot() { var n = a[key].length, b = $("btnNext"); b.textContent = n ? n + "개 골랐어요 · 다음" : ""; b.hidden = !n; b.parentNode.classList.toggle("empty", !n); if (n) $("btnNone").setAttribute("aria-pressed", "false"); }
         toggleMulti(el, a[key], foot); foot();
         $("btnNone").addEventListener("click", function () {
           a[key].length = 0;
@@ -1748,6 +1760,12 @@ __BODY3D_JS__
   }
 
   // ---------------- 결과 = 판독 리포트 ----------------
+  // 결과 카드 바로 아래: 지금 할 일 · 치료 한 줄 (누르면 설명 창)
+  function todoHtml(c) {
+    var f = infoOf(c), wn = whenOf(c);
+    return '<button type="button" class="todo af" data-info="0" aria-label="할 일과 치료 자세히 보기"><span class="tw t-' + wn[1] + '"><b>할 일</b>' + esc(wn[0]) + '</span>' +
+      (f && f.treat ? '<span class="tt"><b>치료</b>' + esc(firstSentence(f.treat)) + '</span>' : "") + '</button>';
+  }
   function layHtml(cands, sel) {
     if (!sel || !cands.length) return "";
     var mix = layerMix(cands).filter(function (x) { return x[0] !== "mind"; }), got = {};
@@ -1775,7 +1793,7 @@ __BODY3D_JS__
       (c0 ? '<button type="button" class="rc af' + (t.mild ? " ok" : "") + '" data-info="0" aria-label="' + esc(shortName(c0)) + ' 설명 보기"><div class="ring" style="--p:' + (REDUCED ? c0.pct : 0) + '" aria-label="후보 중 비율 ' + c0.pct + '%"><b class="num">' + (REDUCED ? c0.pct : 0) + '%</b></div>' +
         '<div class="rt"><small>' + (t.mild ? "가장 가까운 설명" : "가능성 1순위") + '</small><h3>' + esc(shortName(c0)) + '</h3>' +
         (whatShort(c0) ? '<p class="rwhat">' + esc(whatShort(c0)) + '</p>' : "") + '<span class="rdept">🏥 ' + esc(deptShort(c0.dept)) + '</span></div>' +
-        '<span class="chev" aria-hidden="true"><i>›</i>설명</span></button>' + layHtml(r.candidates, sel) +
+        '<span class="chev" aria-hidden="true"><i>›</i>설명</span></button>' + todoHtml(c0) + layHtml(r.candidates, sel) +
         (others.length ? '<div class="oth af"><div class="oh"><b>다른 후보</b><em>%는 후보끼리 비교한 값</em></div>' + others.map(function (c, i) {
           return '<button type="button" data-info="' + (i + 1) + '"><span class="on">' + (i + 2) + '</span><span class="nm">' + esc(shortName(c)) + '</span><span class="bar"><i style="width:' + Math.max(4, Math.round(c.pct / Math.max(1, c0.pct) * 100)) + '%"></i></span><b>' + c.pct + '%</b></button>'; }).join("") + '</div>' : "")
         : '<div class="rc none af">입력한 내용만으로는 질환을 좁히기 어려워요. 증상이 계속되면 가정의학과·내과 진찰을 받아 보세요.</div>') +
@@ -1846,9 +1864,14 @@ __BODY3D_JS__
   }
   function infoOf(c) { var k = c && condById[c.id]; return k && k.info ? k.info : null; }
   function isBenign(c) { var k = c && condById[c.id]; return !!(c && (c.benign || (k && k.benign))); }
-  function whatShort(c) { var f = infoOf(c), t = f ? f.what : (c.desc || ""); var k = t.search(/[.요]\s/); return k > 0 && k < 70 ? t.slice(0, k + 1) : t.length > 70 ? t.slice(0, 68) + "…" : t; }
+  function whatShort(c) { var f = infoOf(c), t = f ? f.what : (c.desc || ""); var k = t.search(/\.\s/); return k > 0 && k < 70 ? t.slice(0, k + 1) : t.length > 70 ? t.slice(0, 68) + "…" : t; }
   function deptShort(d) { return String(d || "").replace(/^필요할 때\s*/, ""); }
   var URG_TAG = { emergency: ["응급 · 바로 119", "em"], urgent: ["오늘 안에 진료", "ur"], soon: ["1~2주 안에 진료", "soon"], routine: ["지켜봐도 되는 편", "ok"] };
+  // 지금 무엇을 하면 되는지 (언제 · 어디로)
+  var WHEN_TXT = { emergency: ["지금 바로 119 · 응급실로 가세요", "em"], urgent: ["오늘 안에 병원 진료를 받으세요", "ur"],
+    soon: ["1~2주 안에 진료를 예약하세요", "soon"], routine: ["지켜보다가 안 나으면 진료를 받으세요", "ok"] };
+  function whenOf(c) { var k = condById[c.id] || {}; return isBenign(c) ? ["집에서 쉬며 지켜봐도 돼요", "ok"] : WHEN_TXT[c.urgency || k.urgency] || WHEN_TXT.routine; }
+  function firstSentence(t) { t = String(t || ""); var k = t.search(/\.\s/); return k > 0 ? t.slice(0, k + 1) : t; }
   var WHY_TAG = { "증상": "고른 증상", "자유 서술": "적어 준 글", "자유 서술 키워드": "적어 준 글", "정밀 문진": "답한 질문", "가점 규칙": "판단 근거", "검진 소견": "검진", "함께 아픈 곳": "아픈 곳" };
   function whyItems(c) {
     return (c.reasons || []).filter(function (x) { return x.indexOf("감점") === -1; }).slice(0, 5).map(function (x) {
@@ -1870,12 +1893,15 @@ __BODY3D_JS__
       (typeof c.pct === "number" ? '<span class="ut pc">후보 중 ' + c.pct + '%</span>' : "") + '</div>' +
       (shortName(c) !== c.name ? '<p class="full">' + esc(c.name) + '</p>' : "") +
       '<p class="what">' + esc(f ? f.what : (c.desc || k.desc || "")) + '</p>';
+    var wn = whenOf(c), dept = deptShort(c.dept || k.dept);
+    // 사용자가 가장 알고 싶은 것부터: 지금 할 일 → 치료 → 얼마나 걸리나 → 근거
+    html += sec("지금 이렇게 하세요", '<div class="plan p-' + wn[1] + '"><b>' + esc(wn[0]) + '</b>' + (dept ? '<span>🏥 ' + esc(dept) + '</span>' : "") + '</div>' +
+      (f ? '<div class="box care"><b>🏠 집에서는</b><p>' + esc(f.care) + '</p></div><div class="box go"><b>🚑 이럴 땐 바로 병원</b><p>' + esc(f.go) + '</p></div>' : ""));
+    if (f && f.treat) html += sec("병원에서는 이렇게 치료해요", '<p class="treat">' + esc(f.treat) + '</p>' + (f.heal ? '<p class="heal"><b>⏳ 보통 얼마나</b>' + esc(f.heal) + '</p>' : "") +
+      (tests.length ? '<p class="tl">이런 검사를 할 수 있어요</p><ul class="tests">' + tests.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' : ""));
+    else if (tests.length) html += sec("병원에 가면", '<ul class="tests">' + tests.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>');
     if (why) html += sec("내 답과 맞는 점", '<ul class="why">' + why + '</ul>');
-    if (f) {
-      html += sec("흔히 이런 증상이 있어요", '<ul class="signs">' + f.signs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>');
-      html += sec("이렇게 하세요", '<div class="box care"><b>🏠 집에서는</b><p>' + esc(f.care) + '</p></div><div class="box go"><b>🚑 이럴 땐 바로 병원</b><p>' + esc(f.go) + '</p></div>');
-    }
-    if (tests.length) html += sec("병원에 가면", '<ul class="tests">' + tests.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>');
+    if (f) html += sec("흔히 이런 증상이 있어요", '<ul class="signs">' + f.signs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>');
     html += '</div>' + (back ? '<div class="acts2"><button class="btn" type="button" id="btnBack">← 자세히 보기로</button></div>' : "") +
       '<p class="disc">일반적인 건강 정보예요. 실제 진단은 의료진의 진찰로 정해져요.</p>';
     openSheet(html, function () { if (back) $("btnBack").addEventListener("click", function () { openDetails(back); }); });
