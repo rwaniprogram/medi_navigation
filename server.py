@@ -270,6 +270,18 @@ class Engine:
                         add(out["risks"], "recent_op")
                 if found:
                     break
+        # 어떤 수술이든 '최근 · N주 전'과 함께 말하면 최근 수술로 본다(혈전 · 감염 위험)
+        for w in ("수술", "시술"):
+            start = 0
+            while "recent_op" not in out["risks"]:
+                i = t.find(w, start)
+                if i == -1:
+                    break
+                start = i + 1
+                if neg(i + len(w)) or family(i):
+                    continue
+                if any(r in before(i) for r in H["recent"]):
+                    add(out["risks"], "recent_op")
         for key, kind in (("dx", "chronics"), ("risk", "risks")):
             for e in H[key]:
                 for w in e["words"]:

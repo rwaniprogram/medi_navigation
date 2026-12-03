@@ -110,6 +110,10 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 .st>*{opacity:0;animation:rise .44s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i,0) * 30ms + 90ms)}
 @keyframes rise{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 /* 아래 버튼 = 파랗게 빛나는 콘솔 버튼 */
+.tile.heard-on{border-color:var(--teal);background:var(--teal-bg)}
+.hxt{width:100%;margin-top:10px;min-height:54px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font:inherit;font-size:14px;line-height:1.5;resize:none}
+.hxt:focus{outline:none;border-color:var(--teal)}
+.heard.sm{margin-top:6px;padding:0;border:0;background:none}.heard.sm .hc{min-height:0}
 .foot{flex:none;display:flex;gap:10px;padding-top:12px;margin-top:auto}.foot.empty{display:none}
 .btn{position:relative;overflow:hidden;min-height:50px;border:1px solid var(--line-2);background:linear-gradient(180deg,#112130,#0b1620);border-radius:12px;padding:10px 16px;font-weight:800;font-size:16px;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,border-color .2s,box-shadow .2s,opacity .2s}
 .btn:hover{border-color:var(--teal)}
@@ -959,7 +963,7 @@ __BODY3D_JS__
   var STEPS = [
     { id: "basic", stage: "reg" }, { id: "spot", stage: "sym" }, { id: "symptoms", stage: "sym" }, { id: "since", stage: "sym" },
     { id: "onset", stage: "sym" }, { id: "course", stage: "sym" }, { id: "finding", stage: "sym", show: needsFinding },
-    { id: "vitals", stage: "vit" }, { id: "risks", stage: "fin" }, { id: "chronics", stage: "fin" }, { id: "surgeries", stage: "fin" },
+    { id: "vitals", stage: "vit" }, { id: "risks", stage: "fin" }, { id: "history", stage: "fin" },
     { id: "pregnancy", stage: "fin", show: needsPreg }, { id: "nrs", stage: "fin" }, { id: "text", stage: "fin" }
   ];
   function stepById(id) { return byId(STEPS, id); }
@@ -1477,6 +1481,82 @@ __BODY3D_JS__
     };
   }
   VIEWS.risks = function (a) { return multiList(a, "risks", KB.risks, "요즘 이런 것도 있나요?", "있는 것만 모두 눌러 주세요", "없어요"); };
+  // 과거력: 지금까지 답으로 좁힌 후보에 영향이 큰 앓는 병 · 수술만 골라 보여 주고, 나머지는 글로 적게 한다
+  function hxItems() {
+    return KB.chronics.map(function (x) { return { id: x.id, label: x.label, icon: x.icon, kind: "chronics" }; })
+      .concat((KB.surgeries || []).map(function (x) { return { id: x.id, label: x.label, icon: x.icon, kind: "surgeries" }; }));
+  }
+  function hxSuggest(a, n) {
+    var cands = [];
+    try { var tmp = JSON.parse(JSON.stringify(a)); tmp.chronics = []; tmp.surgeries = []; cands = ENGINE.diagnose(tmp, "").candidates.slice(0, 6); } catch (e) { cands = []; }
+    var sc = {};
+    hxItems().forEach(function (it) {
+      var v = 0;
+      cands.forEach(function (c) {
+        var k = condById[c.id] || {}, w = it.kind === "chronics" ? (k.chronic || {})[it.id] : (k.op || {})[it.id];
+        if (it.kind === "surgeries" && (k.noOp || []).indexOf(it.id) !== -1) w = 4; // 이미 떼어 냈으면 후보에서 빠지는 수술
+        if (w) v += Math.abs(w) * (c.pct + 5);
+      });
+      if (it.id === "op_uterus" && a.sex !== "f") v = -1;
+      sc[it.id] = v;
+    });
+    var older = a.age === "50_60" || a.age === "70p", base = older ? ["htn", "dm", "heart", "anticoag"] : ["dm", "lung", "htn", "immuno"];
+    base.forEach(function (id, i) { if (sc[id] !== undefined && sc[id] >= 0) sc[id] += 0.01 * (4 - i); }); // 동점일 때 흔한 것부터
+    var sel = [].concat(a.chronics || [], a.surgeries || []);
+    return hxItems().filter(function (it) { return sc[it.id] > 0 || sel.indexOf(it.id) !== -1; })
+      .sort(function (x, y) { return (sel.indexOf(y.id) !== -1) - (sel.indexOf(x.id) !== -1) || sc[y.id] - sc[x.id]; }).slice(0, n);
+  }
+  VIEWS.history = function (a) {
+    if (!a.chronics) a.chronics = [];
+    if (!a.surgeries) a.surgeries = [];
+    if (!a._hxSel) a._hxSel = [].concat(a.chronics, a.surgeries);
+    var items = hxSuggest(a, 6), answered = state.trail.indexOf(state.cur) !== -1;
+    return {
+      title: "앓는 병이나 받은 수술이 있나요?",
+      help: "지금 증상과 관계 깊은 것만 골라 보여 드려요",
+      html: '<div class="body mid af"><button type="button" class="nonet st" id="btnNone" aria-pressed="' + (answered && !a._hxSel.length && !(a._hxText || "").trim()) + '">' +
+        '<span class="nck" aria-hidden="true">' + ICON.check + '</span><span>없어요 · 건강한 편이에요<small>예전에 앓은 병 · 받은 수술 · 먹는 약 모두 없으면</small></span></button>' +
+        '<div class="ordiv" aria-hidden="true"><span>있다면 고르거나 적어 주세요</span></div>' +
+        '<div class="grid st cmp" style="--cols:2">' + items.map(function (o, i) { return tileHtml(o, a._hxSel.indexOf(o.id) !== -1, { multi: true, icon: o.icon, i: i, cls: "row" }); }).join("") + '</div>' +
+        '<textarea id="hxText" class="hxt" maxlength="300" rows="2" aria-label="다른 병 · 수술 · 먹는 약" placeholder="그 밖의 병 · 수술 · 먹는 약을 적어 주세요. 예) 작년에 쓸개 수술, 갑상선약 먹어요"></textarea>' +
+        '<div class="heard sm" aria-live="polite"><div class="hc" id="hxChips"></div></div></div>',
+      foot: '<button class="btn primary" id="btnNext" type="button"></button>',
+      bind: function (el) {
+        var ta = $("hxText"), timer = 0, auto = { risks: [] };
+        ta.value = a._hxText || "";
+        function uni(x, y) { var o = x.slice(); y.forEach(function (v) { if (o.indexOf(v) === -1) o.push(v); }); return o; }
+        function upd() {
+          a._hxText = ta.value.slice(0, 300);
+          var hx = ENGINE.history ? ENGINE.history(a._hxText) : { chronics: [], surgeries: [], risks: [] };
+          var ch = KB.chronics.map(function (x) { return x.id; });
+          a.chronics = uni(a._hxSel.filter(function (id) { return ch.indexOf(id) !== -1; }), hx.chronics);
+          a.surgeries = uni(a._hxSel.filter(function (id) { return ch.indexOf(id) === -1; }), hx.surgeries);
+          auto.risks.forEach(function (id) { var i = a.risks.indexOf(id); if (i !== -1) a.risks.splice(i, 1); });
+          auto.risks = hx.risks.filter(function (id) { return a.risks.indexOf(id) === -1; });
+          a.risks = uni(a.risks, auto.risks);
+          var chips = hx.chronics.map(function (id) { return '<span class="hchip k-chronic"><i>앓는 병</i>' + esc(lab(KB.chronics, id).split(/ · |\(/)[0]) + '</span>'; })
+            .concat(hx.surgeries.map(function (id) { return '<span class="hchip k-surgery"><i>수술</i>' + esc(lab(KB.surgeries, id)) + '</span>'; }))
+            .concat(hx.risks.map(function (id) { return '<span class="hchip k-risk"><i>주의</i>최근 수술 · 오래 누움</span>'; }));
+          $("hxChips").innerHTML = chips.length ? chips.join("") : (a._hxText.trim() ? '<span class="hnone">목록에 없는 병이어도 괜찮아요 · 의사 요약지에 그대로 적어 둘게요</span>' : "");
+          var heardIds = hx.chronics.concat(hx.surgeries);
+          qa(el, ".tile[role=checkbox]").forEach(function (t) { t.classList.toggle("heard-on", heardIds.indexOf(t.dataset.id) !== -1 && a._hxSel.indexOf(t.dataset.id) === -1); });
+          var n = a.chronics.length + a.surgeries.length, b = $("btnNext"), has = n || a._hxText.trim();
+          b.hidden = !has; b.parentNode.classList.toggle("empty", !has);
+          b.textContent = n ? n + "개 알려 줬어요 · 다음" : "다음";
+          if (has) $("btnNone").setAttribute("aria-pressed", "false");
+        }
+        toggleMulti(el, a._hxSel, upd);
+        ta.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(upd, 120); });
+        $("btnNone").addEventListener("click", function () {
+          a._hxSel.length = 0; ta.value = ""; upd();
+          qa(el, ".tile[role=checkbox]").forEach(function (b) { b.setAttribute("aria-checked", "false"); });
+          this.setAttribute("aria-pressed", "true"); haptic(); pick(goNext);
+        });
+        $("btnNext").addEventListener("click", function () { clearTimeout(timer); upd(); goNext(); });
+        upd();
+      }
+    };
+  };
   VIEWS.chronics = function (a) { return multiList(a, "chronics", KB.chronics, "진단받았거나 치료 중인 병이 있나요?", "예전에 앓았던 병 · 지금 먹는 약도 포함이에요", "없어요 · 건강한 편이에요"); };
   VIEWS.surgeries = function (a) { return multiList(a, "surgeries", KB.surgeries, "수술받은 적이 있나요?", "이미 떼어 낸 곳은 의심 질환에서 빼고 계산해요", "수술받은 적 없어요"); };
 
@@ -1730,6 +1810,8 @@ __BODY3D_JS__
     var a = JSON.parse(JSON.stringify(state.answers));
     if (!needsFinding(a)) a.finding = null;
     if (!needsPreg(a)) a.pregnancy = null;
+    var hx = (a._hxText || "").trim();
+    if (hx && (a.text || "").indexOf(hx) === -1) a.text = ((a.text || "").trim() + (a.text && a.text.trim() ? "\n" : "") + "[과거력] " + hx);
     a.text = (a.text || "").slice(0, 1000);
     return a;
   }

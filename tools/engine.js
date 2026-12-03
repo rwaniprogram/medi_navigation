@@ -130,6 +130,18 @@
           }
         }
       });
+      // 어떤 수술이든 '최근 · N주 전'과 함께 말하면 최근 수술로 본다(혈전 · 감염 위험)
+      ["수술", "시술"].forEach(function (w) {
+        var start = 0;
+        while (!inArr(out.risks, "recent_op")) {
+          var i = t.indexOf(w, start);
+          if (i === -1) break;
+          start = i + 1;
+          if (neg(i + w.length) || family(i)) continue;
+          var pre = before(i);
+          if (H.recent.some(function (r) { return pre.indexOf(r) !== -1; })) add(out.risks, "recent_op");
+        }
+      });
       [["dx", "chronics"], ["risk", "risks"]].forEach(function (kk) {
         H[kk[0]].forEach(function (e) {
           for (var wi = 0; wi < e.words.length; wi++) {

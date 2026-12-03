@@ -690,6 +690,31 @@ KB["conditions"] = [
 # if: all listed keys must match (any-of within a key). add is applied first, then mult (only when score > 0).
 KB["conditions"] += [
     # ---------------- 큰 문제 없음 · 가벼운 증상 (benign) ----------------
+    # ---------------- v10: 자주 헷갈리는 병 · 놓치면 안 되는 병 ----------------
+    c("flu", "독감(인플루엔자)", "resp",
+      "독감 바이러스 감염으로, 감기보다 갑자기 높은 열 · 온몸 근육통 · 심한 피로가 함께 와요. 노인 · 임신부 · 만성질환자는 폐렴으로 번질 수 있어요.",
+      "가정의학과 · 내과 · 소아청소년과", ["독감 신속 검사(코 · 목 면봉)"],
+      {"cough": 2, "muscle": 3, "sore_throat": 1, "headache": 1.5, "fatigue": 2, "nasal": 0.5}, base=0.3,
+      dur={"acute": 3, "subacute": -3, "chronic": -6}, risk={"fever": 5}, onset={"sudden": 2}, kwd={"독감": 6, "인플루엔자": 6, "몸살": 2, "두들겨 맞": 2}),
+    c("pe", "폐색전증(폐혈관을 막은 혈전)", "resp",
+      "다리 등에서 생긴 피떡(혈전)이 폐혈관을 막아 갑자기 숨이 차고 가슴이 아픈 응급 질환이에요. 최근 수술 · 오래 누워 있음 · 장거리 이동 · 암 · 임신이 위험 요인이에요.",
+      "응급의학과 · 호흡기내과", ["D-이합체(D-dimer) 피검사", "흉부 CT 혈관조영", "다리 정맥 초음파"],
+      {"dyspnea": 5, "chest_pain": 2, "hemoptysis": 2, "palpitation": 1.5, "leg_swell": 2, "syncope": 1.5}, base=-2.5,
+      onset={"sudden": 2}, risk={"recent_op": 5}, preg={"yes": 1}, urgency="emergency"),
+    c("pneumothorax", "기흉(폐에서 공기가 새는 병)", "resp",
+      "폐 표면의 작은 공기주머니가 터져 공기가 새면서 한쪽 가슴이 갑자기 아프고 숨이 차요. 키 크고 마른 젊은 남성 · 흡연자에게 흔해요.",
+      "응급의학과 · 흉부외과", ["흉부 X-선", "필요 시 흉부 CT"],
+      {"dyspnea": 4, "chest_pain": 3, "chestwall_pain": 1}, base=-1.5,
+      onset={"sudden": 3}, age={"u20": 1.5, "30_40": 0.5, "70p": -1}, sex={"m": 1}, risk={"smoking": 1}, urgency=U),
+    c("constipation_func", "기능성 변비", "gi",
+      "장에 다른 병 없이 변이 딱딱하고 자주 못 보는 상태예요. 물 · 섬유질 · 운동 부족, 스트레스, 일부 약이 원인이 돼요.",
+      "가정의학과 · 소화기내과", ["대부분 검사 필요 없음", "50세 이상 · 피 섞인 변 · 체중 감소면 대장내시경"],
+      {"constipation": 6, "bloating": 2, "abd_pain": 1, "llq": 1, "anal_pain": 0.5},
+      dur={"acute": -0.5, "subacute": 1, "chronic": 1.5}, onset={"gradual": 1}, risk={"weight_loss": -2, "fever": -2}),
+    c("med_overuse", "약물과용 두통(진통제를 자주 먹어 생기는 두통)", "neuro",
+      "두통약을 한 달에 10~15일 넘게 먹으면 오히려 두통이 매일처럼 생기는 상태예요. 약을 줄이면 좋아져요.",
+      "신경과", ["두통 일기(약 먹은 날 기록)", "대부분 영상 검사 불필요"],
+      {"headache": 3}, base=-1.5, dur={"acute": -3, "subacute": 1, "chronic": 3}, kwd={"진통제": 3, "타이레놀": 2, "게보린": 2, "두통약": 3, "매일 약": 2}),
     c("simple_muscle", "단순 근육통 · 근육 뭉침(큰 문제 없음)", "msk",
       "무리한 운동 · 자세 · 피로로 근육이 뭉친 상태로, 대부분 며칠~2주 안에 저절로 좋아집니다.",
       "필요할 때 가정의학과 · 재활의학과", ["대부분 검사 필요 없음", "2주 넘게 계속되거나 심해지면 진찰"],
@@ -857,6 +882,9 @@ FOLLOWUPS = [
     f("r_meal_reflux", "밥 먹은 뒤나 누우면 신물이 올라오나요?", {"gerd_cough": 5, "gerd": 4, "uacs": -1}),
     f("r_orthopnea", "누우면 숨이 더 차서 베개를 높이 베고 자나요?", {"heart_failure": 6, "copd": 1, "asthma_cva": 1}),
     f("r_long_smoke", "담배를 10년 넘게 피웠나요? (지금 끊었어도요)", {"copd": 5, "lung_lesion": 3, "acs": 1}),
+    f("r_sudden_breath", "숨찬 게 몇 분 사이에 갑자기 시작됐나요?", {"pe": 4, "pneumothorax": 4, "acs": 1, "anaphylaxis": 1, "copd": -2, "heart_failure": -2, "asthma_cva": -1}),
+    f("r_calf_trip", "최근 수술 · 오래 누워 있음 · 장거리 비행이 있었거나, 한쪽 종아리가 붓고 아픈가요?", {"pe": 6, "dvt": 4, "pneumothorax": -1}),
+    f("r_body_ache", "갑자기 높은 열이 나면서 온몸이 두들겨 맞은 듯 쑤시나요?", {"flu": 6, "uri": -1, "pneumonia": 1, "myalgia": -1}),
     f("r_night_sweat", "밤에 옷이 젖을 만큼 식은땀이 나나요?", {"tb": 5, "lung_lesion": 1, "uri": -1}),
     f("r_tb_contact", "주변에 결핵을 앓은 사람이 있었나요?", {"tb": 5}),
     f("r_lesion_grow", "검진에서 크기가 커졌다거나 추가 검사를 권유받았나요?", {"lung_lesion": 6, "tb": 1}),
@@ -890,6 +918,9 @@ FOLLOWUPS = [
     f("g_press_fever", "아픈 쪽 아랫배를 누르면 아프고, 열도 나나요?", {"diverticulitis": 5, "appendicitis": 2, "ibs": -2}),
     f("g_back_through", "명치 통증이 등까지 뚫고 나가듯 아픈가요?", {"pancreatitis": 6, "pud": 1, "biliary": 1, "gastritis": -1}),
     f("g_drink", "아프기 전에 술을 많이 마셨나요?", {"pancreatitis": 4, "gastritis": 1, "gout": 1}),
+    f("g_rebound", "배를 꾹 눌렀다가 뗄 때 더 아프거나, 걷거나 기침할 때 배가 울리나요?", {"appendicitis": 5, "diverticulitis": 3, "biliary": 1, "pancreatitis": 1, "abd_wall": -2, "gastritis": -1, "ibs": -2, "constipation_func": -2}),
+    f("g_stool_relief", "변을 보고 나면 배 아픈 게 나아지나요?", {"ibs": 4, "constipation_func": 3, "appendicitis": -2, "biliary": -1}),
+    f("g_hard_stool", "변이 딱딱하고, 일주일에 3번보다 적게 보나요?", {"constipation_func": 6, "ibs": 1, "gastroenteritis": -2}),
     f("g_wall", "배에 힘을 주거나(윗몸 일으키기) 몸을 비틀 때 더 아픈가요?", {"abd_wall": 6, "hernia": 1, "gastritis": -1, "gerd": -1, "ibs": -1, "gastroenteritis": -1}),
     f("g_meal", "먹는 것(식사 · 공복)에 따라 통증이 달라지나요?", {"gastritis": 2, "pud": 2, "gerd": 1, "biliary": 2, "abd_wall": -3}),
     f("g_bulge", "서 있거나 힘줄 때 사타구니가 볼록 나왔다가, 누우면 들어가나요?", {"hernia": 7}),
@@ -917,6 +948,7 @@ FOLLOWUPS = [
     f("m_posture", "같은 자세(컴퓨터·휴대폰)로 오래 있으면 뭉치나요?", {"myalgia": 5, "tension": 1}),
     f("m_cant_bear", "다친 곳에 힘을 주거나 걷기가 어렵나요?", {"fracture": 5, "meniscus": 1}),
     f("m_arm_raise", "팔을 머리 위로 올리거나 뒷짐 지기가 힘든가요?", {"frozen_shoulder": 6, "myalgia": -1}),
+    f("n_painkiller", "두통 때문에 진통제를 한 달에 10일 넘게 먹나요?", {"med_overuse": 7, "tension": 1, "migraine": 1, "sah": -1}),
     f("m_shoulder_night", "밤에 어깨가 더 아파서 그쪽으로 눕기 힘든가요?", {"frozen_shoulder": 4}),
     f("m_grip", "물건을 쥐거나 손목을 비틀 때 팔꿈치가 아픈가요?", {"epicondylitis": 6, "oa": -1}),
     f("m_night_numb", "밤에 손이 저려서 깨거나, 손을 털면 나아지나요?", {"carpal_tunnel": 6, "neuropathy": 1}),
@@ -1113,6 +1145,7 @@ ORGAN = {
     "plantar_fasciitis": "spot", "dvt": "spot", "conjunctivitis": "eye", "eye_emerg": "eye", "dental": "jaw", "tmj": "jaw", "zoster": "spot",
     "pharyngitis": "throat", "rhinitis": "sinus", "sinusitis": "sinus", "otitis": "ear", "ssnhl": "ear", "derm": "skin",
     "urticaria": "skin", "anaphylaxis": "throat", "uti": "bladder", "pyelo": "kidney", "stone": "kidney",
+    "flu": "throat", "pe": "lungs", "pneumothorax": "lungs", "constipation_func": "intestine", "med_overuse": "brain",
     "simple_muscle": "spot", "abd_wall": "spot", "bruise": "spot", "minor": "spot", "dry_eye": "eye", "stye": "eye", "retina": "eye", "cataract": "eye",
     "wisdom": "jaw", "tooth_sens": "jaw", "mouth_ulcer": "jaw", "bph": "bladder", "prostatitis": "bladder", "testis": "spot", "incontinence": "bladder",
     "vaginitis": "uterus", "hemorrhoid": "intestine", "fungal": "skin", "diabetes": "pancreas",
@@ -1179,6 +1212,7 @@ SHORT = {
     "epicondylitis": "테니스엘보 · 골프엘보", "carpal_tunnel": "손목터널증후군", "meniscus": "무릎 연골판 · 인대 손상",
     "plantar_fasciitis": "족저근막염", "dvt": "다리 혈전(심부정맥혈전증)", "conjunctivitis": "결막염", "eye_emerg": "녹내장 · 포도막염 등 눈 응급",
     "dental": "충치 · 잇몸 질환", "tmj": "턱관절 장애", "zoster": "대상포진",
+    "flu": "독감", "pe": "폐색전증", "pneumothorax": "기흉", "constipation_func": "기능성 변비", "med_overuse": "약물과용 두통",
     "simple_muscle": "단순 근육통(큰 문제 없음)", "abd_wall": "배 근육 통증 · 당김", "bruise": "가벼운 타박상 · 삠", "minor": "큰 문제 없어 보여요",
     "dry_eye": "안구건조증", "stye": "다래끼", "retina": "망막박리 의심", "cataract": "백내장 · 시력 저하",
     "wisdom": "사랑니 염증", "tooth_sens": "치아 시림", "mouth_ulcer": "구내염", "bph": "전립선비대증", "prostatitis": "전립선염",
@@ -1349,7 +1383,7 @@ KB["surgeries"] = [
     {"id": "op_uterus", "label": "자궁 수술(자궁 적출)", "icon": "🌸"},
     {"id": "op_hernia", "label": "탈장 수술", "icon": "🩹"},
     {"id": "op_spine", "label": "허리 · 목 디스크 수술", "icon": "🦴"},
-    {"id": "op_joint", "label": "인공관절 수술", "icon": "🦿"},
+    {"id": "op_joint", "label": "관절 · 인대 수술", "icon": "🦿"},
     {"id": "op_heart", "label": "심장 스텐트 · 수술", "icon": "❤️"},
     {"id": "op_gi", "label": "위 · 대장 수술", "icon": "🍽️"},
 ]
@@ -1361,7 +1395,7 @@ KB["history"] = {
     "op": [
         {"id": "op_appendix", "words": ["맹장", "충수"]}, {"id": "op_gallbladder", "words": ["쓸개", "담낭", "담석"]},
         {"id": "op_uterus", "words": ["자궁"]}, {"id": "op_hernia", "words": ["탈장"]}, {"id": "op_spine", "words": ["디스크", "척추", "허리 수술", "목 수술"]},
-        {"id": "op_joint", "words": ["인공관절", "인공 관절"]}, {"id": "op_heart", "words": ["스텐트", "심장", "관상동맥", "우회술"]},
+        {"id": "op_joint", "words": ["인공관절", "인공 관절", "무릎", "고관절", "어깨 수술", "인대", "연골", "반월상"]}, {"id": "op_heart", "words": ["스텐트", "심장", "관상동맥", "우회술"]},
         {"id": "op_gi", "words": ["위암", "대장암", "위 절제", "대장 절제", "위 수술", "대장 수술"]},
     ],
     "dx": [
@@ -1376,7 +1410,7 @@ KB["history"] = {
         {"id": "immuno", "words": ["항암", "스테로이드", "면역억제"]}, {"id": "anticoag", "words": ["아스피린", "와파린", "항응고", "혈전약", "피 묽게"]},
     ],
     "risk": [{"id": "recent_op", "words": ["최근 수술", "수술한 지", "수술 받은 지", "수술 후", "입원했다", "오래 누워", "깁스"]}],
-    "recent": ["최근", "얼마 전", "지난주", "지난달", "며칠 전", "일주일 전", "한 달 전", "2주 전", "어제", "그저께", "이번 주", "이번주"],
+    "recent": ["최근", "얼마 전", "지난주", "지난달", "며칠 전", "일주일 전", "한 달 전", "주 전", "주일 전", "일 전", "열흘", "보름", "지난 주", "지난 달", "어제", "그저께", "이번 주", "이번주"],
 }
 # 과거력이 질환 점수에 주는 영향
 CHRONIC_W = {
@@ -1397,7 +1431,7 @@ OP_W = {
     "op_gi": {"gi_malig": 1, "ibs": 0.5},
 }
 OP_EXCLUDE = {"op_appendix": ["appendicitis"], "op_uterus": ["preg_abd"]}
-RECENT_OP_W = {"dvt": 3, "pneumonia": 1, "minor": -1}
+RECENT_OP_W = {"pe": 5, "dvt": 3, "pneumonia": 1, "minor": -1}
 _po = _cond("postop", "수술 후 통증 · 수술 부위 문제 확인", "gi",
          "최근 받은 수술 부위가 아물면서 아프거나, 드물게 염증 · 출혈 · 장 유착 같은 수술 후 문제가 생긴 경우예요. 수술한 병원에서 확인받는 게 가장 정확해요.",
          "수술받은 병원 외래(외과)", ["수술 부위 진찰", "혈액검사", "필요 시 초음파 · CT"],
@@ -1415,7 +1449,23 @@ KB["conditions"].append(_ed)
 _po["organ"] = "spot"
 _po["short"] = "수술 후 통증 · 합병증 확인"
 KB["conditions"].append(_po)
+# 과거력 → 질환 점수 보강 (있는 값에 더한다)
+CHRONIC_ADD = {
+    "dm": {"uti": 1, "pyelo": 1, "fungal": 1, "neuropathy": 1.5, "acs": 0.5, "stroke": 0.5, "diabetes": 3, "minor": -0.5},
+    "htn": {"stroke": 1, "heart_failure": 1, "acs": 0.5, "arrhythmia": 0.5, "orthostatic": 0.5},
+    "heart": {"heart_failure": 1, "arrhythmia": 1, "pe": 0.5},
+    "lung": {"pneumonia": 1, "copd": 1, "asthma_cva": 1.5, "pneumothorax": 1},
+    "cancer": {"pe": 2},
+    "anticoag": {"gi_malig": 1, "sah": 0.5, "bruise": 1},
+    "immuno": {"pneumonia": 1, "zoster": 1, "uti": 0.5, "septic_arthritis": 1, "fungal": 0.5},
+    "gi_hx": {"constipation_func": 0.5, "ibs": 0.5},
+    "stroke_hx": {"pe": 0.5},
+}
 _cb = {c["id"]: c for c in KB["conditions"]}
+for _k, _m in CHRONIC_ADD.items():
+    for _cid, _w in _m.items():
+        _ch = _cb[_cid].setdefault("chronic", {})
+        _ch[_k] = _ch.get(_k, 0) + _w
 for _k, _m in CHRONIC_W.items():
     for _cid, _w in _m.items():
         _cb[_cid].setdefault("chronic", {})[_k] = _w
@@ -1428,7 +1478,7 @@ for _k, _l in OP_EXCLUDE.items():
 for _cid, _w in RECENT_OP_W.items():
     _cb[_cid].setdefault("risk", {})["recent_op"] = _w
 # 드문 큰 병은 기본 점수를 조금 낮추고(유병률), 흔한 병은 조금 올린다 → 극단적인 진단을 줄인다
-PREV = {"cluster": -1.5, "sah": -1.5, "cauda": -1.5, "spine_red": -1, "meningitis": -1, "septic_arthritis": -1, "eye_emerg": -0.5, "gi_malig": -1, "tb": -1,
+PREV = {"pe": -0.5, "pneumothorax": -0.5, "cluster": -1.5, "sah": -1.5, "cauda": -1.5, "spine_red": -1, "meningitis": -1, "septic_arthritis": -1, "eye_emerg": -0.5, "gi_malig": -1, "tb": -1,
         "pancreatitis": -0.5, "stroke": -0.5, "heart_failure": -0.5, "dvt": -0.5, "anaphylaxis": -0.5,
         "uri": 0.5, "tension": 0.5, "gastritis": 0.5, "lbp_mech": 0.5, "gastroenteritis": 0.5, "myalgia": 0.5}
 for _cid, _w in PREV.items():
@@ -1480,7 +1530,7 @@ for c in KB["conditions"]:
 # ---------------- 어느 층의 문제인가 (같은 자리라도 피부 · 근육 · 신경 · 속 장기 중 어디서 오는지) ----------------
 LAYER_MUSCLE = {"abd_wall", "tension", "lbp_mech", "oa", "ra", "gout", "septic_arthritis", "myalgia", "fracture", "costochondritis", "frozen_shoulder",
                 "epicondylitis", "meniscus", "plantar_fasciitis", "simple_muscle", "bruise", "minor", "tmj", "hernia", "spine_red"}
-LAYER_NERVE = {"neuropathy", "disc", "cauda", "carpal_tunnel", "zoster", "migraine", "cluster", "bppv", "vestibular"}
+LAYER_NERVE = {"med_overuse", "neuropathy", "disc", "cauda", "carpal_tunnel", "zoster", "migraine", "cluster", "bppv", "vestibular"}
 LAYER_SKIN = {"derm", "urticaria", "fungal"}
 LAYER_MIND = {"insomnia_d", "gad", "depression", "crisis"}
 KB["layers"] = [{"id": "skin", "label": "피부"}, {"id": "muscle", "label": "근육 · 뼈 · 관절"}, {"id": "nerve", "label": "신경"},
