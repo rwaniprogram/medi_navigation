@@ -16,8 +16,9 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATS_PATH = os.path.join(HERE, "hira_stats.json")
 
-K_BASE = 0.6
-K_CELL = 1.0
+K_BASE = 0.9
+K_CELL = 1.5
+SERIOUS_FLOOR = -1.0  # 큰 병(응급 · 당일 진료 · 악성 감별)은 드물다는 이유로 이보다 더 깎지 않는다. None 이면 하한 없음
 BASE_CLIP = (-2.5, 2.0)
 CELL_CLIP = (-3.5, 2.5)
 SMOOTH = 1.0  # 칸마다 더하는 가상 환자 수 (0명 칸의 log 0 방지)
@@ -45,8 +46,10 @@ def _cells_for(cid, cells, sex_only):
     return [k for k in cells if not s or k.endswith("." + s)]
 
 
-def priors(stats, sex_only, k_base=K_BASE, k_cell=K_CELL):
-    """{질환 id: {"나이대.성별": 점수}}. sex_only: {질환 id: "m"|"f"} (한쪽 성별만 걸리는 병은 그 성별 칸만)."""
+def priors(stats, sex_only, k_base=K_BASE, k_cell=K_CELL, serious=(), serious_floor=SERIOUS_FLOOR, split=False):
+    """{질환 id: {"나이대.성별": 점수}}. sex_only: {질환 id: "m"|"f"} (한쪽 성별만 걸리는 병은 그 성별 칸만).
+    serious · serious_floor: 큰 병은 드물다는 이유만으로 serious_floor 보다 더 깎지 않는다(놓치면 안 되는 병).
+    split=True 이면 {질환 id: ({칸: 점수}, 흔한 정도 점수)} — 흔한 정도(base)는 응급도 계산에서 빼기 위해 따로 준다."""
     tot = stats["cellTotals"]
     cells = list(tot)
     conds = stats["conditions"]
@@ -57,13 +60,15 @@ def priors(stats, sex_only, k_base=K_BASE, k_cell=K_CELL):
         ks = _cells_for(cid, cells, sex_only)
         all_t = sum(tot[k] for k in ks)
         base = _clip(k_base * (math.log(n_of[cid] + SMOOTH) - med), BASE_CLIP)
+        if serious_floor is not None and cid in serious:
+            base = max(base, serious_floor)
         p = {}
         for k in ks:
             share = (cnt[k] + SMOOTH) / (n_of[cid] + SMOOTH * len(ks))
             share_all = tot[k] / all_t if all_t else 1.0 / len(ks)
             cell = _clip(k_cell * math.log(share / share_all), CELL_CLIP) if share_all > 0 else 0.0
             p[k] = round(base + cell, 1) + 0.0
-        out[cid] = p
+        out[cid] = (p, round(base, 1) + 0.0) if split else p
     return out
 
 

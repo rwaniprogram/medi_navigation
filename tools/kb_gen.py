@@ -1,7 +1,7 @@
 # Authoring helper: builds the MediNavi knowledge base JSON that is embedded in Newdiagnosis.html.
 import json, sys
 
-KB = {"version": "2026.12-2"}
+KB = {"version": "2026.12-3", "fitTriage": 60}  # fitTriage: 응급도를 1순위 질환에 맞출 적합도 기준 (공공 데이터를 쓰면 아래에서 다시 정함)
 
 KB["ages"] = [
     {"id": "u20", "label": "20대 이하"},
@@ -1436,7 +1436,8 @@ _po = _cond("postop", "수술 후 통증 · 수술 부위 문제 확인", "gi",
          "최근 받은 수술 부위가 아물면서 아프거나, 드물게 염증 · 출혈 · 장 유착 같은 수술 후 문제가 생긴 경우예요. 수술한 병원에서 확인받는 게 가장 정확해요.",
          "수술받은 병원 외래(외과)", ["수술 부위 진찰", "혈액검사", "필요 시 초음파 · CT"],
          {"abd_pain": 1.5, "rlq": 1.5, "llq": 1, "ruq": 1, "epigastric": 0.5, "nausea": 0.5, "low_back": 0.5, "joint_pain": 0.5, "joint_swelling": 0.5, "groin_pain": 1},
-         base=-6, risk={"recent_op": 14, "fever": 1.5}, course={"worse": 1, "better": -1}, urgency="soon")
+         # recent_op 14 → 16: 공공 통계로 흔한 병(장염 등)의 기본 점수가 올라가서, 최근 수술 뒤 통증은 계속 수술 부위 확인이 먼저 나오게 맞춤
+         base=-6, risk={"recent_op": 16, "fever": 1.5}, course={"worse": 1, "better": -1}, urgency="soon")
 _ed = _cond("edema_simple", "단순 다리 붓기(오래 서 있거나 앉아서 생긴 부종)", "msk",
          "오래 서 있거나 앉아 있으면 다리 피가 잘 안 돌아 발목 · 종아리가 붓는 흔한 상태예요. 다리를 올리고 쉬면 대개 가라앉아요.",
          "필요할 때 가정의학과 · 내과", ["대부분 검사 필요 없음", "한쪽만 심하게 붓거나 숨이 차면 진찰"],
@@ -1545,21 +1546,24 @@ for c in KB["conditions"]:
 # 실제 환자 수에서 계산한 prior("나이대.성별" → 점수)를 쓴다. 코드가 없는 질환(큰 문제 없음 결과 등)은 예전 값을 그대로 쓴다.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "public_data"))
 from kcd_map import KCD as _KCD, KCD_NAMES as _KCD_NAMES, UNMAPPED as _UNMAPPED  # noqa: E402
-from prior import load_stats as _load_stats, priors as _priors, K_BASE as _K_BASE, K_CELL as _K_CELL  # noqa: E402
+from prior import load_stats as _load_stats, priors as _priors, K_BASE as _K_BASE, K_CELL as _K_CELL, SERIOUS_FLOOR as _FLOOR  # noqa: E402
 assert set(_KCD) | set(_UNMAPPED) == _cond_ids, sorted(_cond_ids ^ (set(_KCD) | set(_UNMAPPED)))
 _stats = None if os.environ.get("MEDINAVI_NO_PUBLIC_DATA") else _load_stats()
 if _stats:
     _sex_only = {c["id"]: c["sexOnly"] for c in KB["conditions"] if c.get("sexOnly")}
-    _P = _priors(_stats, _sex_only, float(os.environ.get("MEDINAVI_K_BASE") or _K_BASE), float(os.environ.get("MEDINAVI_K_CELL") or _K_CELL))
+    _fl = os.environ.get("MEDINAVI_SERIOUS_FLOOR")  # 모의 환자 비교(tools/eval/simulate.py)에서 계수를 바꿔 볼 때만 쓴다
+    _fl = _FLOOR if _fl is None else (None if _fl == "none" else float(_fl))
+    _P = _priors(_stats, _sex_only, float(os.environ.get("MEDINAVI_K_BASE") or _K_BASE), float(os.environ.get("MEDINAVI_K_CELL") or _K_CELL),
+                 {c["id"] for c in KB["conditions"] if c.get("serious")}, _fl, split=True)
     for c in KB["conditions"]:
         if c["id"] not in _P:
             continue
         c["base"] = 0
         c.pop("age", None)
         c.pop("sex", None)
-        c["prior"] = _P[c["id"]]
+        c["prior"], c["priorBase"] = _P[c["id"]]
         c["kcd"] = _KCD[c["id"]]
-        c["stat"] = {k: _stats["conditions"][c["id"]][k] for k in _P[c["id"]]}
+        c["stat"] = {k: _stats["conditions"][c["id"]][k] for k in c["prior"]}
     _src = _stats["source"]
     KB["publicData"] = {
         "title": _src["title"], "provider": _src["provider"], "year": _src["year"], "url": _src["url"], "license": _src["license"],
@@ -1570,6 +1574,11 @@ if _stats:
         "kcdNames": {k: _KCD_NAMES[k] for v in _KCD.values() for k in v},
         "mapped": len(_P), "unmapped": _UNMAPPED,
     }
+    # 응급도: 1순위 질환의 '적합도'(증상 근거 + 나이 · 성별 차이, 흔한 정도는 뺌)가 이 값 이상이면 그 질환의 진료 시기를 따른다.
+    # 흔한 정도(priorBase)를 빼면 점수 크기가 예전보다 조금 작아져서, 모의 환자 비교(tools/eval/simulate.py)로 60 → 50 으로 다시 맞췄다.
+    # 50: 네 가지 모의 환자 묶음 모두, 계수를 고를 때 쓰지 않은 seed 에서도 '진료 시기를 늦게 안내'가 예전 엔진보다 줄고
+    #     '과하게 안내'(가벼운 병을 당일 진료로)는 +0.1%p 안. 55 는 어려운 환자 묶음 한 곳에서 예전과 같거나 조금 나빴다.
+    KB["fitTriage"] = 50
 
 out = json.dumps(KB, ensure_ascii=False, separators=(",", ":"))
 sys.stdout.write(out)

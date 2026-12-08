@@ -520,7 +520,7 @@ class Engine:
                 continue
             if c.get("requires") and not any(x in all_sym for x in c["requires"]):
                 continue
-            score, evidence, reasons = c["base"], 0, []
+            score, evidence, reasons, pri = c["base"], 0, [], 0.0  # pri: 공공 통계 중 '얼마나 흔한 병인지' 몫 (응급도를 정하는 적합도에서는 뺀다)
             for id_, w in c["sym"].items():
                 if id_ in sym:
                     score += w
@@ -591,6 +591,7 @@ class Engine:
             if c.get("prior") and pd and gk in c["prior"]:  # 공공 통계: 같은 나이대 · 성별에서 이 병이 얼마나 흔한지 (심평원 진료 환자 수)
                 pw = c["prior"][gk]
                 score += pw
+                pri = c.get("priorBase") or 0.0  # 나이 · 성별 차이는 증상처럼 근거로 남기고, 흔한 정도만 적합도에서 뺀다
                 if abs(pw) >= pd["reason"]["cut"]:
                     grp = lab(kb["ages"], a["age"]) + " " + lab(kb["sexes"], a["sex"])
                     reasons.append("공공 통계: " + (pd["reason"]["hi"] if pw > 0 else pd["reason"]["lo"]).replace("{group}", grp)
@@ -617,15 +618,18 @@ class Engine:
                     score += r["add"]
                 if r.get("mult") and score > 0:
                     score *= r["mult"]
+                    pri *= r["mult"]
                 up = (r.get("add") and r["add"] > 0) or (r.get("mult") and r["mult"] > 1)
                 reasons.append(("가점 규칙: " if up else "감점 규칙: ") + r["reason"])
             if c.get("serious") and not any(f["level"] == "emergency" for f in flags) and not finding and evidence < gate["minEvidence"] and score > 0:
                 score *= gate["mult"]
+                pri *= gate["mult"]
                 reasons.append("감점 규칙: " + gate["reason"])
+            fit_score = _round2(score - pri)  # 흔한 정도를 뺀 점수: 드문 병이라고 응급도 안내까지 낮추지 않는다
             score = _round2(score)
             if score <= 0:
                 continue
-            cands.append({"idx": idx, "c": c, "score": score, "reasons": reasons})
+            cands.append({"idx": idx, "c": c, "score": score, "reasons": reasons, "fit_score": fit_score})
         cands.sort(key=lambda x: (-x["score"], x["idx"]))
         es, total = self._exp_shares(cands)
         for x, e in zip(cands, es):
@@ -692,7 +696,7 @@ class Engine:
                 continue
             c = x["c"]
             cands.append({"id": c["id"], "name": c["name"], "score": x["score"], "pct": x["pct"],
-                          "fit": int(math.floor(95 * (1 - math.exp(-x["score"] / 9)) + 0.5)),
+                          "fit": int(math.floor(95 * (1 - math.exp(-max(x["fit_score"], 0) / 9)) + 0.5)),
                           "desc": c["desc"], "dept": c["dept"], "tests": list(c["tests"]),
                           "reasons": x["reasons"], "urgency": c["urgency"], "benign": bool(c.get("benign")), "kcd": list(c.get("kcd") or [])})
 
@@ -701,7 +705,7 @@ class Engine:
         for f in flags:
             if LEVEL_RANK[f["level"]] > LEVEL_RANK[level]:
                 level = f["level"]
-        if cands and cands[0]["fit"] >= 60:  # the leading candidate's urgency (emergency → urgent; true emergencies come from red flags)
+        if cands and cands[0]["fit"] >= (kb.get("fitTriage") or 60):  # the leading candidate's urgency (emergency → urgent; true emergencies come from red flags)
             u = "urgent" if cands[0]["urgency"] == "emergency" else cands[0]["urgency"]
             if LEVEL_RANK[u] > LEVEL_RANK[level]:
                 level = u

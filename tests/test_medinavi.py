@@ -503,6 +503,20 @@ class PublicDataTests(unittest.TestCase):  # 공공 데이터 수집 · 정제(�
         self.assertTrue(any(x.startswith("공공 통계: ") for x in top["reasons"]) or abs(by[top["id"]]["prior"]["70p.m"]) < pd["reason"]["cut"])
         self.assertIn("질병 코드(KCD): " + top["kcd"][0], r["note"])
 
+    def test_rare_serious_keeps_triage(self):  # 드문 큰 병이라고 '오늘 안 진료' 안내까지 늦추지 않는다 (응급도 적합도에서 흔한 정도는 뺀다)
+        kb = server.load_kb()
+        if not kb.get("publicData"):
+            self.skipTest("심평원 통계 파일(tools/public_data/hira_stats.json) 없음")
+        by = {c["id"]: c for c in kb["conditions"]}
+        self.assertLess(by["diverticulitis"]["priorBase"], 0)  # 게실염은 드문 병이라 순위 점수에서는 감점되지만
+        e = server.Engine(kb)
+        a = answers(age="70p", sex="m", zone="abdomen", spot="llq", region="gi", symptoms=["llq"], risks=["fever"],
+                    since="d1_2", duration="acute", nrs=4)
+        self.assertEqual(e.validate(a), [])
+        r = e.diagnose(a, "t")
+        self.assertEqual(r["candidates"][0]["id"], "diverticulitis")
+        self.assertEqual(r["triage"]["level"], "urgent")  # 왼쪽 아랫배 통증 + 열이면 여전히 오늘 안 진료
+
 
 class ServerTests(unittest.TestCase):
     @classmethod
@@ -526,6 +540,8 @@ class ServerTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.proc.terminate()
         cls.proc.wait(5)
+        cls.proc.stdout.close()
+        cls.proc.stderr.close()
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def req(self, path, method="GET", body=None, key=KEY):

@@ -279,7 +279,7 @@
       KB.conditions.forEach(function (c, idx) {
         if (c.sexOnly && c.sexOnly !== a.sex) return;
         if (c.requires && !c.requires.some(function (x) { return inArr(allSym, x); })) return;
-        var score = c.base, evidence = 0, reasons = [];
+        var score = c.base, evidence = 0, reasons = [], pri = 0; // pri: 공공 통계 중 '얼마나 흔한 병인지' 몫 (응급도를 정하는 적합도에서는 뺀다)
         Object.keys(c.sym).forEach(function (id) {
           var w = c.sym[id];
           if (inArr(sym, id)) { score += w; if (w > 0) evidence++; reasons.push("증상: " + symLabel[id]); }
@@ -327,6 +327,7 @@
         if (c.prior && PD && hasKey(c.prior, a.age + "." + a.sex)) { // 공공 통계: 같은 나이대 · 성별에서 이 병이 얼마나 흔한지 (심평원 진료 환자 수)
           var pw = c.prior[a.age + "." + a.sex];
           score += pw;
+          pri = c.priorBase || 0; // 나이 · 성별 차이는 증상처럼 근거로 남기고, 흔한 정도만 적합도에서 뺀다
           if (Math.abs(pw) >= PD.reason.cut) reasons.push("공공 통계: " + (pw > 0 ? PD.reason.hi : PD.reason.lo).replace("{group}", lab(KB.ages, a.age) + " " + lab(KB.sexes, a.sex)) + " (" + PD.short + ")" + (pw < 0 ? " (감점)" : ""));
         }
         apply(c.preg, a.pregnancy ? [a.pregnancy] : [], "임신 여부: ", function (x) { return lab(KB.pregnancy, x); });
@@ -342,13 +343,14 @@
         KB.adjust.forEach(function (r) {
           if (!inArr(r.target, c.id) || !ruleMatch(r["if"])) return;
           if (r.add) score += r.add;
-          if (r.mult && score > 0) score *= r.mult;
+          if (r.mult && score > 0) { score *= r.mult; pri *= r.mult; }
           reasons.push((r.add && r.add > 0) || (r.mult && r.mult > 1) ? "가점 규칙: " + r.reason : "감점 규칙: " + r.reason);
         });
-        if (c.serious && !flags.some(function (f) { return f.level === "emergency"; }) && !finding.length && evidence < gate.minEvidence && score > 0) { score *= gate.mult; reasons.push("감점 규칙: " + gate.reason); }
+        if (c.serious && !flags.some(function (f) { return f.level === "emergency"; }) && !finding.length && evidence < gate.minEvidence && score > 0) { score *= gate.mult; pri *= gate.mult; reasons.push("감점 규칙: " + gate.reason); }
+        var fitScore = round2(score - pri); // 흔한 정도를 뺀 점수: 드문 병이라고 응급도 안내까지 낮추지 않는다
         score = round2(score);
         if (score <= 0) return;
-        cands.push({ idx: idx, c: c, score: score, reasons: reasons });
+        cands.push({ idx: idx, c: c, score: score, reasons: reasons, fitScore: fitScore });
       });
       cands.sort(function (x, y) { return (y.score - x.score) || (x.idx - y.idx); });
       var ex = expShares(cands);
@@ -400,7 +402,7 @@
       an.scored.slice(0, 4).forEach(function (x, i) {
         if (i > 0 && x.pct < 5) return;
         var c = x.c;
-        cands.push({ id: c.id, name: c.name, score: x.score, pct: x.pct, fit: Math.floor(95 * (1 - Math.exp(-x.score / 9)) + 0.5),
+        cands.push({ id: c.id, name: c.name, score: x.score, pct: x.pct, fit: Math.floor(95 * (1 - Math.exp(-Math.max(x.fitScore, 0) / 9)) + 0.5),
           desc: c.desc, dept: c.dept, tests: c.tests.slice(), reasons: x.reasons, urgency: c.urgency, benign: !!c.benign, kcd: (c.kcd || []).slice() });
       });
 
@@ -408,7 +410,7 @@
       var level = "routine";
       function raise(l) { if (LEVEL_RANK[l] > LEVEL_RANK[level]) level = l; }
       flags.forEach(function (f) { raise(f.level); });
-      if (cands.length && cands[0].fit >= 60) raise(cands[0].urgency === "emergency" ? "urgent" : cands[0].urgency);
+      if (cands.length && cands[0].fit >= (KB.fitTriage || 60)) raise(cands[0].urgency === "emergency" ? "urgent" : cands[0].urgency);
       if (a.duration === "chronic" || a.nrs >= 7 || finding.length > 0 || inArr(risks, "weight_loss")) raise("soon");
       var triage = { level: level, title: TRIAGE[level].title, message: TRIAGE[level].message, mild: false };
       if (level === "routine" && an.calm && cands.length && cands[0].benign) { triage.title = MILD.title; triage.message = MILD.message; triage.mild = true; }
