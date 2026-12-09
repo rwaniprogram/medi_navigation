@@ -1,7 +1,7 @@
 # Authoring helper: builds the MediNavi knowledge base JSON that is embedded in Newdiagnosis.html.
 import json, sys
 
-KB = {"version": "2026.12-3", "fitTriage": 60}  # fitTriage: 응급도를 1순위 질환에 맞출 적합도 기준 (공공 데이터를 쓰면 아래에서 다시 정함)
+KB = {"version": "2026.12-4", "fitTriage": 60}  # fitTriage: 응급도를 1순위 질환에 맞출 적합도 기준 (공공 데이터를 쓰면 아래에서 다시 정함)
 
 KB["ages"] = [
     {"id": "u20", "label": "20대 이하"},
@@ -136,6 +136,13 @@ KB["symptoms"] = {
         s("suicidal", "죽고 싶거나 자해하고 싶은 생각", E, "지금 혼자 견디지 않으셔도 됩니다. 자살예방상담전화 109(24시간) 또는 119로 바로 도움을 요청하세요."),
     ],
 }
+# 질환 넓히기 묶음(tools/kb_more.py, 2026-12): 새 증상 · 질환 · 맞춤 질문 · 화면용 표를 한곳에서 가져와 아래 표마다 합친다
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kb_more as _MORE  # noqa: E402
+for _r, _items in _MORE.SYMPTOMS.items():
+    KB["symptoms"][_r] += [s(*_x) for _x in _items]
+_MORE_IDS = [_r["args"]["id"] for _r in _MORE.CONDITIONS]
 
 KB["onsets"] = [
     {"id": "sudden", "label": "갑자기 시작(몇 분 ~ 몇 시간 만에)", "short": "어느 순간 확", "desc": "시작된 순간이 기억나요"},
@@ -280,7 +287,7 @@ KB["keywords"] = [
     kw(["대상포진", "띠 모양", "띠처럼"], "sym", "band_rash"),
     kw(["발진", "가려워", "가렵", "가려움", "간지러", "붉은 반점", "피부가 빨", "뾰루지"], "sym", "rash"),
     kw(["두드러기", "부풀어 오르", "모기 물린 것처럼"], "sym", "hives"),
-    kw(["입술이 부", "혀가 부", "얼굴이 붓", "아나필락시스"], "sym", "swelling_face"),
+    kw(["입술이 부었", "입술이 붓", "입술이 부어", "입술이 퉁퉁", "혀가 부", "얼굴이 붓", "아나필락시스"], "sym", "swelling_face"),
     kw(["무좀", "각질", "발가락 사이", "사타구니가 가려"], "sym", "itch_scaly"),
     kw(["배뇨통", "소변 볼 때", "소변볼 때", "오줌 눌 때", "소변이 자주", "잔뇨", "방광염"], "sym", "dysuria"),
     kw(["혈뇨", "소변에 피", "소변이 빨", "오줌에 피", "콜라색 소변"], "sym", "hematuria"),
@@ -305,6 +312,8 @@ KB["keywords"] = [
     kw(["체중 감소", "살이 빠", "체중이 줄", "몸무게가 줄", "살이 쭉"], "risk", "weight_loss"),
     kw(["식은땀", "밤에 땀"], "risk", "night_sweats"),
 ]
+
+KB["keywords"] += [kw(*_k) for _k in _MORE.KEYWORDS]
 
 def c(id, name, region, desc, dept, tests, sym, base=0, dur=None, risk=None, find=None, chronic=None,
       age=None, sex=None, onset=None, course=None, preg=None, kwd=None, urgency="routine", sexOnly=None, requires=None):
@@ -550,10 +559,11 @@ KB["conditions"] = [
       "장시간 같은 자세나 과사용으로 근육이 뭉치고 누르면 아픈 부위가 생깁니다.",
       "재활의학과 · 정형외과 · 가정의학과", ["대개 추가 검사 불필요"],
       {"muscle": 4, "neck_shoulder": 4, "chestwall_pain": 1}, dur={"subacute": 1, "chronic": 1}, kwd={"컴퓨터": 2, "자세": 1, "운동 후": 2}),
-    c("fracture", "골절 · 인대 손상", "msk",
+    c("fracture", "골절(뼈에 금이 가거나 부러짐)", "msk",
       "외상 후 붓기·변형·체중 부하 어려움이 있으면 영상 검사로 골절을 확인해야 합니다.",
       "정형외과 · 응급의학과", ["X-선", "필요 시 CT · MRI"],
-      {"trauma": 7, "joint_swelling": 1}, age={"70p": 2}, urgency=U),
+      {"trauma": 7, "joint_swelling": 1}, age={"70p": 2}, urgency=U,
+      kwd={"못 걷": 2, "걸을 수가 없": 2, "디딜 수가 없": 2, "디딜 수 없": 2, "뚝 소리": 1.5, "뼈가": 1}),
 
     c("frozen_shoulder", "오십견(유착성 관절낭염) · 회전근개 질환", "msk",
       "어깨 관절 주머니가 굳거나 어깨 힘줄이 닳아, 팔을 들어 올리거나 뒤로 돌릴 때 아프고 밤에 심해지는 경우가 많습니다.",
@@ -809,6 +819,12 @@ KB["conditions"] += [
       age={"u20": -1, "50_60": 1, "70p": 1}, dur={"acute": -1, "subacute": 1, "chronic": 1}, urgency="soon"),
 ]
 # 통증 세기 · 위험 신호가 하나도 없는지(calm)에 따른 가중치: 큰 문제 없음 쪽 후보를 가리는 데 쓴다
+KB["conditions"] += [c(**_r["args"]) for _r in _MORE.CONDITIONS]
+for _c in KB["conditions"]:
+    for _k, _w in _MORE.COND_SYM_ADD.get(_c["id"], {}).items():
+        _c["sym"][_k] = _w
+assert len({x["id"] for x in KB["conditions"]}) == len(KB["conditions"])
+
 KB["nrsBands"] = [{"id": "low", "label": "약함(0~3점)", "max": 3}, {"id": "mid", "label": "중간(4~6점)", "max": 6}, {"id": "high", "label": "심함(7~10점)", "max": 10}]
 KB["calmLabels"] = {"yes": "위험 신호 · 위험 인자 없음", "no": "위험 신호나 위험 인자가 있음"}
 NRS_CALM = {
@@ -821,6 +837,9 @@ NRS_CALM = {
     "appendicitis": ({"low": -1.5, "high": 1}, {"yes": -0.5}), "acs": ({"low": -1}, None), "pancreatitis": ({"low": -2, "high": 1.5}, None),
     "stone": ({"low": -1.5, "high": 1.5}, None), "sah": ({"low": -2}, None), "testis": ({"high": 1}, None),
 }
+for _r in _MORE.CONDITIONS:
+    if _r["nrs"] or _r["calm"]:
+        NRS_CALM[_r["args"]["id"]] = (_r["nrs"], _r["calm"])
 for _c in KB["conditions"]:
     if _c["id"] in NRS_CALM:
         _n, _k = NRS_CALM[_c["id"]]
@@ -991,6 +1010,11 @@ FOLLOWUPS = [
     f("s_pale", "얼굴이 창백하고 계단을 오르면 숨이 차거나 어지럽나요?", {"anemia": 5, "thyroid": -1}),
     f("s_heavy_period", "생리량이 많은 편인가요?", {"anemia": 4}, sex="f"),
 ]
+FOLLOWUPS += [f(*_q) for _q in _MORE.FOLLOWUPS]
+_fq = {q["id"]: q for q in FOLLOWUPS}
+assert len(_fq) == len(FOLLOWUPS)
+for _qid, _m in _MORE.FU_PATCH.items():
+    _fq[_qid]["w"].update(_m)
 _cids = {c["id"] for c in KB["conditions"]}
 for q in FOLLOWUPS:
     for cid in q["w"]:
@@ -1033,6 +1057,7 @@ SYM_UI = {
     "insomnia": ("잠들기 힘듦", "🛌"), "snoring": ("코골이·숨 멈춤", "😪"), "fatigue": ("계속 피곤함", "🔋"), "anxiety": ("불안·걱정", "😟"),
     "panic": ("갑자기 숨 막힘", "😰"), "low_mood": ("우울·의욕 없음", "🌧️"), "cold_intol": ("추위·더위 탐", "🌡️"), "suicidal": ("죽고 싶은 생각", "🆘"),
 }
+SYM_UI.update(_MORE.SYM_UI)
 for _r, _items in KB["symptoms"].items():
     for _s in _items:
         _s["short"], _s["icon"] = SYM_UI[_s["id"]]
@@ -1107,6 +1132,15 @@ for _sid, _adds in {"eye": ["eye_dry", "eyelid_lump", "floaters", "blur_slow"], 
                     "buttock": ["anal_pain"], "foot": ["itch_scaly"], "toe": ["itch_scaly"], "skin": ["itch_scaly"],
                     "whole": ["thirst"], "mind": ["thirst"]}.items():
     next(x for x in KB["spots"] if x["id"] == _sid)["syms"].extend(_adds)
+for _sid, _adds in _MORE.SPOT_ADDS.items():
+    _sx = next(x for x in KB["spots"] if x["id"] == _sid)["syms"]
+    _sx.extend([_a for _a in _adds if _a not in _sx])
+for _sid, _drops in _MORE.SPOT_DROP.items():  # 눈은 고를 게 많아져서 덜 쓰는 것을 뺀다(글로 쓰면 그대로 알아듣는다)
+    _sx = next(x for x in KB["spots"] if x["id"] == _sid)["syms"]
+    for _d in _drops:
+        _sx.remove(_d)
+# 여성 · 남성에게만 보이는 증상 (화면에서 성별에 맞게 거른다)
+KB["sexOnlySyms"] = {"period_pain": "f", "vag_discharge": "f", "testis_pain": "m", **_MORE.SEX_ONLY}
 _all_syms = {x["id"]: r for r, items in KB["symptoms"].items() for x in items}
 _zone_ids = [z["id"] for z in KB["zones"]]
 _region_ids = {r["id"] for r in KB["regions"]}
@@ -1160,6 +1194,7 @@ KB["organs"] = [
     {"id": "skin", "label": "피부"}, {"id": "eye", "label": "눈"}, {"id": "jaw", "label": "턱 · 치아"}, {"id": "pancreas", "label": "췌장"},
     {"id": "spot", "label": "아픈 곳"},
 ]
+ORGAN.update({_r["args"]["id"]: _r["organ"] for _r in _MORE.CONDITIONS})
 _organ_ids = [o["id"] for o in KB["organs"]]
 for c in KB["conditions"]:
     assert ORGAN[c["id"]] in _organ_ids, c["id"]
@@ -1186,6 +1221,7 @@ SINCE = {
     "meniscus": {"today": 1, "d1_2": 1, "d3_6": 1}, "costochondritis": {"d3_6": 1, "w1_3": 1}, "dental": {"d1_2": 1, "d3_6": 1},
     "frozen_shoulder": {"today": -2, "d1_2": -1, "w3_8": 1, "m2p": 1}, "plantar_fasciitis": {"today": -1, "w3_8": 1},
 }
+SINCE.update({_r["args"]["id"]: _r["since"] for _r in _MORE.CONDITIONS if _r["since"]})
 _since_ids = {x["id"] for x in KB["since"]}
 for c in KB["conditions"]:
     if c["id"] in SINCE:
@@ -1219,6 +1255,8 @@ SHORT = {
     "testis": "고환 통증(꼬임 확인)", "incontinence": "요실금 · 과민성 방광", "vaginitis": "질염", "hemorrhoid": "치질",
     "fungal": "무좀 · 곰팡이 피부염", "diabetes": "당뇨병 의심",
 }
+SHORT.update({_r["args"]["id"]: _r["short"] for _r in _MORE.CONDITIONS})
+SHORT["fracture"] = "골절"  # 인대만 다친 '삠'은 따로 있다(발목 · 손목 · 목 · 등)
 assert set(SHORT) == {c["id"] for c in KB["conditions"]}
 for c in KB["conditions"]:
     c["short"] = SHORT[c["id"]]
@@ -1280,7 +1318,12 @@ SPOT = {
     "incontinence": {"suprapubic": 2}, "vaginitis": {"groin": 1.5, "suprapubic": 1}, "hemorrhoid": {"buttock": 2.5},
     "fungal": {"foot": 2, "toe": 2, "groin": 1.5, "skin": 1}, "diabetes": {"whole": 1, "mind": 0.5},
 }
+SPOT.update({_r["args"]["id"]: _r["spot"] for _r in _MORE.CONDITIONS if _r["spot"]})
 _spot_ids = {x["id"] for x in KB["spots"]}
+for _cid, _ok in _MORE.SITE_ONLY.items():  # 한 자리에만 생기는 다침은 다른 자리를 고르면 감점
+    assert set(_ok) <= _spot_ids, _cid
+    for _sid in sorted(_spot_ids - set(_ok)):
+        SPOT[_cid].setdefault(_sid, _MORE.SITE_PENALTY)
 
 # ---------------- 찍은 점의 세부 위치 (화면에는 안 보이고 결과지 · 점수에 쓴다) ----------------
 # 3D 인체에서 찍은 점마다 부위(spot) · 좌우(side) 외에 면(face) · 높이(level) · 치우침(lean)을 안에서 분류한다.
@@ -1322,6 +1365,7 @@ DETAIL = {
     "sinusitis": {"head_front.lower": 1}, "tension": {"head_back.lower": 1, "head_front.top": 0.5},
     "costochondritis": {"chest_c.upper": 0.5}, "myalgia": {"shoulder.top": 1, "upper_back.upper": 0.5},
 }
+DETAIL.update({_r["args"]["id"]: _r["detail"] for _r in _MORE.CONDITIONS if _r["detail"]})
 # 아픈 양상 · 범위별 가중치
 PATTERN = {
     "appendicitis": {"moving": 2, "deep": 0.5}, "stone": {"moving": 1.5, "deep": 1, "point": -0.5},
@@ -1517,6 +1561,7 @@ KB["seriousGate"] = {"minEvidence": 2, "mult": 0.7, "reason": "이 병을 뒷받
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kb_info import INFO  # noqa: E402
+INFO.update({_r["args"]["id"]: _r["info"] for _r in _MORE.CONDITIONS})
 _cond_ids = {c["id"] for c in KB["conditions"]}
 assert set(INFO) == _cond_ids, sorted(set(INFO) ^ _cond_ids)
 for c in KB["conditions"]:
@@ -1524,6 +1569,7 @@ for c in KB["conditions"]:
     assert len(_s) == 3 and all((_w, _care, _go)), c["id"]
     c["info"] = {"what": _w, "signs": _s, "care": _care, "go": _go}
 from kb_treat import TREAT  # noqa: E402  병원 치료 · 회복 기간
+TREAT.update({_r["args"]["id"]: _r["treat"] for _r in _MORE.CONDITIONS})
 assert set(TREAT) == _cond_ids, sorted(set(TREAT) ^ _cond_ids)
 for c in KB["conditions"]:
     c["info"]["treat"], c["info"]["heal"] = TREAT[c["id"]]
@@ -1540,6 +1586,12 @@ for c in KB["conditions"]:
     i = c["id"]
     c["layer"] = ("muscle" if i in LAYER_MUSCLE else "nerve" if i in LAYER_NERVE else "skin" if i in LAYER_SKIN
                   else "mind" if i in LAYER_MIND else "organ")
+_ML = {_r["args"]["id"]: _r["layer"] for _r in _MORE.CONDITIONS}
+_layer_ids = {x["id"] for x in KB["layers"]}
+for c in KB["conditions"]:
+    if c["id"] in _ML:
+        assert _ML[c["id"]] in _layer_ids, c["id"]
+        c["layer"] = _ML[c["id"]]
 
 # ---------------- 공공 데이터: 심평원 실제 진료 환자 수로 기본 확률 · 나이 · 성별 점수 (tools/public_data) ----------------
 # hira_stats.json 이 있으면, KCD 코드를 붙인 질환은 손으로 정한 기본 점수(base · PREV)와 나이 · 성별 점수 대신

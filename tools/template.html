@@ -107,6 +107,9 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 .c3 .tile{font-size:13.5px;min-height:58px;padding:9px 5px;gap:4px;border-radius:11px}
 .c3 .tile .ic{font-size:20px}
 .c3 .tile .ck{top:5px;right:5px}
+/* 고를 증상이 12개 넘는 부위(눈 · 손 · 아랫배 등): 아이콘을 빼고 낮게 해서 한 화면에 들어오게 */
+.c3.dense .tile{min-height:50px;padding:7px 4px;gap:0;font-size:13px}
+.c3.dense .tile .ic{display:none}
 .st>*{opacity:0;animation:rise .44s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i,0) * 30ms + 90ms)}
 @keyframes rise{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 /* 아래 버튼 = 파랗게 빛나는 콘솔 버튼 */
@@ -757,7 +760,9 @@ __BODY3D_JS__
   var SIDE_KO = { left: "왼쪽", right: "오른쪽" };
   function spotName(id, side) { var x = spotById[id]; if (!x) return ""; return (x.lat && SIDE_KO[side] ? SIDE_KO[side] + " " : "") + x.label; }
   function spotShort(id, side) { var x = spotById[id]; if (!x) return ""; return (x.lat && SIDE_KO[side] ? SIDE_KO[side] + " " : "") + (x.short || x.label); }
-  var SEX_ONLY = { period_pain: "f", vag_discharge: "f", testis_pain: "m" }, NOPOINT = { skin: 1, mind: 1, whole: 1 };
+  var NOPOINT = { skin: 1, mind: 1, whole: 1 };
+  // 여성 · 남성에게만 보이는 증상 (KB 에서 읽는다; KB 는 시작할 때 채워진다)
+  function sexOk(id, sex) { var m = (KB && KB.sexOnlySyms) || { period_pain: "f", vag_discharge: "f", testis_pain: "m" }; return !(m[id] && m[id] !== sex); }
   function r3(v) { return v.map(function (x) { return Math.round(x * 1000) / 1000; }); }
   function ptsOf(a) { return a && Array.isArray(a.points) ? a.points.filter(function (pt) { return pt && pt.p; }) : []; }
   // 첫 번째(가장 아픈) 점: 3D 에 찍은 점, 목록으로 고른 부위면 그 부위 대표점
@@ -777,7 +782,7 @@ __BODY3D_JS__
   function symList(a) {
     var sp = spotById[a.spot] || byId(KB.zones, a.zone), ids = sp ? sp.syms.slice() : [];
     ptsOf(a).forEach(function (pt) { var x = spotById[pt.spot]; if (x) x.syms.forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); }); });
-    return ids.filter(function (id) { return !(SEX_ONLY[id] && SEX_ONLY[id] !== a.sex); }).map(findSym).filter(Boolean);
+    return ids.filter(function (id) { return sexOk(id, a.sex); }).map(findSym).filter(Boolean);
   }
   // 몇 곳을 표시했는지 (고르는 동안에는 부위 이름을 보여 주지 않는다)
   function markedLabel(a) {
@@ -1104,7 +1109,7 @@ __BODY3D_JS__
             var k = b.getAttribute("data-k"), had = !!(a.age && a.sex);
             a[k] = b.getAttribute("data-id");
             if (!needsPreg(a)) a.pregnancy = null;
-            if (k === "sex") a.symptoms = a.symptoms.filter(function (id) { return !(SEX_ONLY[id] && SEX_ONLY[id] !== a.sex); });
+            if (k === "sex") a.symptoms = a.symptoms.filter(function (id) { return sexOk(id, a.sex); });
             qa(el, '.tile[data-k="' + k + '"]').forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
             $("btnNext").disabled = !(a.age && a.sex);
             haptic();
@@ -1319,12 +1324,12 @@ __BODY3D_JS__
   // 고르는 동안에는 한 장기를 미리 칠하지 않는다: 누른 자리가 있으면 그 둘레 전체(피부 · 근육 · 신경 · 장기)를 살펴보는 모양
   function lookOrgan(a) { return selOf(a) ? "spot" : null; }
   VIEWS.symptoms = function (a) {
-    var list = symList(a), cols = list.length > 6 ? 3 : 2;
+    var list = symList(a), cols = list.length > 6 ? 3 : 2, dense = list.length > 12;
     return {
       title: "어떤 증상이 있나요?",
       help: "해당하는 걸 모두 눌러 주세요",
       stage: stageHtml(annHtml(), "sm", "증상 영상"),
-      html: '<div class="body af"><div class="grid st' + (cols === 3 ? " c3" : "") + '" style="--cols:' + cols + '">' +
+      html: '<div class="body af"><div class="grid st' + (cols === 3 ? " c3" : "") + (dense ? " dense" : "") + '" style="--cols:' + cols + '">' +
         list.map(function (s, i) { return tileHtml(s, a.symptoms.indexOf(s.id) !== -1, { multi: true, icon: s.icon, label: s.short || s.label, i: i }); }).join("") + '</div></div>',
       foot: '<button class="btn primary" id="btnNext" type="button"></button>',
       bind: function (el) {

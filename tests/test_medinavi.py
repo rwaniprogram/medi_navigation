@@ -259,6 +259,77 @@ class EngineTests(unittest.TestCase):
                 self.assertEqual(self.dx(**kw)["candidates"][0]["id"], cid)
         self.assertEqual(self.dx(**cases[8][1])["triage"]["level"], "urgent")  # 고환이 갑자기 아프면 당일
 
+    def test_expanded_conditions(self):  # 2026-12 질환 넓히기: 환자 수가 많던 34개 병이 대표 증상에서 1순위로 나온다
+        spot_region = {x["id"]: x["region"] for x in self.e.kb["spots"]}
+        cases = [
+            ('subconj_hem', {'age': 'u20', 'sex': 'f', 'zone': 'ent', 'spot': 'eye', 'side': 'right', 'symptoms': ['eye_blood'], 'nrs': 1, 'text': '렌즈를 빼다가 눈에 빨간 점이 생겼어요'}),
+            ('subconj_hem', {'age': '50_60', 'sex': 'm', 'zone': 'ent', 'spot': 'eye', 'side': 'left', 'symptoms': ['eye_blood', 'eye_red'], 'nrs': 0}),
+            ('keratitis', {'age': 'u20', 'sex': 'f', 'zone': 'ent', 'spot': 'eye', 'side': 'right', 'symptoms': ['eye_pain_vision', 'eye_red', 'photophobia'], 'nrs': 6, 'since': 'd1_2', 'text': '렌즈 끼고 잤더니 눈이 따갑고 눈물이 나요'}),
+            ('blepharitis', {'age': '50_60', 'sex': 'f', 'zone': 'ent', 'spot': 'eye', 'side': 'right', 'symptoms': ['eyelid_itch', 'eye_itch'], 'onset': 'gradual', 'duration': 'chronic', 'since': 'm2p', 'course': 'waxing', 'nrs': 2}),
+            ('refractive', {'age': '30_40', 'sex': 'm', 'zone': 'ent', 'spot': 'eye', 'side': 'right', 'symptoms': ['blur_focus'], 'onset': 'gradual', 'duration': 'subacute', 'since': 'w3_8', 'nrs': 1}),
+            ('macular', {'age': '70p', 'sex': 'm', 'zone': 'ent', 'spot': 'eye', 'side': 'left', 'symptoms': ['distort', 'blur_slow'], 'onset': 'gradual', 'duration': 'subacute', 'since': 'w3_8', 'nrs': 0}),
+            ('glaucoma', {'age': '50_60', 'sex': 'm', 'zone': 'ent', 'spot': 'eye', 'side': 'left', 'symptoms': ['vision_narrow'], 'onset': 'gradual', 'duration': 'chronic', 'since': 'm2p', 'nrs': 0}),
+            ('earwax', {'age': '30_40', 'sex': 'm', 'zone': 'ent', 'spot': 'ear', 'side': 'right', 'symptoms': ['ear_blocked'], 'since': 'd1_2', 'nrs': 1, 'text': '면봉으로 파고 나서 귀가 꽉 막혔어요'}),
+            ('hearing_loss', {'age': '70p', 'sex': 'm', 'zone': 'ent', 'spot': 'ear', 'side': 'right', 'symptoms': ['hearing_slow'], 'onset': 'gradual', 'duration': 'chronic', 'since': 'm2p', 'nrs': 0}),
+            ('nasal_block', {'age': '30_40', 'sex': 'm', 'zone': 'ent', 'spot': 'nose', 'symptoms': ['nose_block', 'nasal'], 'onset': 'gradual', 'duration': 'chronic', 'since': 'm2p', 'nrs': 2}),
+            ('voice', {'age': '30_40', 'sex': 'f', 'zone': 'ent', 'spot': 'throat', 'symptoms': ['hoarse'], 'onset': 'gradual', 'duration': 'subacute', 'since': 'w3_8', 'nrs': 2, 'text': '강의를 많이 해서 목이 쉬었어요'}),
+            ('pta', {'age': 'u20', 'sex': 'm', 'zone': 'ent', 'spot': 'throat', 'symptoms': ['throat_one', 'sore_throat'], 'risks': ['fever'], 'since': 'd3_6', 'course': 'worse', 'nrs': 8}),
+            ('covid', {'age': '30_40', 'sex': 'f', 'region': 'resp', 'zone': 'chest', 'spot': 'chest_c', 'symptoms': ['cough'], 'risks': ['fever'], 'since': 'd1_2', 'nrs': 4, 'text': '자가검사 키트 두 줄 나왔어요 코로나 같아요 냄새를 잘 못 맡겠어요'}),
+            ('skin_infect', {'age': 'u20', 'sex': 'm', 'zone': 'skin', 'spot': 'skin', 'symptoms': ['boil'], 'since': 'd3_6', 'nrs': 4}),
+            ('cellulitis', {'age': '50_60', 'sex': 'm', 'region': 'msk', 'zone': 'leg', 'spot': 'calf', 'side': 'left', 'symptoms': ['skin_hot'], 'risks': ['fever'], 'since': 'd1_2', 'course': 'worse', 'nrs': 6}),
+            ('herpes_labialis', {'age': '30_40', 'sex': 'f', 'zone': 'ent', 'spot': 'jaw', 'symptoms': ['lip_blister'], 'since': 'd1_2', 'nrs': 2, 'text': '피곤하면 입술이 부르터요'}),
+            ('seb_derm', {'age': '30_40', 'sex': 'm', 'zone': 'skin', 'spot': 'skin', 'symptoms': ['oily_scale'], 'onset': 'gradual', 'duration': 'chronic', 'since': 'm2p', 'course': 'waxing', 'nrs': 1}),
+            ('wart', {'age': 'u20', 'sex': 'm', 'region': 'msk', 'zone': 'arm', 'spot': 'hand', 'side': 'right', 'symptoms': ['wart'], 'onset': 'gradual', 'duration': 'subacute', 'since': 'w3_8', 'nrs': 0}),
+            ('ingrown', {'age': 'u20', 'sex': 'm', 'region': 'msk', 'zone': 'leg', 'spot': 'toe', 'side': 'right', 'symptoms': ['ingrown'], 'since': 'd3_6', 'nrs': 5}),
+            ('lymphadenitis', {'age': '30_40', 'sex': 'f', 'zone': 'ent', 'spot': 'throat', 'symptoms': ['node'], 'since': 'd3_6', 'nrs': 2, 'text': '감기 끝나고 목에 멍울이 만져져요'}),
+            ('sprain_ankle', {'age': 'u20', 'sex': 'm', 'region': 'msk', 'zone': 'leg', 'spot': 'ankle', 'side': 'right', 'symptoms': ['sprain', 'joint_swelling'], 'since': 'today', 'nrs': 5, 'text': '축구하다 발목을 접질렸어요'}),
+            ('sprain_hand', {'age': '30_40', 'sex': 'm', 'region': 'msk', 'zone': 'arm', 'spot': 'wrist', 'side': 'right', 'symptoms': ['sprain'], 'since': 'today', 'nrs': 4, 'text': '넘어지면서 손을 짚었어요'}),
+            ('neck_sprain', {'age': '30_40', 'sex': 'f', 'region': 'msk', 'zone': 'back', 'spot': 'neck_back', 'symptoms': ['sprain', 'neck_shoulder'], 'since': 'd1_2', 'nrs': 4, 'text': '교통사고로 뒤에서 받혔어요'}),
+            ('shoulder_disloc', {'age': 'u20', 'sex': 'm', 'region': 'msk', 'zone': 'arm', 'spot': 'shoulder', 'side': 'right', 'symptoms': ['dislocation', 'trauma'], 'since': 'today', 'nrs': 9}),
+            ('back_sprain', {'age': '30_40', 'sex': 'm', 'region': 'msk', 'zone': 'back', 'spot': 'upper_back', 'symptoms': ['sprain', 'muscle'], 'since': 'd1_2', 'nrs': 4}),
+            ('trigger', {'age': '50_60', 'sex': 'f', 'region': 'msk', 'zone': 'arm', 'spot': 'hand', 'side': 'right', 'symptoms': ['finger_catch'], 'onset': 'gradual', 'duration': 'subacute', 'since': 'w3_8', 'nrs': 3}),
+            ('cut', {'age': '30_40', 'sex': 'm', 'region': 'msk', 'zone': 'arm', 'spot': 'hand', 'side': 'left', 'symptoms': ['cut'], 'since': 'today', 'nrs': 4, 'text': '칼에 손가락이 베였어요 피가 계속 나요'}),
+            ('face_fx', {'age': 'u20', 'sex': 'm', 'zone': 'ent', 'spot': 'nose', 'symptoms': ['nose_hit'], 'since': 'today', 'nrs': 6, 'text': '농구하다 공에 코를 맞았어요 코피가 나요'}),
+            ('aub', {'age': '30_40', 'sex': 'f', 'zone': 'abdomen', 'spot': 'suprapubic', 'symptoms': ['heavy_period'], 'onset': 'gradual', 'duration': 'subacute', 'since': 'w3_8', 'nrs': 2}),
+            ('fibroid', {'age': '30_40', 'sex': 'f', 'zone': 'abdomen', 'spot': 'suprapubic', 'symptoms': ['heavy_period', 'period_pain'], 'onset': 'gradual', 'duration': 'chronic', 'since': 'm2p', 'nrs': 4, 'text': '검진에서 근종이 있다고 했어요'}),
+            ('amenorrhea', {'age': 'u20', 'sex': 'f', 'zone': 'abdomen', 'spot': 'suprapubic', 'symptoms': ['missed_period'], 'onset': 'gradual', 'duration': 'subacute', 'since': 'w3_8', 'nrs': 0}),
+            ('menopause', {'age': '50_60', 'sex': 'f', 'region': 'mind', 'zone': 'mind', 'spot': 'mind', 'symptoms': ['hot_flash', 'insomnia'], 'onset': 'gradual', 'duration': 'chronic', 'since': 'm2p', 'nrs': 2}),
+            ('breast', {'age': '30_40', 'sex': 'f', 'region': 'resp', 'zone': 'chest', 'spot': 'chest_side', 'side': 'left', 'symptoms': ['breast'], 'since': 'd3_6', 'course': 'waxing', 'nrs': 3, 'text': '생리 전에 가슴이 아파요'}),
+            ('urethritis', {'age': 'u20', 'sex': 'm', 'zone': 'abdomen', 'spot': 'suprapubic', 'symptoms': ['urethral', 'dysuria'], 'since': 'd3_6', 'nrs': 3}),
+            ('dementia', {'age': '70p', 'sex': 'f', 'region': 'mind', 'zone': 'mind', 'spot': 'mind', 'symptoms': ['memory'], 'onset': 'gradual', 'duration': 'chronic', 'since': 'm2p', 'nrs': 0}),
+        ]
+        for cid, kw in cases:
+            with self.subTest(cid=cid):
+                kw = dict(kw)
+                kw.setdefault("region", spot_region[kw["spot"]])
+                kw.setdefault("onset", "sudden")
+                kw.setdefault("duration", {"w3_8": "subacute", "m2p": "chronic"}.get(kw.get("since"), "acute"))
+                self.assertEqual(self.dx(**kw)["candidates"][0]["id"], cid)
+
+    def test_lens_red_spot_is_subconj(self):  # 렌즈를 빼다 흰자에 빨간 점: 결막하출혈, 대개 지켜봐도 됨
+        r = self.dx(age="u20", sex="f", zone="ent", spot="eye", side="right", region="ent", symptoms=["eye_blood"], since="today",
+                    onset="sudden", nrs=1, text="렌즈를 빼다가 눈에 빨간 점이 생겼어요")
+        self.assertEqual(r["candidates"][0]["id"], "subconj_hem")
+        self.assertEqual(r["triage"]["level"], "routine")
+        r = self.dx(age="u20", sex="f", zone="ent", spot="eye", side="right", region="ent", symptoms=["eye_pain_vision", "eye_red", "photophobia"],
+                    since="d1_2", onset="sudden", nrs=6, text="렌즈 끼고 잤더니 눈이 따갑고 눈물이 나요")
+        self.assertEqual(r["candidates"][0]["id"], "keratitis")  # 아프고 빛이 싫으면 각막염: 오늘 안과
+        self.assertEqual(r["triage"]["level"], "urgent")
+
+    def test_site_only_injuries(self):  # '삐끗'은 어디서나 쓰는 말: 허리를 골랐으면 발목 · 손목 삠이 나오지 않는다
+        r = self.dx(age="30_40", zone="back", spot="low_back", region="msk", symptoms=["low_back", "sprain"], since="today", onset="sudden",
+                    nrs=5, text="무거운 걸 들다가 허리를 삐끗했어요")
+        ids = [c["id"] for c in r["candidates"]]
+        self.assertEqual(ids[0], "lbp_mech")
+        self.assertNotIn("sprain_ankle", ids)
+        self.assertNotIn("sprain_hand", ids)
+
+    def test_chapped_lips_not_anaphylaxis(self):  # '입술이 부르텄어요'(물집)는 응급 '입술 · 혀 부음'이 아니다
+        r = self.dx(age="30_40", sex="f", zone="ent", spot="jaw", region="ent", symptoms=["lip_blister"], since="d1_2", nrs=2,
+                    text="피곤하면 입술이 부르터요")
+        self.assertEqual(r["red_flags"], [])
+        self.assertEqual(r["candidates"][0]["id"], "herpes_labialis")
+
     def test_history_from_text(self):  # 자유 서술의 과거력: 수술 받은 장기의 병은 빼고, 가족 이야기 · 부정은 구분한다
         rlq = dict(age="u20", zone="abdomen", spot="rlq", region="gi", symptoms=["rlq", "nausea"], since="today", duration="acute",
                    onset="sudden", course="worse", nrs=5)
