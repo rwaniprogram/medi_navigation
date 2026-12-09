@@ -356,7 +356,27 @@ textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--
 .hchip.k-chronic i,.hchip.k-surgery i{background:rgba(150,140,255,.16);color:#b9b2ff}
 .hchip.had{opacity:.62}
 .hnone{font-size:12.5px;color:var(--muted);line-height:1.5}
-@media (max-height:680px){textarea{min-height:96px}.heard .hc{max-height:64px}}
+.hchip.k-base i{background:rgba(59,130,246,.18);color:#8db8ff}
+/* 맨 앞 두 갈래: 글로 말하기 · 눌러서 답하기 */
+.btn.two{flex:1;flex-direction:column;gap:1px;line-height:1.2;padding:8px 8px}
+.btn.two small{font-size:11.5px;font-weight:600;opacity:.72}
+.btn.alt{color:#bff7f1;border-color:rgba(46,230,214,.55);background:linear-gradient(180deg,#0f2b2f,#0a1b1e);box-shadow:0 0 0 1px rgba(46,230,214,.18),0 0 16px rgba(46,230,214,.2),inset 0 1px 0 rgba(255,255,255,.08)}
+/* 글로 말하기: 알아들은 내용 */
+.s-story textarea{min-height:150px}
+.s-story .heard .hc{max-height:124px}
+/* 알아들은 내용 확인(접수증): 줄을 누르면 그 질문만 다시 */
+.slip{border:1px solid var(--line);border-radius:12px;background:var(--panel-2);overflow:hidden}
+.slip>*{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:7px 12px;border:0;border-bottom:1px dashed rgba(40,66,82,.7);background:none;color:var(--text);font:inherit;text-align:left}
+.slip>*:last-child{border-bottom:0}
+.slip button{cursor:pointer;transition:background .2s}
+.slip button:hover,.slip button:focus-visible{background:rgba(46,230,214,.06);outline:none}
+.slip .k{flex:none;width:74px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.slip .v{flex:1;min-width:0;font-size:14.5px;font-weight:800;line-height:1.35}
+.slip .v.na{color:var(--dim);font-weight:600;font-size:13px}
+.slip .ed{flex:none;font-size:11.5px;font-weight:700;color:var(--dim)}
+.slip button:hover .ed{color:var(--teal)}
+.tile .rl{font:800 20px/1 var(--mono);letter-spacing:.02em;color:var(--teal)}
+@media (max-height:680px){textarea{min-height:96px}.heard .hc{max-height:64px}.s-story textarea{min-height:120px}.s-story .heard .hc{max-height:96px}.slip>*{min-height:40px;padding:5px 12px}}
 .chip{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--teal-bg);color:var(--teal);font-weight:800;border:1px solid rgba(46,230,214,.3);animation:rise .3s ease}
 .chip.off{background:var(--panel-2);color:var(--muted);font-weight:600;border-color:var(--line)}
 /* 분석 = 콘솔 로그 */
@@ -703,7 +723,8 @@ __BODY3D_JS__
     set: function (k, v) { memStore[k] = v; try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
     del: function (k) { delete memStore[k]; try { localStorage.removeItem(k); } catch (e) {} }
   };
-  var state = { coLayer: null, server: false, answers: null, cur: null, trail: [], view: "intro", fuTrail: [], leaders: {}, busy: false, uid: "guest", flip: false, coOrgan: null, coTag: "", coSel: null };
+  var state = { coLayer: null, server: false, answers: null, cur: null, trail: [], view: "intro", fuTrail: [], leaders: {}, busy: false, uid: "guest", flip: false, coOrgan: null, coTag: "", coSel: null,
+    mode: "full", plan: null, storyText: "", storyHeard: 0, nrsKnown: false, fixQ: null }; // mode: full = 하나씩 눌러서, story = 글로 말하기
   var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var $ = function (id) { return document.getElementById(id); };
   function qa(el, sel) { return Array.prototype.slice.call(el.querySelectorAll(sel)); }
@@ -757,7 +778,7 @@ __BODY3D_JS__
   function shortName(c) { var k = condById[c.id]; return k && k.short ? k.short : c.name; }
 
   // ---------------- 아픈 곳(세부 부위) ----------------
-  var SIDE_KO = { left: "왼쪽", right: "오른쪽" };
+  var SIDE_KO = { left: "왼쪽", right: "오른쪽", both: "양쪽" };
   function spotName(id, side) { var x = spotById[id]; if (!x) return ""; return (x.lat && SIDE_KO[side] ? SIDE_KO[side] + " " : "") + x.label; }
   function spotShort(id, side) { var x = spotById[id]; if (!x) return ""; return (x.lat && SIDE_KO[side] ? SIDE_KO[side] + " " : "") + (x.short || x.label); }
   var NOPOINT = { skin: 1, mind: 1, whole: 1 };
@@ -771,13 +792,16 @@ __BODY3D_JS__
     var pts = ptsOf(a);
     if (pts.length) return { spot: pts[0].spot, side: pts[0].side || null, P: pts[0].p, N: pts[0].n || [0, 0, pts[0].p[2] >= 0 ? 1 : -1] };
     if (NOPOINT[a.spot] || !BD.SPOT_POS[a.spot]) return null;
-    return { spot: a.spot, side: a.side || null, P: BD.spotPos(a.spot, a.side), N: BD.spotN(a.spot, a.side) };
+    return { spot: a.spot, side: a.side || null, P: BD.spotPos(a.spot, a.side), N: BD.spotN(a.spot, a.side), said: a._list === "story" };
   }
   function pinsOf(a) {
     var pts = ptsOf(a), sp = a && a.spread || "palm";
     if (pts.length) return pts.map(function (pt, i) { return { p: pt.p, spread: sp, hot: i === 0 }; });
     var s = selOf(a);
-    return s ? [{ p: s.P, spread: "palm", hot: true }] : [];
+    if (!s) return [];
+    var out = [{ p: s.P, spread: "palm", hot: true }];
+    if (a.side === "both" && BD) { var q = BD.spotPos(a.spot, "right"); if (q) out.push({ p: q, spread: "palm", hot: true }); } // 양쪽: 반대쪽에도 핀
+    return out;
   }
   function symList(a) {
     var sp = spotById[a.spot] || byId(KB.zones, a.zone), ids = sp ? sp.syms.slice() : [];
@@ -789,7 +813,7 @@ __BODY3D_JS__
     var n = ptsOf(a).length;
     if (n) return n === 1 ? "1곳 표시" : n + "곳 표시";
     if (a && a.spot && NOPOINT[a.spot]) return byId(KB.zones, spotById[a.spot].zone).label;
-    return a && a.spot ? "목록에서 고름" : null;
+    return a && a.spot ? (a._list === "story" ? spotName(a.spot, a.side) || "글로 알려 줌" : "목록에서 고름") : null;
   }
 
   function freshAnswers() {
@@ -932,7 +956,7 @@ __BODY3D_JS__
   }
   function organHook() {
     var org = state.coOrgan, sel = state.coSel, P = null, name = "";
-    if (org === "spot" || !org) { if (sel) { P = sel.P; name = state.view === "result" ? spotShort(sel.spot, sel.side) + (state.coLayer ? " " + LAYER_TAG[state.coLayer] : "") : "누른 자리"; } }
+    if (org === "spot" || !org) { if (sel) { P = sel.P; name = state.view === "result" ? spotShort(sel.spot, sel.side) + (state.coLayer ? " " + LAYER_TAG[state.coLayer] : "") : sel.said ? "말한 자리" : "누른 자리"; } }
     else if (org !== "skin") { P = BD.organPos ? BD.organPos(org) : BD.ORGAN_POS[org]; name = organLabel[org] || ""; }
     var tag = org ? state.coTag : "아픈 곳";
     placeAnn(P, name ? '<small>' + esc(tag) + '</small>' + esc(name) : "", (org || "-") + "|" + name + "|" + tag, org && org !== "spot" ? 0.09 : 0.075);
@@ -981,19 +1005,47 @@ __BODY3D_JS__
 
   // ---------------- 질문 순서 ----------------
   var STAGES = [{ id: "reg", label: "접수" }, { id: "sym", label: "증상" }, { id: "vit", label: "측정" }, { id: "fin", label: "마무리" }, { id: "deep", label: "정밀 문진" }];
+  // need: 글로 말하기에서 이 답이 비어 있으면 꼭 묻는다 (글에서 알아들은 칸은 건너뛴다)
+  function isLat(a) { var x = a && a.spot && spotById[a.spot]; return !!(x && x.lat); }
   var STEPS = [
-    { id: "basic", stage: "reg" }, { id: "spot", stage: "sym" }, { id: "symptoms", stage: "sym" }, { id: "since", stage: "sym" },
-    { id: "onset", stage: "sym" }, { id: "course", stage: "sym" }, { id: "finding", stage: "sym", show: needsFinding },
+    { id: "story", stage: "reg", show: function () { return state.mode === "story"; } },
+    { id: "confirm", stage: "reg", show: function () { return state.mode === "story" && state.storyHeard > 0; } },
+    { id: "basic", stage: "reg", need: function (a) { return !(a.age && a.sex); } },
+    { id: "spot", stage: "sym", need: function (a) { return !a.spot; } },
+    { id: "side", stage: "sym", show: function (a) { return state.mode === "story" && isLat(a) && !ptsOf(a).length; }, need: function (a) { return isLat(a) && !a.side; } },
+    { id: "symptoms", stage: "sym", need: function (a) { return !a.symptoms.length; } },
+    { id: "since", stage: "sym", need: function (a) { return !a.since; } },
+    { id: "onset", stage: "sym", need: function (a) { return !a.onset; } }, { id: "course", stage: "sym", need: function (a) { return !a.course; } },
+    { id: "finding", stage: "sym", show: needsFinding },
     { id: "vitals", stage: "vit" }, { id: "risks", stage: "fin" }, { id: "history", stage: "fin" },
-    { id: "pregnancy", stage: "fin", show: needsPreg }, { id: "nrs", stage: "fin" }, { id: "text", stage: "fin" }
+    { id: "pregnancy", stage: "fin", show: needsPreg, need: function (a) { return !a.pregnancy; } }, { id: "nrs", stage: "fin" }, { id: "text", stage: "fin" }
   ];
   function stepById(id) { return byId(STEPS, id); }
-  function visible(st) { return !st.show || st.show(state.answers); }
+  function visible(st) {
+    if (st.show && !st.show(state.answers)) return false;
+    if (state.mode !== "story" || !state.plan || state.plan[st.id] !== false) return true;
+    return !!(st.need && st.need(state.answers)); // 글에서 알아들었어도 답이 비면(예: 성별을 바꿔 증상이 빠짐) 다시 묻는다
+  }
+  // 글로 말하기: 알아들은 칸은 건너뛰고, 위험 신호 · 과거력 · (필요하면) 폐 검진 · 임신은 그대로 묻는다. 측정값 · 더 적기는 건너뛴다.
+  function storyPlan(a) {
+    var p = { vitals: false, text: false, nrs: !state.nrsKnown };
+    STEPS.forEach(function (st) { if (st.need) p[st.id] = st.need(a); });
+    return p;
+  }
   function nextStepId(id) {
     for (var i = STEPS.indexOf(stepById(id)) + 1; i < STEPS.length; i++) if (visible(STEPS[i])) return STEPS[i].id;
     return null;
   }
   function goNext() {
+    if (state.cur === "nrs") state.nrsKnown = true;
+    if (state.fixQ) { // 확인 화면에서 한 줄만 고치는 중: 그 줄의 질문만 묻고 확인 화면으로 돌아간다
+      var q = state.fixQ.shift();
+      while (q === "side" && !(isLat(state.answers) && !state.answers.side)) q = state.fixQ.shift();
+      if (q) { state.trail.push(state.cur); state.cur = q; renderStep(1); return; }
+      state.fixQ = null;
+      while (state.trail.length && state.trail[state.trail.length - 1] !== "confirm") state.trail.pop();
+      state.trail.pop(); state.cur = "confirm"; renderStep(-1); return;
+    }
     var nx = nextStepId(state.cur);
     if (!nx) { startDeep(); return; }
     state.trail.push(state.cur); state.cur = nx; renderStep(1);
@@ -1006,11 +1058,18 @@ __BODY3D_JS__
     renderIntro(-1);
   }
   function startWizard() {
+    state.mode = "full"; state.plan = null; state.fixQ = null; state.storyText = ""; state.storyHeard = 0; state.nrsKnown = false;
     state.answers = freshAnswers(); state.trail = []; state.fuTrail = []; state.leaders = {}; state.flip = false;
-    state.cur = STEPS[0].id; renderStep(1);
+    state.cur = "basic"; renderStep(1);
   }
+  function startStory() { // 글로 말하기로 시작
+    state.mode = "story"; state.plan = null; state.fixQ = null; state.storyText = ""; state.storyHeard = 0; state.nrsKnown = false;
+    state.answers = freshAnswers(); state.trail = []; state.fuTrail = []; state.leaders = {}; state.flip = false;
+    state.cur = "story"; renderStep(1);
+  }
+  function startSame() { if (state.mode === "story") startStory(); else startWizard(); }
   function restart() {
-    var go = function () { startWizard(); };
+    var go = startSame;
     if (state.view === "result" || !state.answers || (!state.trail.length && state.view === "wizard")) { go(); return; }
     ask("지금까지의 답변을 지우고 처음부터 시작할까요?", "처음부터").then(function (ok) { if (ok) go(); });
   }
@@ -1039,9 +1098,12 @@ __BODY3D_JS__
   }
   function renderStep(dir) {
     state.view = "wizard";
-    var st = stepById(state.cur), a = state.answers, v = VIEWS[st.id](a);
+    var st = stepById(state.cur), a = state.answers;
+    if (state.mode === "story" && state.plan && state.plan[st.id] === false) state.plan[st.id] = true; // 한 번 보여 준 질문은 뒤로 가기에서도 보이게
+    var v = VIEWS[st.id](a);
     var vis = STEPS.filter(visible), i = vis.indexOf(st), same = vis.filter(function (s) { return s.stage === st.stage; }), si = same.indexOf(st);
-    var side = navHtml(st.stage, (si + 1) / same.length, "질문 " + (i + 1) + " / " + vis.length) + pinfoHtml(a) +
+    var right = st.id === "story" || st.id === "confirm" ? "글로 접수" : "질문 " + (i + 1) + " / " + vis.length;
+    var side = navHtml(st.stage, (si + 1) / Math.max(1, same.length), right) + pinfoHtml(a) +
       '<div class="q"><h2 id="qTitle" tabindex="-1">' + esc(v.title) + '</h2>' + (v.help ? '<p id="qHelp">' + esc(v.help) + '</p>' : "") + '</div>' +
       (v.html || "") + (v.foot ? '<div class="foot af">' + v.foot + '</div>' : "");
     var el = show('<div class="side">' + side + '</div>' + (v.stage || stageHtml(annHtml(), "amb", "참고 영상")), dir, "s-" + st.id);
@@ -1661,6 +1723,146 @@ __BODY3D_JS__
   };
   var HEARD_KIND = { sym: "증상", risk: "주의", finding: "검진", chronic: "앓는 병", surgery: "수술" };
 
+  // ---------------- 글로 말하기 (맨 앞 입구) ----------------
+  // 말하듯 쓴 글을 규칙 사전(KB.story + 자유 서술 사전)으로 읽어 답을 미리 채우고, 빠진 것만 하나씩 묻는다. 글은 이 기기 밖으로 나가지 않고 해석된다.
+  var STORY_KIND = { age: "나이", sex: "성별", spot: "아픈 곳", sym: "증상", since: "언제부터", onset: "시작", course: "경과", nrs: "통증", temp: "체온", risk: "주의", chronic: "앓는 병", surgery: "수술", preg: "임신" };
+  var PREG_SHORT = { yes: "임신 가능성 있음", no: "임신 아님", unknown: "임신 여부 모름" };
+  function shortTxt(t) { return String(t).split(/ · |\(/)[0].trim(); }
+  function storyAnswers(text, s) {
+    var a = freshAnswers(), lim = KB.vitalLimits && KB.vitalLimits.temp;
+    a.text = text;
+    ["age", "sex", "spot", "side", "zone", "region", "vague", "since", "duration", "onset", "course", "pregnancy"].forEach(function (k) { if (s[k] !== null && s[k] !== undefined) a[k] = s[k]; });
+    a.symptoms = s.symptoms.slice();
+    if (s.nrs !== null) a.nrs = s.nrs;
+    if (s.temp !== null && (!lim || (s.temp >= lim[0] && s.temp <= lim[1]))) a.vitals.temp = s.temp;
+    a.risks = s.risks.slice(); a.chronics = s.chronics.slice(); a.surgeries = s.surgeries.slice();
+    if (a.spot && !NOPOINT[a.spot]) a._list = "story"; // 점을 찍지 않고 고른 부위(목록으로 고른 것과 같게)
+    return a;
+  }
+  function storyChips(s) {
+    var out = [];
+    s.heard.forEach(function (h) {
+      var txt = null, k = h.k;
+      if (k === "age") txt = lab(KB.ages, h.id);
+      else if (k === "sex") txt = lab(KB.sexes, h.id);
+      else if (k === "spot") txt = spotShort(h.id, s.side);
+      else if (k === "sym") { var sy = findSym(h.id); txt = sy ? shortTxt(sy.short || sy.label) : null; }
+      else if (k === "since") txt = lab(KB.since, h.id);
+      else if (k === "onset") { var o = byId(KB.onsets, h.id); txt = o ? o.short : null; }
+      else if (k === "course") { var c = byId(KB.courses, h.id); txt = c ? c.short || c.label : null; }
+      else if (k === "nrs") txt = h.id + " / 10";
+      else if (k === "temp") txt = h.id + "도";
+      else if (k === "risk") txt = shortTxt(lab(KB.risks, h.id));
+      else if (k === "chronic") txt = shortTxt(lab(KB.chronics, h.id));
+      else if (k === "surgery") txt = lab(KB.surgeries, h.id);
+      else if (k === "preg") txt = PREG_SHORT[h.id];
+      if (!txt) return;
+      var cls = k === "sym" ? "sym" : k === "risk" ? "risk" : k === "chronic" || k === "surgery" ? "chronic" : "base";
+      out.push('<span class="hchip k-' + cls + '"><i>' + STORY_KIND[k] + '</i>' + esc(txt) + '</span>');
+    });
+    return out;
+  }
+  VIEWS.story = function (a) {
+    return {
+      title: "어디가 어떻게 아픈지 적어 주세요",
+      help: "말하듯 쓰면 알아들은 건 채우고, 빠진 것만 이어서 물어봐요",
+      html: '<div class="body mid af"><textarea id="storyText" maxlength="1000" rows="5" aria-label="증상 이야기" placeholder="예) 렌즈를 빼다가 오른쪽 눈 흰자에 빨간 점이 생겼어요. 아프진 않아요. 20대 여자예요."></textarea>' +
+        '<div class="heard" aria-live="polite"><div class="hh"><b>알아들은 내용</b><span class="cnt"><span id="txtCount">0</span>/1000</span></div><div class="hc" id="kwChips"></div></div></div>',
+      foot: '<button class="btn primary" id="btnNext" type="button" disabled></button>',
+      bind: function () {
+        var ta = $("storyText"), timer = 0, last = null, key = null;
+        ta.value = state.storyText || a.text || "";
+        function upd(live) {
+          var txt = ta.value.slice(0, 1000), s = ENGINE.story(txt), chips = storyChips(s), b = $("btnNext");
+          last = { text: txt, s: s, n: chips.length };
+          $("txtCount").textContent = txt.length;
+          $("kwChips").innerHTML = chips.length ? chips.join("") : '<span class="hnone">' + (txt.trim() ? "아직 알아들은 말이 없어요 · 아픈 곳과 느낌, 언제부터인지 적어 보세요" : "나이 · 아픈 곳 · 증상 · 언제부터 · 얼마나 아픈지를 적는 대로 바로 알아들어요") + '</span>';
+          b.disabled = !txt.trim();
+          b.textContent = !txt.trim() ? "증상을 적어 주세요" : chips.length ? chips.length + "가지 알아들었어요 · 다음" : "하나씩 물어보며 진행";
+          var k2 = s.spot + "|" + s.side, el = $("stage");
+          if (live && k2 !== key && el && el._vis) { // 넓은 화면: 알아들은 곳을 인체에 바로 짚어 준다
+            var tmp = storyAnswers(txt, s);
+            state.coSel = selOf(tmp); state.coOrgan = null;
+            setStage(state.coSel ? xrayOpts(tmp, null, 0.6) : introOpts({ spin: true }));
+          }
+          key = k2;
+        }
+        ta.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { upd(true); }, 140); });
+        upd(false);
+        $("btnNext").addEventListener("click", function () {
+          clearTimeout(timer); upd(false);
+          if (!last.text.trim()) return;
+          var flags = [];
+          if (last.text !== state.storyText || !state.plan) { // 글이 바뀌었을 때만 새로 채운다 (그대로면 이어서 한 답을 지키기)
+            state.answers = storyAnswers(last.text, last.s);
+            state.storyText = last.text; state.storyHeard = last.n; state.nrsKnown = last.s.nrs !== null;
+            // 눌러서 답할 때처럼 응급 신호(증상 · 체온 · 극심한 통증)는 바로 알린다
+            last.s.heard.forEach(function (h) { var sy = h.k === "sym" && findSym(h.id); if (sy && sy.flag) flags.push({ level: sy.flag, code: "sym:" + sy.id, title: sy.label, reason: sy.flagReason }); });
+            flags = flags.concat(vitalFlags(state.answers.vitals));
+            if (state.nrsKnown && state.answers.nrs >= 9) flags.push({ level: "urgent", code: "nrs", title: "NRS " + state.answers.nrs + "점의 극심한 통증·불편", reason: "견디기 어려운 극심한 통증은 원인과 관계없이 우선 진료가 필요합니다." });
+          }
+          state.plan = storyPlan(state.answers);
+          haptic(); goNext();
+          if (flags.length) showFlagModal(flags);
+        });
+      }
+    };
+  };
+  function storyRows(a) {
+    var sp = a.spot ? spotById[a.spot] : null, on = a.onset ? byId(KB.onsets, a.onset) : null, co = a.course ? byId(KB.courses, a.course) : null;
+    var syms = a.symptoms.map(function (id) { var x = findSym(id); return x ? shortTxt(x.short || x.label) : id; }), ex = [];
+    var temp = a.vitals && a.vitals.temp !== null && a.vitals.temp !== undefined ? a.vitals.temp : null;
+    if (temp !== null) ex.push("체온 " + temp + "도");
+    a.risks.forEach(function (id) { if (!(id === "fever" && temp !== null)) ex.push(shortTxt(lab(KB.risks, id))); });
+    a.chronics.forEach(function (id) { ex.push(shortTxt(lab(KB.chronics, id))); });
+    (a.surgeries || []).forEach(function (id) { ex.push(lab(KB.surgeries, id)); });
+    if (a.pregnancy) ex.push(PREG_SHORT[a.pregnancy]);
+    var rows = [
+      { k: "나이 · 성별", v: a.age && a.sex ? lab(KB.ages, a.age) + " · " + lab(KB.sexes, a.sex) : a.age ? lab(KB.ages, a.age) + " · 성별은?" : a.sex ? lab(KB.sexes, a.sex) + " · 나이는?" : null, go: ["basic"] },
+      { k: "아픈 곳", v: sp ? spotName(a.spot, a.side) + (sp.lat && !a.side ? " · 어느 쪽?" : "") : null, go: ["spot", "side"] },
+      { k: "증상", v: syms.length ? syms.slice(0, 3).join(" · ") + (syms.length > 3 ? " 외 " + (syms.length - 3) + "개" : "") : null, go: ["symptoms"] },
+      { k: "언제부터", v: a.since ? lab(KB.since, a.since) : null, go: ["since"] },
+      { k: "시작 · 경과", v: on || co ? (on ? on.short : "시작은?") + " → " + (co ? co.short || co.label : "경과는?") : null, go: ["onset", "course"] },
+      { k: "통증", v: state.nrsKnown ? a.nrs + " / 10" + (a.nrs === 0 ? " · 안 아파요" : "") : null, go: ["nrs"] }
+    ];
+    if (ex.length) rows.push({ k: "그 밖에", v: ex.slice(0, 4).join(" · ") + (ex.length > 4 ? " 외 " + (ex.length - 4) + "개" : ""), go: null });
+    return rows;
+  }
+  VIEWS.confirm = function (a) {
+    state.fixQ = null;
+    var rows = storyRows(a);
+    return {
+      title: "이렇게 알아들었어요",
+      help: "틀린 줄은 눌러서 고치고, 빈 줄은 이어서 물어볼게요",
+      html: '<div class="body mid af"><div class="slip st">' + rows.map(function (r, i) {
+        var inner = '<span class="k">' + esc(r.k) + '</span><span class="v' + (r.v ? "" : " na") + '">' + esc(r.v || "이어서 물어볼게요") + '</span>';
+        return r.go ? '<button type="button" data-go="' + r.go.join(",") + '" style="--i:' + i + '" aria-label="' + esc(r.k + " " + (r.v ? "고치기" : "답하기")) + '">' + inner + '<span class="ed" aria-hidden="true">' + (r.v ? "고치기 ›" : "›") + '</span></button>'
+          : '<div style="--i:' + i + '">' + inner + '</div>';
+      }).join("") + '</div></div>',
+      foot: '<button class="btn primary" id="btnNext" type="button">맞아요 · 이어서</button>',
+      bind: function (el) {
+        qa(el, "[data-go]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var g = b.getAttribute("data-go").split(",");
+            state.fixQ = g.slice(1); state.trail.push(state.cur); state.cur = g[0]; haptic(); renderStep(1);
+          });
+        });
+        $("btnNext").addEventListener("click", function () { state.plan = storyPlan(a); haptic(); goNext(); });
+      }
+    };
+  };
+  VIEWS.side = function (a) { // 글에서 '눈 · 귀 · 무릎'처럼 좌우가 있는 곳을 말했는데 어느 쪽인지 없을 때
+    var sp = spotById[a.spot] || {};
+    return {
+      title: "어느 쪽이에요?",
+      help: (sp.label ? sp.label + " · " : "") + "아픈 쪽을 골라 주세요",
+      html: '<div class="body mid af"><div class="grid st" style="--cols:3" role="radiogroup">' + [["right", "R", "오른쪽"], ["left", "L", "왼쪽"], ["both", "R+L", "양쪽"]].map(function (o, i) {
+        return '<button type="button" class="tile big sdt" data-id="' + o[0] + '" aria-pressed="' + (a.side === o[0]) + '" style="--i:' + i + '"><span class="ic rl" aria-hidden="true">' + o[1] + '</span><span>' + o[2] + '</span></button>';
+      }).join("") + '</div></div>',
+      bind: function (el) { bindSingle(el, ".sdt", function (id) { a.side = id; }); }
+    };
+  };
+
   // ---------------- 시작 화면 ----------------
   function renderIntro(dir) {
     state.view = "intro";
@@ -1668,11 +1870,13 @@ __BODY3D_JS__
       '<h1 id="qTitle" tabindex="-1" class="brandT" aria-label="메디내비"><span>메디내비</span><small aria-hidden="true">MEDI NAVI</small></h1>' +
       '<p class="tagline">어디가 · 어떻게 아픈지 정확하게 짚어 주는<br><b>스마트 의료 진단 서비스</b></p></div>' +
       '<ul class="feats af" aria-label="이렇게 진료해요">' + [["📍", "몸에서 아픈 곳 콕"], ["🩺", "맞춤 문진"], ["📋", "결과지 · 진료과"]].map(function (t) { return '<li><i aria-hidden="true">' + t[0] + '</i>' + t[1] + '</li>'; }).join("") + '</ul>' +
-      '<div class="foot af"><button class="btn primary" id="btnStart" type="button">진료 시작하기</button></div>' +
+      '<div class="foot af"><button class="btn alt two" id="btnStory" type="button"><b>✍️ 글로 말하기</b><small>문장으로 한 번에</small></button>' +
+      '<button class="btn primary two" id="btnStart" type="button"><b>진료 시작하기</b><small>하나씩 눌러서</small></button></div>' +
       '<p class="fine af">약 3분 · 진단이 아닌 진료 전 참고용이에요 · 응급이면 <a href="tel:119">119</a></p></div>' +
       stageHtml("", "intro", "인체 스캔", {}), dir || 1, "s-intro");
     use3d(introOpts({ spin: true, scan: true }), null);
     $("btnStart").addEventListener("click", startWizard);
+    $("btnStory").addEventListener("click", startStory);
     focusTitle();
   }
 
@@ -1924,7 +2128,7 @@ __BODY3D_JS__
     qa(el, "[data-info]").forEach(function (b) { b.addEventListener("click", function () { openInfo(r.candidates[+b.getAttribute("data-info")]); }); });
     $("btnNote").addEventListener("click", function () { openNote(r); });
     $("btnMore").addEventListener("click", function () { openDetails(rec); });
-    $("btnNew").addEventListener("click", startWizard);
+    $("btnNew").addEventListener("click", startSame);
     focusTitle();
   }
   function openNote(r) {

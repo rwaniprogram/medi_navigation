@@ -14,6 +14,7 @@
   var DISCLAIMER = "본 결과는 의학적 진단이 아니라 진료 전 참고용 정보입니다. 최종 진단과 치료는 반드시 의료진의 진찰을 통해 결정하세요.";
   var FU_ANS = ["yes", "no", "unsure"], FU_KO = { yes: "예", no: "아니오", unsure: "잘 모르겠어요" };
   var NEG_RE = /^[^.,!?\n]{0,6}?(없|아니|않|안 )/;
+  var WORDCH = /[가-힣a-z0-9]/; // 낱말을 이루는 글자: '^낱말'은 이 글자 뒤에서는 찾지 않는다 ('엉덩이가 아파요'의 '이가 아'는 치통이 아님)
 
   function inArr(arr, v) { return !!arr && arr.indexOf(v) !== -1; }
   function round2(x) { return Math.floor(x * 100 + 0.5) / 100; }
@@ -29,7 +30,7 @@
     var PD = KB.publicData || null;
     var FU = KB.followups || [], FUC = KB.fuConfig || { min: 3, max: 7, temp: 3, topK: 5, minGain: 0.5, stopShare: 92 }, fuById = {};
     FU.forEach(function (q) { fuById[q.id] = q; });
-    var zoneById = {}, sinceById = {}, spotById = {}, SIDE_KO = { left: "왼쪽", right: "오른쪽" };
+    var zoneById = {}, sinceById = {}, spotById = {}, SIDE_KO = { left: "왼쪽", right: "오른쪽", both: "양쪽" };
     (KB.zones || []).forEach(function (z) { zoneById[z.id] = z; });
     (KB.since || []).forEach(function (x) { sinceById[x.id] = x; });
     (KB.spots || []).forEach(function (x) { spotById[x.id] = x; });
@@ -79,11 +80,14 @@
     }
     function durationLabel(a) { return hasKey(sinceById, a.since) ? sinceById[a.since].label + "부터(" + durDesc(a.duration) + ")" : durLabel(a.duration); }
 
-    function textHas(text, word) {
-      var w = word.toLowerCase(), from = 0, i;
+    // orig · pos: 공백을 뺀 글에서 찾을 때, 찾은 자리를 원래 글의 자리로 돌려 '^낱말'의 낱말 시작을 원래 글에서 본다
+    function textHas(text, word, orig, pos) {
+      var head = word.charAt(0) === "^", w = (head ? word.slice(1) : word).toLowerCase(), from = 0, i;
+      if (!w) return false;
       while ((i = text.indexOf(w, from)) !== -1) {
-        if (!NEG_RE.test(text.substr(i + w.length, 8))) return true;
         from = i + 1;
+        if (head) { var j = pos ? pos[i] : i, src = pos ? orig : text; if (j > 0 && WORDCH.test(src.charAt(j - 1))) continue; }
+        if (!NEG_RE.test(text.substr(i + w.length, 8))) return true;
       }
       return false;
     }
@@ -91,12 +95,13 @@
     // 띄어쓰기를 다르게 써도 알아듣는다: '배아파요' = '배가 아파요'의 '배 아' 와 같이 공백을 뺀 글에서도 한 번 더 찾는다
     function squash(x) { return x.replace(/\s+/g, ""); }
     function extract(text) {
-      var t = (text || "").toLowerCase(), tn = squash(t), hits = [], seen = {};
+      var t = (text || "").toLowerCase(), tn = squash(t), hits = [], seen = {}, pos = [];
+      for (var q = 0; q < t.length; q++) if (!/\s/.test(t.charAt(q))) pos.push(q);
       KB.keywords.forEach(function (k) {
         for (var j = 0; j < k.words.length; j++) {
-          if (textHas(t, k.words[j]) || textHas(tn, squash(k.words[j].toLowerCase()))) {
+          if (textHas(t, k.words[j]) || textHas(tn, squash(k.words[j].toLowerCase()), t, pos)) {
             var key = k.kind + ":" + k.id;
-            if (!seen[key]) { seen[key] = 1; hits.push({ kind: k.kind, id: k.id, word: k.words[j] }); }
+            if (!seen[key]) { seen[key] = 1; hits.push({ kind: k.kind, id: k.id, word: k.words[j].replace(/^\^/, "") }); }
             break;
           }
         }
@@ -164,6 +169,156 @@
           }
         });
       });
+      return out;
+    }
+
+    // ---------------- 글로 말하기: 말하듯 쓴 글 → 답변 초안 (규칙 사전 KB.story + 자유 서술 사전 KB.keywords) ----------------
+    // 모르는 칸은 null 로 두고, 화면이 빠진 것만 묻는다. 증상은 고른 부위에서 고를 수 있는 것만 넣고 나머지는 글로 남긴다.
+    var ST = KB.story || null;
+    function findAll(t, word) { // '^낱말' = 낱말의 시작에서만 (예: '^이가' 는 '아이가' 에서 찾지 않음)
+      var head = word.charAt(0) === "^", w = (head ? word.slice(1) : word).toLowerCase(), out = [], from = 0, i;
+      if (!w) return out;
+      while ((i = t.indexOf(w, from)) !== -1) {
+        if (!head || i === 0 || !WORDCH.test(t.charAt(i - 1))) out.push({ i: i, n: w.length });
+        from = i + 1;
+      }
+      return out;
+    }
+    function bandOf(n) { return n < 30 ? "u20" : n < 50 ? "30_40" : n < 70 ? "50_60" : "70p"; }
+    function sinceOf(n, unit) {
+      if (unit === "시간") return "today";
+      if (unit === "일") return n <= 0 ? "today" : n <= 2 ? "d1_2" : n <= 6 ? "d3_6" : n <= 20 ? "w1_3" : n <= 59 ? "w3_8" : "m2p";
+      if (unit === "주" || unit === "주일") return n <= 3 ? "w1_3" : n <= 8 ? "w3_8" : "m2p";
+      if (unit === "달" || unit === "개월") return n <= 2 ? "w3_8" : "m2p";
+      return "m2p";
+    }
+    var SINCE_ORDER = ["today", "d1_2", "d3_6", "w1_3", "w3_8", "m2p"];
+    function story(text) {
+      var t = (text || "").toLowerCase().slice(0, 1000), out = { age: null, sex: null, spot: null, side: null, zone: null, region: null, vague: null,
+        symptoms: [], since: null, duration: null, onset: null, course: null, nrs: null, temp: null, risks: [], chronics: [], surgeries: [], pregnancy: null, heard: [] };
+      if (!ST || !t.trim()) return out;
+      function heard(k, w, id) { out.heard.push({ k: k, w: w, id: id }); }
+      function neg(j) { return NEG_RE.test(t.substr(j, 8)); }
+      var m, re, best;
+      // 나이: 25살 · 40세 · 30대 · 서른 · 고등학생 (먼저 나온 것)
+      best = null;
+      re = /(\d{1,3})\s*(살|세)|(\d)0\s*대/g;
+      while ((m = re.exec(t)) !== null) {
+        var band = m[1] ? bandOf(+m[1]) : bandOf(+m[3] * 10);
+        if (!best || m.index < best.i) best = { i: m.index, id: band, w: m[0] };
+      }
+      ST.ageWords.forEach(function (x) { findAll(t, x[0]).forEach(function (f) { if (!best || f.i < best.i) best = { i: f.i, id: x[1], w: x[0] }; }); });
+      if (best) { out.age = best.id; heard("age", best.w, best.id); }
+      // 성별 (바로 뒤에 '친구' 등이 오면 다른 사람 이야기)
+      best = null;
+      ["m", "f"].forEach(function (sx) {
+        ST.sexWords[sx].forEach(function (w) {
+          findAll(t, w).forEach(function (f) {
+            var after = t.substr(f.i + f.n, 4).replace(/^\s/, "");
+            if (ST.sexNotAfter.some(function (x) { return after.indexOf(x) === 0; })) return;
+            if (!best || f.i < best.i) best = { i: f.i, id: sx, w: w.replace(/^\^/, "") };
+          });
+        });
+      });
+      if (best) { out.sex = best.id; heard("sex", best.w, best.id); }
+      // 증상: 자유 서술 사전 그대로 (부정 · 띄어쓰기 처리 포함)
+      var hits = extract(text), symIds = [];
+      hits.forEach(function (h) { if (h.kind === "sym") symIds.push(h.id); });
+      // 아픈 곳: 가장 긴 낱말부터, 겹치지 않게
+      var found = [];
+      ST.parts.forEach(function (p) { p.words.forEach(function (w) { findAll(t, w).forEach(function (f) { found.push({ i: f.i, n: f.n, spot: p.spot, w: w.replace(/^\^/, "") }); }); }); });
+      found.sort(function (x, y) { return (y.n - x.n) || (x.i - y.i); });
+      var taken = [], parts = [];
+      found.forEach(function (f) {
+        if (!hasKey(spotById, f.spot) || taken.some(function (g) { return f.i < g.i + g.n && g.i < f.i + f.n; })) return;
+        taken.push(f); parts.push(f);
+      });
+      parts.sort(function (x, y) { return x.i - y.i; });
+      function cover(sp) { var n = 0, pos = 0; symIds.forEach(function (id) { var k = sp.syms.indexOf(id); if (k !== -1) { n++; pos += k; } }); return { n: n, pos: pos }; }
+      var pick = null, top = -Infinity;
+      parts.forEach(function (p, k) { // 말한 곳 중 말한 증상이 가장 많이 들어맞는 곳, 같으면 먼저 말한 곳
+        var c = cover(spotById[p.spot]), sc = c.n * 100 - k;
+        if (sc > top) { top = sc; pick = p; }
+      });
+      if (!pick && symIds.length) { // 아픈 곳을 말하지 않았으면 증상이 가장 많이 들어 있는 부위 (증상의 영역 · 목록 앞쪽 우선)
+        var reg = {};
+        symIds.forEach(function (id) { reg[symRegion[id]] = (reg[symRegion[id]] || 0) + 1; });
+        (KB.spots || []).forEach(function (sp, k) {
+          var c = cover(sp);
+          if (!c.n) return;
+          var sc = c.n * 100 + (reg[sp.region] || 0) * 10 - c.pos * 0.1 - k * 0.001;
+          if (sc > top) { top = sc; pick = { i: -1, n: 0, spot: sp.id, w: null }; }
+        });
+      }
+      if (pick) {
+        var sp = spotById[pick.spot];
+        out.spot = sp.id; out.zone = sp.zone; out.region = sp.region;
+        if (sp.id === "whole") out.vague = "whole";
+        if (sp.lat) { // 왼쪽 · 오른쪽 · 양쪽: 아픈 곳 낱말 바로 앞 10글자 안, 없으면 글 전체에서 하나뿐일 때
+          var sides = [], near = null;
+          Object.keys(ST.sides).forEach(function (sd) { ST.sides[sd].forEach(function (w) { findAll(t, w).forEach(function (f) { sides.push({ i: f.i, n: f.n, id: sd }); }); }); });
+          sides.forEach(function (s0) { if (pick.i >= 0 && s0.i < pick.i && s0.i >= pick.i - 10 && (!near || s0.i > near.i)) near = s0; });
+          if (!near) { var ids = []; sides.forEach(function (s0) { if (ids.indexOf(s0.id) === -1) ids.push(s0.id); }); if (ids.length === 1) near = sides[0]; }
+          if (near) out.side = near.id;
+        }
+        heard("spot", pick.w || "", sp.id);
+        var so = KB.sexOnlySyms || {};
+        symIds.forEach(function (id) { if (inArr(sp.syms, id) && !(out.sex && so[id] && so[id] !== out.sex)) out.symptoms.push(id); });
+      }
+      symIds.forEach(function (id) { heard("sym", "", id); });
+      // 언제부터: 말한 때 중 가장 오래된 것 (처음 아프기 시작한 때). '한 달에 한 번' · '어제까지는 괜찮' · '작년에 수술' 은 뺀다
+      var sinceK = -1, sinceW = null;
+      function sinceOk(i, n) {
+        var after = t.substr(i + n, 4);
+        if (ST.sinceNotAfter.some(function (x) { return after.indexOf(x) === 0; })) return false;
+        var near2 = t.substr(i, n + 16);
+        return !ST.sinceNotNear.some(function (x) { return near2.indexOf(x) !== -1; });
+      }
+      function useSince(id, w) { var k = SINCE_ORDER.indexOf(id); if (k > sinceK) { sinceK = k; sinceW = w; } }
+      re = /(\d{1,3})\s*(시간|일|주일|주|달|개월|년)\s*(전부터|전쯤부터|전|째|동안|부터|간|넘게|가까이|됐|되었|이상|정도|지났)/g;
+      while ((m = re.exec(t)) !== null) { if (sinceOk(m.index, m[0].length)) useSince(sinceOf(+m[1], m[2]), m[0]); }
+      ST.since.forEach(function (x) { x.words.forEach(function (w) { findAll(t, w).forEach(function (f) { if (sinceOk(f.i, f.n)) useSince(x.id, w); }); }); });
+      if (sinceK >= 0) { out.since = SINCE_ORDER[sinceK]; out.duration = sinceById[out.since].dur; heard("since", sinceW, out.since); }
+      // 시작 모양 · 경과: 먼저 나온 것 (뒤에 부정이 오면 뺌)
+      function first(map) {
+        var b = null;
+        Object.keys(map).forEach(function (id) { map[id].forEach(function (w) { findAll(t, w).forEach(function (f) { if (!neg(f.i + f.n) && (!b || f.i < b.i)) b = { i: f.i, id: id, w: w }; }); }); });
+        return b;
+      }
+      var on = first(ST.onset), co = first(ST.course);
+      if (on) { out.onset = on.id; heard("onset", on.w, on.id); }
+      if (co) { out.course = co.id; heard("course", co.w, co.id); }
+      // 얼마나 아픈지: 가장 센 표현, '10점 중 7점' 같은 숫자가 있으면 숫자
+      var nrs = null, nrsW = null;
+      ST.nrs.forEach(function (x) {
+        x.words.forEach(function (w) {
+          findAll(t, w).forEach(function (f) { if ((x.v === 0 || !neg(f.i + f.n)) && (nrs === null || x.v > nrs)) { nrs = x.v; nrsW = w; } });
+        });
+      });
+      if (/(통증|아프|아파|아픔|아픈)/.test(t)) {
+        re = /(\d{1,2})\s*점/g;
+        var num = null;
+        while ((m = re.exec(t)) !== null) { var rest = t.substr(m.index + m[0].length, 3).replace(/^\s/, ""); if (rest.indexOf("만점") === 0 || rest.indexOf("중") === 0) continue; if (+m[1] <= 10) num = m; }
+        if (num) { nrs = +num[1]; nrsW = num[0]; }
+      }
+      if (nrs !== null) { out.nrs = nrs; heard("nrs", nrsW, nrs); }
+      // 체온: 38.5도 · 39℃
+      m = /(3[4-9]|4[0-2])(\.\d)?\s*(도|℃)/.exec(t);
+      if (m) { out.temp = +(m[1] + (m[2] || "")); heard("temp", m[0], out.temp); }
+      // 위험 신호 · 앓는 병 · 수술: 자유 서술 사전과 과거력 규칙 그대로
+      var hx = history(text);
+      hits.forEach(function (h) { if (h.kind === "risk" && !inArr(out.risks, h.id)) out.risks.push(h.id); });
+      hx.risks.forEach(function (x) { if (!inArr(out.risks, x)) out.risks.push(x); });
+      if (out.temp !== null && out.temp >= 38 && !inArr(out.risks, "fever")) out.risks.push("fever");
+      out.risks.forEach(function (x) { heard("risk", "", x); });
+      out.chronics = hx.chronics.slice(); out.surgeries = hx.surgeries.slice();
+      out.chronics.forEach(function (x) { heard("chronic", "", x); });
+      out.surgeries.forEach(function (x) { heard("surgery", "", x); });
+      // 임신 (여성이거나 성별을 모를 때)
+      if (out.sex !== "m") {
+        var pg = first(ST.preg);
+        if (pg) { out.pregnancy = pg.id; heard("preg", pg.w, pg.id); }
+      }
       return out;
     }
 
@@ -501,7 +656,7 @@
       return L.join("\n");
     }
 
-    return { validate: validate, diagnose: diagnose, nextQuestion: nextQuestion, extract: extract, history: history, version: KB.version };
+    return { validate: validate, diagnose: diagnose, nextQuestion: nextQuestion, extract: extract, history: history, story: story, version: KB.version };
   }
 
   root.MediNaviEngine = { create: create };

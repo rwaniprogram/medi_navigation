@@ -347,6 +347,54 @@ class EngineTests(unittest.TestCase):
         self.assertFalse(r["triage"]["unsure"])  # 전형적인 감기는 그대로
         self.assertNotIn("메디내비 판단", r["note"])
 
+    def test_story_parsing(self):  # 글로 말하기: 말하듯 쓴 글 → 나이 · 성별 · 아픈 곳 · 좌우 · 증상 · 언제부터 · 통증 · 체온 · 과거력
+        st = self.e.story
+        r = st("렌즈를 빼다가 오른쪽 눈 흰자에 빨간 점이 생겼어요. 아프지는 않아요. 20대 여자예요")
+        self.assertEqual((r["age"], r["sex"], r["spot"], r["side"], r["zone"], r["symptoms"], r["nrs"]), ("u20", "f", "eye", "right", "ent", ["eye_blood"], 0))
+        r = st("30대 남자인데 어제부터 목이 아프고 열이 38.5도까지 나요. 기침도 조금 있어요")
+        self.assertEqual((r["age"], r["sex"], r["spot"], r["since"], r["duration"], r["temp"]), ("30_40", "m", "throat", "d1_2", "acute", 38.5))
+        self.assertIn("sore_throat", r["symptoms"])
+        self.assertIn("fever", r["risks"])
+        r = st("2년 전에 디스크 수술을 받았는데 3일 전부터 허리가 다시 아파요")
+        self.assertEqual((r["spot"], r["since"]), ("low_back", "d3_6"))  # '2년 전에 수술'은 시작 시점이 아니라 과거력
+        self.assertIn("op_spine", r["surgeries"])
+        self.assertEqual(st("어제까지는 괜찮았는데 오늘 아침부터 배가 아파요")["since"], "today")
+        self.assertEqual(st("딸꾹질이 이틀째 안 멈춰요")["since"], "d1_2")  # '안 멈춰요'는 시점의 부정이 아니다
+        r = st("한 달에 한 번 생리할 때마다 아랫배가 너무 아파요")
+        self.assertIsNone(r["since"])  # '한 달에 한 번' = 얼마나 자주
+        self.assertEqual((r["sex"], r["spot"]), ("f", "suprapubic"))
+        self.assertEqual(st("여자친구가 아파서요. 저는 남자고 기침이 나요")["sex"], "m")  # 다른 사람 이야기는 뺀다
+        self.assertEqual(st("70대 할머니인데 무릎이 시큰거려요")["sex"], "f")
+        self.assertIsNone(st("할머니 댁에 갔다가 넘어져서 손목을 다쳤어요")["sex"])
+        r = st("양쪽 눈이 가렵고 눈물이 나요")
+        self.assertEqual((r["spot"], r["side"]), ("eye", "both"))
+        r = st("무릎이 시큰거려요")
+        self.assertEqual((r["spot"], r["side"]), ("knee", None))  # 좌우를 말하지 않으면 화면이 묻는다
+        self.assertEqual(st("통증은 10점 만점에 7점 정도예요. 무릎이 아파요")["nrs"], 7)
+        r = st("갑자기 머리가 깨질 듯이 아파요. 평생 처음 겪는 두통이에요")
+        self.assertEqual((r["onset"], r["since"], r["nrs"], r["spot"]), ("sudden", None, 9, "head_front"))
+        self.assertIn("thunderclap", r["symptoms"])
+        r = st("속이 쓰리고 신물이 올라와요. 몇 달 됐어요")
+        self.assertEqual((r["spot"], r["since"], r["duration"]), ("epigastric", "m2p", "chronic"))
+        self.assertIsNone(st("아이가 아파요")["spot"])  # '아이가'의 '이가'를 이(치아)로 읽지 않는다
+        r = st("")
+        self.assertEqual((r["heard"], r["spot"], r["symptoms"]), ([], None, []))
+
+    def test_story_to_result(self):  # 글로 채운 답 + 화면이 이어서 물은 답 → 진단 (화면의 글로 말하기와 같은 흐름)
+        text = "렌즈를 빼다가 오른쪽 눈 흰자에 빨간 점이 생겼어요. 아프지는 않아요. 20대 여자예요"
+        s = self.e.story(text)
+        a = answers(age=s["age"], sex=s["sex"], zone=s["zone"], spot=s["spot"], side=s["side"], region=s["region"], symptoms=s["symptoms"],
+                    since="today", duration="acute", onset="sudden", course="same", finding=None, nrs=s["nrs"], text=text)
+        self.assertEqual(self.e.validate(a), [])
+        r = self.e.diagnose(a, "t")
+        self.assertEqual(r["candidates"][0]["id"], "subconj_hem")
+        self.assertFalse(r["triage"]["unsure"])
+        self.assertNotIn(r["triage"]["level"], ("emergency", "urgent"))
+        # 양쪽(both)도 올바른 좌우 값이다
+        a.update(side="both")
+        self.assertEqual(self.e.validate(a), [])
+        self.assertIn("양쪽 눈", self.e.diagnose(a, "t")["note"])
+
     def test_history_from_text(self):  # 자유 서술의 과거력: 수술 받은 장기의 병은 빼고, 가족 이야기 · 부정은 구분한다
         rlq = dict(age="u20", zone="abdomen", spot="rlq", region="gi", symptoms=["rlq", "nausea"], since="today", duration="acute",
                    onset="sudden", course="worse", nrs=5)
@@ -494,6 +542,35 @@ class EngineTests(unittest.TestCase):
         js_res = json.loads(out)
         py_res = [json.loads(json.dumps([self.e.diagnose(c, "t"), self.e.next_question(c)])) for c in cases]
         self.assertEqual(py_res, js_res)
+
+
+    def test_js_story_parity(self):  # 글로 말하기: 화면(engine.js)과 서버(server.py)가 같은 글을 똑같이 알아듣는다
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node 미설치")
+        import re
+        html = open(os.path.join(ROOT, "Newdiagnosis.html"), encoding="utf-8").read()
+        js = re.search(r'<script id="medinavi-engine">(.*?)</script>', html, re.S).group(1)
+        texts = ["렌즈를 빼다가 오른쪽 눈 흰자에 빨간 점이 생겼어요. 아프지는 않아요. 20대 여자예요",
+                 "30대 남자인데 어제부터 목이 아프고 열이 38.5도까지 나요. 기침도 조금 있어요",
+                 "축구하다가 왼쪽 발목을 접질렸는데 많이 붓고 걷기 힘들어요",
+                 "일주일 전부터 허리가 아프고 오른쪽 다리로 뻗치는 느낌이 있어요. 52살 남성",
+                 "갑자기 머리가 깨질 듯이 아파요. 평생 처음 겪는 두통이에요", "한 달에 한 번 생리할 때마다 아랫배가 너무 아파요",
+                 "2년 전에 디스크 수술을 받았는데 3일 전부터 허리가 다시 아파요", "속이 쓰리고 신물이 올라와요. 몇 달 됐어요",
+                 "딸꾹질이 이틀째 안 멈춰요", "여자친구가 아파서요. 저는 남자고 기침이 나요", "양쪽 눈이 가렵고 눈물이 나요. 봄마다 그래요",
+                 "손가락이 걸렸다가 딱 펴져요. 서서히 생겼어요. 60대 여성", "가슴이 조이듯 아프고 숨이 차요. 70대 할아버지예요",
+                 "소변 볼 때 따갑고 자주 마려워요. 이틀 됐어요", "우울하고 잠을 못 자요. 두 달째예요", "입술이 부르텄어요 피곤해서 그런가봐요",
+                 "통증은 10점 만점에 7점 정도예요. 무릎이 아파요", "39.2도 열이 나고 온몸이 쑤셔요", "아이가 아파요", "",
+                 "어제까지는 괜찮았는데 오늘 아침부터 배가 아파요 임신 중이에요", "당뇨 있고 고혈압약 먹어요. 최근에 쓸개 수술 했어요. 오른쪽 윗배가 아파요",
+                 "오른쪽 귀가 먹먹하고 잘 안 들려요 3주째", "왼쪽 옆구리가 갑자기 끊어질 듯 아프고 소변에 피가 나와요", "사타구니가 불룩 튀어나와요 남자 45세",
+                 "Eye RED 렌즈 2 일 전부터 왼쪽눈", "목 디스크가 있는데 뒷목이 뻐근하고 손이 저려요 몇 년 됐어요"]
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "e.js"), "w", encoding="utf-8").write(js)
+            open(os.path.join(d, "c.json"), "w", encoding="utf-8").write(json.dumps({"kb": self.e.kb, "t": texts}, ensure_ascii=False))
+            out = subprocess.check_output([node, "-e",
+                "const fs=require('fs');eval(fs.readFileSync('e.js','utf8'));const d=JSON.parse(fs.readFileSync('c.json','utf8'));"
+                "const E=globalThis.MediNaviEngine.create(d.kb);process.stdout.write(JSON.stringify(d.t.map(t=>E.story(t))))"], cwd=d)
+        self.assertEqual([json.loads(json.dumps(self.e.story(t))) for t in texts], json.loads(out))
 
 
 class PublicDataTests(unittest.TestCase):  # 공공 데이터 수집 · 정제(심평원 CSV) → 기본 확률

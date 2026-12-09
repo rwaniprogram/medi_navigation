@@ -67,9 +67,54 @@ UNSURE = ("잘 모르는 증상일 수 있어요", "입력한 내용과 꼭 맞�
 DISCLAIMER = "본 결과는 의학적 진단이 아니라 진료 전 참고용 정보입니다. 최종 진단과 치료는 반드시 의료진의 진찰을 통해 결정하세요."
 FU_ANS = ("yes", "no", "unsure")
 FU_KO = {"yes": "예", "no": "아니오", "unsure": "잘 모르겠어요"}
-SIDE_KO = {"left": "왼쪽", "right": "오른쪽"}
+SIDE_KO = {"left": "왼쪽", "right": "오른쪽", "both": "양쪽"}
 NOPOINT = ("skin", "mind", "whole")
 NEG_RE = re.compile(r"[^.,!?\n]{0,6}?(없|아니|않|안 )")
+# 글로 말하기(engine.js 의 story 와 같은 규칙). 숫자는 JS 의 \d 처럼 0-9 만 본다.
+WORDCH = re.compile(r"[가-힣a-z0-9]")
+STORY_AGE_RE = re.compile(r"([0-9]{1,3})\s*(살|세)|([0-9])0\s*대")
+STORY_SINCE_RE = re.compile(r"([0-9]{1,3})\s*(시간|일|주일|주|달|개월|년)\s*(전부터|전쯤부터|전|째|동안|부터|간|넘게|가까이|됐|되었|이상|정도|지났)")
+STORY_PAIN_RE = re.compile(r"(통증|아프|아파|아픔|아픈)")
+STORY_POINT_RE = re.compile(r"([0-9]{1,2})\s*점")
+STORY_TEMP_RE = re.compile(r"(3[4-9]|4[0-2])(\.[0-9])?\s*(도|℃)")
+SINCE_ORDER = ["today", "d1_2", "d3_6", "w1_3", "w3_8", "m2p"]
+
+
+def _band_of(n):
+    return "u20" if n < 30 else "30_40" if n < 50 else "50_60" if n < 70 else "70p"
+
+
+def _since_of(n, unit):
+    if unit == "시간":
+        return "today"
+    if unit == "일":
+        return "today" if n <= 0 else "d1_2" if n <= 2 else "d3_6" if n <= 6 else "w1_3" if n <= 20 else "w3_8" if n <= 59 else "m2p"
+    if unit in ("주", "주일"):
+        return "w1_3" if n <= 3 else "w3_8" if n <= 8 else "m2p"
+    if unit in ("달", "개월"):
+        return "w3_8" if n <= 2 else "m2p"
+    return "m2p"
+
+
+def _find_all(t, word):
+    """글 t 에서 낱말의 자리를 모두 찾는다. '^낱말' 은 낱말의 시작에서만('^이가' 는 '아이가' 에서 찾지 않음)."""
+    head = word[:1] == "^"
+    w = (word[1:] if head else word).lower()
+    out = []
+    if not w:
+        return out
+    start = 0
+    while True:
+        i = t.find(w, start)
+        if i == -1:
+            return out
+        if not head or i == 0 or not WORDCH.match(t[i - 1]):
+            out.append((i, len(w)))
+        start = i + 1
+
+
+def _strip_head(w):
+    return w[1:] if w[:1] == "^" else w
 
 
 def _num(x):
@@ -92,10 +137,11 @@ class Engine:
     def __init__(self, kb):
         self.kb = kb
         self.version = kb["version"]
-        self.sym_label, self.sym_flag = {}, {}
+        self.sym_label, self.sym_flag, self.sym_region = {}, {}, {}
         for region, items in kb["symptoms"].items():
             for s in items:
                 self.sym_label[s["id"]] = s["label"]
+                self.sym_region[s["id"]] = region
                 if s.get("flag"):
                     self.sym_flag[s["id"]] = s
         self.fu = kb.get("followups", [])
@@ -199,28 +245,37 @@ class Engine:
         return [x["id"] for x in lst]
 
     @staticmethod
-    def _text_has(text, word):
-        w = word.lower()
+    def _text_has(text, word, orig=None, pos=None):
+        """낱말이 부정 없이 나오는지. '^낱말'은 낱말의 시작에서만 (공백을 뺀 글이면 pos 로 원래 글의 자리를 본다)."""
+        head = word[:1] == "^"
+        w = (word[1:] if head else word).lower()
+        if not w:
+            return False
         start = 0
         while True:
             i = text.find(w, start)
             if i == -1:
                 return False
+            start = i + 1
+            if head:
+                j, src = (pos[i], orig) if pos is not None else (i, text)
+                if j > 0 and WORDCH.match(src[j - 1]):
+                    continue
             if not NEG_RE.match(text[i + len(w): i + len(w) + 8]):
                 return True
-            start = i + 1
 
     def extract(self, text):
         t = (text or "").lower()
         tn = re.sub(r"\s+", "", t)  # 띄어쓰기를 다르게 써도 알아듣는다
+        pos = [q for q, ch in enumerate(t) if not re.match(r"\s", ch)]  # 공백을 뺀 글의 자리 → 원래 글의 자리
         hits, seen = [], set()
         for k in self.kb["keywords"]:
             for word in k["words"]:
-                if self._text_has(t, word) or self._text_has(tn, re.sub(r"\s+", "", word.lower())):
+                if self._text_has(t, word) or self._text_has(tn, re.sub(r"\s+", "", word.lower()), t, pos):
                     key = k["kind"] + ":" + k["id"]
                     if key not in seen:
                         seen.add(key)
-                        hits.append({"kind": k["kind"], "id": k["id"], "word": word})
+                        hits.append({"kind": k["kind"], "id": k["id"], "word": _strip_head(word)})
                     break
         return hits
 
@@ -300,6 +355,215 @@ class Engine:
                         add(out[kind], e["id"])
                         add(out["words"], w)
                         break
+        return out
+
+    def story(self, text):
+        """글로 말하기: 말하듯 쓴 글 → 답변 초안. 모르는 칸은 None 으로 둔다 (tools/engine.js 의 story 와 같은 규칙)."""
+        t = (text or "").lower()[:1000]
+        out = {"age": None, "sex": None, "spot": None, "side": None, "zone": None, "region": None, "vague": None,
+               "symptoms": [], "since": None, "duration": None, "onset": None, "course": None, "nrs": None, "temp": None,
+               "risks": [], "chronics": [], "surgeries": [], "pregnancy": None, "heard": []}
+        ST = self.kb.get("story")
+        if not ST or not t.strip():
+            return out
+
+        def heard(k, w, id_):
+            out["heard"].append({"k": k, "w": w, "id": id_})
+
+        def neg(j):
+            return bool(NEG_RE.match(t[j:j + 8]))
+
+        # 나이: 25살 · 40세 · 30대 · 서른 · 고등학생 (먼저 나온 것)
+        best = None
+        for m in STORY_AGE_RE.finditer(t):
+            band = _band_of(int(m.group(1))) if m.group(1) is not None else _band_of(int(m.group(3)) * 10)
+            if best is None or m.start() < best[0]:
+                best = (m.start(), band, m.group(0))
+        for w, band in ST["ageWords"]:
+            for i, n in _find_all(t, w):
+                if best is None or i < best[0]:
+                    best = (i, band, w)
+        if best:
+            out["age"] = best[1]
+            heard("age", best[2], best[1])
+        # 성별 (바로 뒤에 '친구' 등이 오면 다른 사람 이야기)
+        best = None
+        for sx in ("m", "f"):
+            for w in ST["sexWords"][sx]:
+                for i, n in _find_all(t, w):
+                    after = re.sub(r"^\s", "", t[i + n:i + n + 4], count=1)
+                    if any(after.startswith(x) for x in ST["sexNotAfter"]):
+                        continue
+                    if best is None or i < best[0]:
+                        best = (i, sx, _strip_head(w))
+        if best:
+            out["sex"] = best[1]
+            heard("sex", best[2], best[1])
+        # 증상: 자유 서술 사전 그대로 (부정 · 띄어쓰기 처리 포함)
+        hits = self.extract(text)
+        sym_ids = [h["id"] for h in hits if h["kind"] == "sym"]
+        # 아픈 곳: 가장 긴 낱말부터, 겹치지 않게
+        found = []
+        for p in ST["parts"]:
+            for w in p["words"]:
+                for i, n in _find_all(t, w):
+                    found.append({"i": i, "n": n, "spot": p["spot"], "w": _strip_head(w)})
+        found.sort(key=lambda f: (-f["n"], f["i"]))
+        taken = []
+        for f in found:
+            if f["spot"] not in self.spot_by_id or any(f["i"] < g["i"] + g["n"] and g["i"] < f["i"] + f["n"] for g in taken):
+                continue
+            taken.append(f)
+        parts = sorted(taken, key=lambda f: f["i"])
+
+        def cover(sp):
+            n = pos = 0
+            for id_ in sym_ids:
+                if id_ in sp["syms"]:
+                    n += 1
+                    pos += sp["syms"].index(id_)
+            return n, pos
+
+        pick, top = None, -math.inf
+        for k, p in enumerate(parts):  # 말한 곳 중 말한 증상이 가장 많이 들어맞는 곳, 같으면 먼저 말한 곳
+            sc = cover(self.spot_by_id[p["spot"]])[0] * 100 - k
+            if sc > top:
+                top, pick = sc, p
+        if pick is None and sym_ids:  # 아픈 곳을 말하지 않았으면 증상이 가장 많이 들어 있는 부위
+            reg = {}
+            for id_ in sym_ids:
+                r = self.sym_region.get(id_)
+                reg[r] = reg.get(r, 0) + 1
+            for k, sp in enumerate(self.kb.get("spots", [])):
+                n, pos = cover(sp)
+                if not n:
+                    continue
+                sc = n * 100 + reg.get(sp["region"], 0) * 10 - pos * 0.1 - k * 0.001
+                if sc > top:
+                    top, pick = sc, {"i": -1, "n": 0, "spot": sp["id"], "w": None}
+        if pick is not None:
+            sp = self.spot_by_id[pick["spot"]]
+            out["spot"], out["zone"], out["region"] = sp["id"], sp["zone"], sp["region"]
+            if sp["id"] == "whole":
+                out["vague"] = "whole"
+            if sp.get("lat"):  # 왼쪽 · 오른쪽 · 양쪽: 아픈 곳 낱말 바로 앞 10글자 안, 없으면 글 전체에서 하나뿐일 때
+                sides, near = [], None
+                for sd, words in ST["sides"].items():
+                    for w in words:
+                        for i, n in _find_all(t, w):
+                            sides.append({"i": i, "n": n, "id": sd})
+                for s0 in sides:
+                    if pick["i"] >= 0 and pick["i"] - 10 <= s0["i"] < pick["i"] and (near is None or s0["i"] > near["i"]):
+                        near = s0
+                if near is None:
+                    ids = []
+                    for s0 in sides:
+                        if s0["id"] not in ids:
+                            ids.append(s0["id"])
+                    if len(ids) == 1:
+                        near = sides[0]
+                if near is not None:
+                    out["side"] = near["id"]
+            heard("spot", pick["w"] or "", sp["id"])
+            so = self.kb.get("sexOnlySyms") or {}
+            for id_ in sym_ids:
+                if id_ in sp["syms"] and not (out["sex"] and so.get(id_) and so.get(id_) != out["sex"]):
+                    out["symptoms"].append(id_)
+        for id_ in sym_ids:
+            heard("sym", "", id_)
+        # 언제부터: 말한 때 중 가장 오래된 것. '한 달에 한 번' · '어제까지는 괜찮' · '작년에 수술' 은 뺀다
+        sv = {"k": -1, "w": None}
+
+        def since_ok(i, n):
+            after = t[i + n:i + n + 4]
+            if any(after.startswith(x) for x in ST["sinceNotAfter"]):
+                return False
+            near2 = t[i:i + n + 16]
+            return not any(x in near2 for x in ST["sinceNotNear"])
+
+        def use_since(id_, w):
+            k = SINCE_ORDER.index(id_) if id_ in SINCE_ORDER else -1
+            if k > sv["k"]:
+                sv["k"], sv["w"] = k, w
+
+        for m in STORY_SINCE_RE.finditer(t):
+            if since_ok(m.start(), len(m.group(0))):
+                use_since(_since_of(int(m.group(1)), m.group(2)), m.group(0))
+        for x in ST["since"]:
+            for w in x["words"]:
+                for i, n in _find_all(t, w):
+                    if since_ok(i, n):
+                        use_since(x["id"], w)
+        if sv["k"] >= 0:
+            out["since"] = SINCE_ORDER[sv["k"]]
+            out["duration"] = self.since_by_id[out["since"]]["dur"]
+            heard("since", sv["w"], out["since"])
+
+        # 시작 모양 · 경과 · 임신: 먼저 나온 것 (뒤에 부정이 오면 뺌)
+        def first(mp):
+            b = None
+            for id_, words in mp.items():
+                for w in words:
+                    for i, n in _find_all(t, w):
+                        if not neg(i + n) and (b is None or i < b["i"]):
+                            b = {"i": i, "id": id_, "w": w}
+            return b
+
+        on, co = first(ST["onset"]), first(ST["course"])
+        if on:
+            out["onset"] = on["id"]
+            heard("onset", on["w"], on["id"])
+        if co:
+            out["course"] = co["id"]
+            heard("course", co["w"], co["id"])
+        # 얼마나 아픈지: 가장 센 표현, '10점 중 7점' 같은 숫자가 있으면 숫자
+        nrs, nrs_w = None, None
+        for x in ST["nrs"]:
+            for w in x["words"]:
+                for i, n in _find_all(t, w):
+                    if (x["v"] == 0 or not neg(i + n)) and (nrs is None or x["v"] > nrs):
+                        nrs, nrs_w = x["v"], w
+        if STORY_PAIN_RE.search(t):
+            num = None
+            for m in STORY_POINT_RE.finditer(t):
+                rest = re.sub(r"^\s", "", t[m.end():m.end() + 3], count=1)
+                if rest.startswith("만점") or rest.startswith("중"):
+                    continue
+                if int(m.group(1)) <= 10:
+                    num = m
+            if num is not None:
+                nrs, nrs_w = int(num.group(1)), num.group(0)
+        if nrs is not None:
+            out["nrs"] = nrs
+            heard("nrs", nrs_w, nrs)
+        # 체온: 38.5도 · 39℃
+        m = STORY_TEMP_RE.search(t)
+        if m:
+            v = float(m.group(1) + (m.group(2) or ""))
+            out["temp"] = int(v) if v.is_integer() else v
+            heard("temp", m.group(0), out["temp"])
+        # 위험 신호 · 앓는 병 · 수술: 자유 서술 사전과 과거력 규칙 그대로
+        hx = self.history(text)
+        for h in hits:
+            if h["kind"] == "risk" and h["id"] not in out["risks"]:
+                out["risks"].append(h["id"])
+        for x in hx["risks"]:
+            if x not in out["risks"]:
+                out["risks"].append(x)
+        if out["temp"] is not None and out["temp"] >= 38 and "fever" not in out["risks"]:
+            out["risks"].append("fever")
+        for x in out["risks"]:
+            heard("risk", "", x)
+        out["chronics"], out["surgeries"] = list(hx["chronics"]), list(hx["surgeries"])
+        for x in out["chronics"]:
+            heard("chronic", "", x)
+        for x in out["surgeries"]:
+            heard("surgery", "", x)
+        if out["sex"] != "m":  # 임신 (여성이거나 성별을 모를 때)
+            pg = first(ST["preg"])
+            if pg:
+                out["pregnancy"] = pg["id"]
+                heard("preg", pg["w"], pg["id"])
         return out
 
     def validate(self, a):
