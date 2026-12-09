@@ -9,6 +9,8 @@
     routine: { title: "경과 관찰 · 필요 시 외래", message: "증상이 가볍다면 휴식하며 경과를 지켜보세요. 악화되거나 새로운 증상이 생기면 진료를 받으세요." }
   };
   var MILD = { title: "큰 문제는 없어 보여요", message: "입력한 내용에서는 위험한 질환 신호가 보이지 않아요. 쉬면서 2~3일 지켜보고, 심해지거나 새 증상이 생기면 진료를 받으세요." };
+  // 잘 모르는 증상: 1순위 질환의 적합도가 낮으면(입력과 꼭 맞는 병이 없으면) 아는 척하지 않고 진료과를 안내한다
+  var UNSURE = { title: "잘 모르는 증상일 수 있어요", message: "입력한 내용과 꼭 맞는 병을 찾지 못했어요. 메디내비가 다루지 않는 병이거나 아직 증상이 뚜렷하지 않을 수 있어요. 가까운 시일(1~2주) 안에 {dept} 진찰을 받아 보고, 그 사이 심해지면 더 빨리 진료를 받으세요." };
   var DISCLAIMER = "본 결과는 의학적 진단이 아니라 진료 전 참고용 정보입니다. 최종 진단과 치료는 반드시 의료진의 진찰을 통해 결정하세요.";
   var FU_ANS = ["yes", "no", "unsure"], FU_KO = { yes: "예", no: "아니오", unsure: "잘 모르겠어요" };
   var NEG_RE = /^[^.,!?\n]{0,6}?(없|아니|않|안 )/;
@@ -69,6 +71,11 @@
       if (hasKey(PLACE, lk) || pt.level !== "mid") parts.push(placeLabel(lk));
       if (hasKey(leanById, pt.lean) && !sp.lat) parts.push(leanById[pt.lean].label);
       return (sp.lat && hasKey(SIDE_KO, pt.side) ? SIDE_KO[pt.side] + " " : "") + sp.label + (parts.length ? " (" + parts.join(" · ") + ")" : "");
+    }
+    function unsureDept(a) { // 잘 모르는 증상일 때 갈 진료과: 세부 부위(성별) → 세부 부위 → 큰 부위 → 영역
+      var m = KB.unsureDept || {}, keys = [a.spot + "." + a.sex, a.spot, a.zone, a.region];
+      for (var i = 0; i < keys.length; i++) if (hasKey(m, keys[i])) return m[keys[i]];
+      return m["default"] || "가정의학과";
     }
     function durationLabel(a) { return hasKey(sinceById, a.since) ? sinceById[a.since].label + "부터(" + durDesc(a.duration) + ")" : durLabel(a.duration); }
 
@@ -412,8 +419,13 @@
       flags.forEach(function (f) { raise(f.level); });
       if (cands.length && cands[0].fit >= (KB.fitTriage || 60)) raise(cands[0].urgency === "emergency" ? "urgent" : cands[0].urgency);
       if (a.duration === "chronic" || a.nrs >= 7 || finding.length > 0 || inArr(risks, "weight_loss")) raise("soon");
-      var triage = { level: level, title: TRIAGE[level].title, message: TRIAGE[level].message, mild: false };
-      if (level === "routine" && an.calm && cands.length && cands[0].benign) { triage.title = MILD.title; triage.message = MILD.message; triage.mild = true; }
+      var unsure = !cands.length || cands[0].fit < (KB.unsureFit || 0);
+      if (unsure) raise("soon"); // 무슨 병인지 모르면 '지켜보세요' 대신 가까운 시일 안 진찰
+      var triage = { level: level, title: TRIAGE[level].title, message: TRIAGE[level].message, mild: false, unsure: unsure };
+      if (unsure) {
+        triage.dept = unsureDept(a);
+        if (level === "soon") { triage.title = UNSURE.title; triage.message = UNSURE.message.replace("{dept}", triage.dept); }
+      } else if (level === "routine" && an.calm && cands.length && cands[0].benign) { triage.title = MILD.title; triage.message = MILD.message; triage.mild = true; }
 
       // ---- Summary & note ----
       var summary = {
@@ -473,6 +485,7 @@
       L.push("");
       L.push("■ 응급 징후 선별: " + (r.red_flags.length ? r.red_flags.map(function (f) { return "[" + (f.level === "emergency" ? "응급" : "우선") + "] " + f.title; }).join("; ") : "해당 없음"));
       L.push("■ 권장 대응: " + r.triage.title);
+      if (r.triage.unsure) L.push("■ 메디내비 판단: 입력과 꼭 맞는 질환을 찾지 못함(적합도 낮음) — " + r.triage.dept + " 진찰 권장");
       if (r.candidates.length) {
         var c = r.candidates[0];
         L.push("■ 1순위 감별 후보: " + c.name + " (상대 가능성 " + c.pct + "%)");

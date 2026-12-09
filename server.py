@@ -62,6 +62,8 @@ TRIAGE = {
     "routine": ("경과 관찰 · 필요 시 외래", "증상이 가볍다면 휴식하며 경과를 지켜보세요. 악화되거나 새로운 증상이 생기면 진료를 받으세요."),
 }
 MILD = ("큰 문제는 없어 보여요", "입력한 내용에서는 위험한 질환 신호가 보이지 않아요. 쉬면서 2~3일 지켜보고, 심해지거나 새 증상이 생기면 진료를 받으세요.")
+# 잘 모르는 증상: 1순위 질환의 적합도가 낮으면(입력과 꼭 맞는 병이 없으면) 아는 척하지 않고 진료과를 안내한다
+UNSURE = ("잘 모르는 증상일 수 있어요", "입력한 내용과 꼭 맞는 병을 찾지 못했어요. 메디내비가 다루지 않는 병이거나 아직 증상이 뚜렷하지 않을 수 있어요. 가까운 시일(1~2주) 안에 {dept} 진찰을 받아 보고, 그 사이 심해지면 더 빨리 진료를 받으세요.")
 DISCLAIMER = "본 결과는 의학적 진단이 아니라 진료 전 참고용 정보입니다. 최종 진단과 치료는 반드시 의료진의 진찰을 통해 결정하세요."
 FU_ANS = ("yes", "no", "unsure")
 FU_KO = {"yes": "예", "no": "아니오", "unsure": "잘 모르겠어요"}
@@ -683,6 +685,14 @@ class Engine:
         return {"id": best["id"], "q": best["q"], "hint": best.get("hint"), "asked": asked, "max": cfg["max"],
                 "leaders": [{"id": x["c"]["id"], "name": x["c"]["name"], "pct": x["pct"]} for x in top[:3]]}
 
+    def _unsure_dept(self, a):
+        """잘 모르는 증상일 때 갈 진료과: 세부 부위(성별) → 세부 부위 → 큰 부위 → 영역."""
+        m = self.kb.get("unsureDept") or {}
+        for k in ("%s.%s" % (a.get("spot"), a.get("sex")), a.get("spot"), a.get("zone"), a.get("region")):
+            if isinstance(k, str) and k in m:
+                return m[k]
+        return m.get("default") or "가정의학과"
+
     def diagnose(self, a, now):
         kb = self.kb
         lab = self._lab
@@ -711,8 +721,15 @@ class Engine:
                 level = u
         if (a["duration"] == "chronic" or nrs >= 7 or finding or "weight_loss" in risks) and LEVEL_RANK[level] < LEVEL_RANK["soon"]:
             level = "soon"
-        triage = {"level": level, "title": TRIAGE[level][0], "message": TRIAGE[level][1], "mild": False}
-        if level == "routine" and an["calm"] and cands and cands[0]["benign"]:
+        unsure = not cands or cands[0]["fit"] < (kb.get("unsureFit") or 0)
+        if unsure and LEVEL_RANK[level] < LEVEL_RANK["soon"]:  # 무슨 병인지 모르면 '지켜보세요' 대신 가까운 시일 안 진찰
+            level = "soon"
+        triage = {"level": level, "title": TRIAGE[level][0], "message": TRIAGE[level][1], "mild": False, "unsure": unsure}
+        if unsure:
+            triage["dept"] = self._unsure_dept(a)
+            if level == "soon":
+                triage.update(title=UNSURE[0], message=UNSURE[1].replace("{dept}", triage["dept"]))
+        elif level == "routine" and an["calm"] and cands and cands[0]["benign"]:
             triage.update(title=MILD[0], message=MILD[1], mild=True)
 
         summary = {
@@ -787,6 +804,8 @@ class Engine:
             fl = "해당 없음"
         L.append("■ 응급 징후 선별: " + fl)
         L.append("■ 권장 대응: " + r["triage"]["title"])
+        if r["triage"].get("unsure"):
+            L.append("■ 메디내비 판단: 입력과 꼭 맞는 질환을 찾지 못함(적합도 낮음) — " + r["triage"]["dept"] + " 진찰 권장")
         if r["candidates"]:
             c = r["candidates"][0]
             L.append("■ 1순위 감별 후보: %s (상대 가능성 %d%%)" % (c["name"], c["pct"]))

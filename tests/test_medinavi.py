@@ -330,6 +330,23 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(r["red_flags"], [])
         self.assertEqual(r["candidates"][0]["id"], "herpes_labialis")
 
+    def test_unsure_safety_net(self):  # 입력과 꼭 맞는 병이 없으면 아는 척하지 않고 '잘 모르는 증상' + 부위별 진료과로 안내한다
+        r = self.dx(age="30_40", zone="abdomen", spot="epigastric", region="gi", symptoms=["bloating"], onset="sudden", since="d1_2",
+                    nrs=1, text="딸꾹질이 이틀째 안 멈춰요")
+        t = r["triage"]
+        self.assertTrue(t["unsure"])
+        self.assertEqual(t["level"], "soon")  # '지켜보세요' 대신 가까운 시일 안 진찰
+        self.assertEqual(t["title"], "잘 모르는 증상일 수 있어요")
+        self.assertIn("내과(소화기)", t["dept"])
+        self.assertIn("메디내비 판단", r["note"])
+        dept = self.e._unsure_dept  # 진료과: 세부 부위(성별) → 세부 부위 → 큰 부위 → 영역
+        self.assertEqual(dept({"spot": "suprapubic", "sex": "f", "zone": "abdomen", "region": "ent"}), "산부인과 · 비뇨의학과")
+        self.assertEqual(dept({"spot": "eye", "sex": "m", "zone": "ent", "region": "ent"}), "안과")
+        self.assertEqual(dept({"spot": None, "sex": "m", "zone": None, "region": "neuro"}), "신경과")
+        r = self.dx(age="30_40", zone="ent", spot="throat", region="ent", symptoms=["sore_throat", "cough", "nasal"], since="d1_2", onset="sudden", nrs=3)
+        self.assertFalse(r["triage"]["unsure"])  # 전형적인 감기는 그대로
+        self.assertNotIn("메디내비 판단", r["note"])
+
     def test_history_from_text(self):  # 자유 서술의 과거력: 수술 받은 장기의 병은 빼고, 가족 이야기 · 부정은 구분한다
         rlq = dict(age="u20", zone="abdomen", spot="rlq", region="gi", symptoms=["rlq", "nausea"], since="today", duration="acute",
                    onset="sudden", course="worse", nrs=5)

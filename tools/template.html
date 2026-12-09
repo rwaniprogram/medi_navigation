@@ -1894,12 +1894,12 @@ __BODY3D_JS__
       '<ol class="rflow af" aria-label="판독 흐름"><li><b>증상</b><span>' + esc(s0 ? (s0.short || s0.label) + (nsym > 1 ? " 외 " + (nsym - 1) + "개" : "") : "—") + '</span></li>' +
       '<li><b>측정</b><span>' + esc(vit) + '</span></li><li><b>문진</b><span>' + (nfu ? "맞춤 질문 " + nfu + "개" : "기본 문진") + '</span></li></ol>' +
       (c0 ? '<button type="button" class="rc af' + (t.mild ? " ok" : "") + '" data-info="0" aria-label="' + esc(shortName(c0)) + ' 설명 보기"><div class="ring" style="--p:' + (REDUCED ? c0.pct : 0) + '" aria-label="후보 중 비율 ' + c0.pct + '%"><b class="num">' + (REDUCED ? c0.pct : 0) + '%</b></div>' +
-        '<div class="rt"><small>' + (t.mild ? "가장 가까운 설명" : "가능성 1순위") + '</small><h3>' + esc(shortName(c0)) + '</h3>' +
+        '<div class="rt"><small>' + (t.mild ? "가장 가까운 설명" : t.unsure ? "그나마 가까운 후보(참고)" : "가능성 1순위") + '</small><h3>' + esc(shortName(c0)) + '</h3>' +
         (whatShort(c0) ? '<p class="rwhat">' + esc(whatShort(c0)) + '</p>' : "") + '<span class="rdept">🏥 ' + esc(deptShort(c0.dept)) + '</span></div>' +
         '<span class="chev" aria-hidden="true"><i>›</i>설명</span></button>' + todoHtml(c0) + layHtml(r.candidates, sel) +
         (others.length ? '<div class="oth af"><div class="oh"><b>다른 후보</b><em>%는 후보끼리 비교한 값</em></div>' + others.map(function (c, i) {
           return '<button type="button" data-info="' + (i + 1) + '"><span class="on">' + (i + 2) + '</span><span class="nm">' + esc(shortName(c)) + '</span><span class="bar"><i style="width:' + Math.max(4, Math.round(c.pct / Math.max(1, c0.pct) * 100)) + '%"></i></span><b>' + c.pct + '%</b></button>'; }).join("") + '</div>' : "")
-        : '<div class="rc none af">입력한 내용만으로는 질환을 좁히기 어려워요. 증상이 계속되면 가정의학과·내과 진찰을 받아 보세요.</div>') +
+        : '<div class="rc none af">입력한 내용만으로는 질환을 좁히기 어려워요. ' + esc(t.dept || "가정의학과 · 내과") + ' 진찰을 받아 보세요.</div>') +
       '<div class="acts af"><button class="btn" id="btnNote" type="button">요약지</button><button class="btn" id="btnMore" type="button">자세히</button><button class="btn primary" id="btnNew" type="button">새로 접수</button></div></div>' +
       stageHtml(annHtml(), "sm", "판독 영상", a);
     var el = show(html, 1, "s-result");
