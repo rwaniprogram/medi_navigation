@@ -3774,7 +3774,6 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
     var why = c0 ? (c0.reasons || []).filter(function (x) { return /^(증상|동반 위험 인자|아픈 곳|경과|통증 정도|체온|맥박|산소)/.test(x); })
       .map(function (x) { var v = x.replace(/^[^:]+:\s*/, "").replace(/\s*\([^)]*\)/g, ""); return /^통증 정도/.test(x) ? "통증 " + v : v; }).filter(function (x, k, arr) { return arr.indexOf(x) === k; }).slice(0, 4) : [];
     var kcd = c0 && c0.kcd && c0.kcd.length ? c0.kcd.slice(0, 3).join(" · ") : "";
-    var LV = [["emergency", "응급"], ["urgent", "오늘"], ["soon", "1~2주"], ["routine", "지켜보기"]];
     var html = '<div class="side">' +
       '<div class="rh"><b>진료 결과지</b><small>' + esc(r.created_at) + '</small></div>' +
       '<dl class="pi4 rp">' + cells.map(function (c) { return '<div><dt>' + c[0] + '</dt><dd>' + esc(c[1]) + '</dd></div>'; }).join("") + '</dl>' +
@@ -3785,8 +3784,7 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
           (why.length ? '<span class="why"><em>판단 근거</em>' + why.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join("") + '</span>' : "") +
           '<span class="mo">설명 ›</span></button>'
         : '<div class="dx none"><small><span>추정 진단</span></small><h2 id="qTitle" tabindex="-1">병을 좁히기 어려워요</h2></div>') +
-      '<section class="tri act ' + t.level + (t.mild ? " mild" : "") + '" role="alert"><div class="lvm" aria-hidden="true">' + LV.map(function (x) {
-          return '<span class="' + x[0] + (x[0] === t.level ? " on" : "") + '">' + x[1] + '</span>'; }).join("") + '</div>' +
+      '<section class="tri act ' + t.level + (t.mild ? " mild" : "") + '" role="alert">' +
         '<small>권고 조치</small><h2>' + esc(t.unsure ? (LEVEL_ACT[t.level] || t.title) : t.title) + '</h2>' +
         '<dl class="rx"><div><dt>진료과</dt><dd>' + esc(dept) + '</dd></div>' + (c0 && c0.tests && c0.tests.length && !t.mild ? '<div><dt>예상 검사</dt><dd>' + esc(c0.tests.slice(0, 2).join(" · ")) + '</dd></div>' : "") + '</dl>' +
         (t.level === "emergency" ? callButtons(r.red_flags) : "") + '</section>' +
