@@ -404,6 +404,8 @@ textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--
 .yn{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .yn .tile{min-height:62px;font-size:18px;flex-direction:row;gap:8px}
 .nonet{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font:inherit;font-size:15px;font-weight:800;text-align:left;cursor:pointer;transition:transform .15s,border-color .2s,background .2s}
+.btn.none{color:#d9fbe6;border-color:rgba(61,220,132,.65);background:linear-gradient(180deg,#10291c,#0a1a12);box-shadow:0 0 0 1px rgba(61,220,132,.2),0 0 16px rgba(61,220,132,.22)}
+.btn.none .nck{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ok);color:#04140b}.btn.none .nck svg{width:14px;height:14px}
 .nonet small{display:block;margin-top:1px;font-size:11.5px;font-weight:600;color:var(--muted)}
 .nonet .nck{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(61,220,132,.7);color:var(--ok);background:transparent}
 .nonet .nck svg{width:14px;height:14px}
@@ -502,6 +504,35 @@ textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--
 .tri.act h2{font-size:20px;margin-top:1px}
 .tri.act .go{margin:4px 0 0;font-size:15px;font-weight:800;opacity:1}
 .s-result .vp.big{flex:none;min-height:250px;margin-top:8px}
+.pi4.rp dd{white-space:normal;font-size:12px;line-height:1.25}
+.pi4.rp{margin:0 0 6px;grid-template-columns:1.05fr 1.35fr .75fr .7fr}
+.dx small{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dx small code{font:700 11px var(--mono);color:var(--muted);letter-spacing:.02em}
+.dx .pb{display:block;height:5px;margin:8px 0 0;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;width:calc(100% - 92px)}
+.dx .pb i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#ff8a3d,#ffb27a)}
+.dx.ok .pb i{background:var(--ok)}.dx.un .pb i{background:var(--muted)}
+.dx .pc{position:absolute;top:auto;right:16px;margin-top:-11px;font:800 13px var(--mono)}
+.dx h2{padding-right:0;font-size:23px}
+.dx .why{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line)}
+.dx .why em{width:100%;font-style:normal;font-size:11.5px;font-weight:800;color:var(--muted)}
+.dx .why span{padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:12.5px;font-weight:700}
+.dx .mo{display:table;margin:10px 0 0 auto;padding:5px 14px;font-size:13px}
+.lvm{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:0 0 8px}
+.lvm span{padding:3px 0;border-radius:4px;background:rgba(255,255,255,.05);text-align:center;font-size:11px;font-weight:800;color:var(--muted)}
+.lvm span.on.emergency{background:#e5484d;color:#fff}.lvm span.on.urgent{background:#ff8a3d;color:#1b0b00}.lvm span.on.soon{background:#f5c542;color:#1b1400}.lvm span.on.routine{background:var(--ok);color:#04140b}
+.tri.act{display:block}
+.tri.act .rx{margin:6px 0 0;display:grid;gap:2px}
+.tri.act .rx div{display:flex;gap:8px;font-size:14px}
+.tri.act .rx dt{flex:none;width:62px;color:var(--muted);font-weight:700}
+.tri.act .rx dd{margin:0;font-weight:800}
+.ddx{flex:none;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 12px}
+.ddx .kh{font-size:12px;font-weight:800;color:var(--muted);margin-bottom:2px}
+.ddx button{display:grid;grid-template-columns:1fr 70px 38px;align-items:center;gap:8px;width:100%;padding:7px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--text);font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+.ddx button:first-of-type{border-top:0}
+.ddx .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ddx .pb{height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.ddx .pb i{display:block;height:100%;background:var(--teal)}
+.ddx em{font-style:normal;font:700 12px var(--mono);color:var(--teal);text-align:right}
+.src{flex:none;margin:10px 2px 0;font-size:11px;line-height:1.5;color:var(--muted)}
 .oth2{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
 .oth2 b{font-size:13px;color:var(--muted);margin-right:2px}
 .oth2 button{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
@@ -1556,27 +1587,23 @@ __BODY3D_JS__
     };
   };
 
-  // 여러 개 고르기: 맨 위에 눈에 띄는 '없어요' 버튼 → 누르면 바로 다음으로
+  // 여러 개 고르기: 아무것도 안 고르면 맨 아래 큰 버튼이 '없어요', 고르면 'N개 골랐어요 · 다음'
   function multiList(a, key, list, title, help, noneText) {
     if (!a[key]) a[key] = [];
     var compact = list.length > 8;
     return {
-      title: title, help: help,
-      html: '<div class="body mid af"><button type="button" class="nonet st" id="btnNone" aria-pressed="' + (state.trail.indexOf(state.cur) !== -1 && !a[key].length) + '">' +
-        '<span class="nck" aria-hidden="true">' + ICON.check + '</span><span>' + esc(noneText || "없어요") + '</span></button>' +
-        '<div class="ordiv" aria-hidden="true"><span>있는 것만 모두 고르기</span></div>' +
+      title: title, help: help || "있는 것만 눌러 주세요",
+      html: '<div class="body mid af">' +
         '<div class="grid st' + (compact ? " cmp" : "") + '" style="--cols:2">' + list.map(function (o, i) { return tileHtml(o, a[key].indexOf(o.id) !== -1, { multi: true, icon: o.icon, i: i, cls: compact ? "row" : "" }); }).join("") + '</div></div>',
-      foot: '<button class="btn primary" id="btnNext" type="button"></button>',
+      foot: '<button class="btn" id="btnNext" type="button"></button>',
       bind: function (el) {
-        function foot() { var n = a[key].length, b = $("btnNext"); b.textContent = n ? n + "개 골랐어요 · 다음" : ""; b.hidden = !n; b.parentNode.classList.toggle("empty", !n); if (n) $("btnNone").setAttribute("aria-pressed", "false"); }
+        function foot() {
+          var n = a[key].length, b = $("btnNext");
+          b.innerHTML = n ? n + "개 골랐어요 · 다음" : '<span class="nck" aria-hidden="true">' + ICON.check + '</span>' + esc(noneText || "없어요");
+          b.classList.toggle("primary", !!n); b.classList.toggle("none", !n);
+        }
         toggleMulti(el, a[key], foot); foot();
-        $("btnNone").addEventListener("click", function () {
-          a[key].length = 0;
-          qa(el, ".tile[role=checkbox]").forEach(function (b) { b.setAttribute("aria-checked", "false"); });
-          this.setAttribute("aria-pressed", "true"); haptic();
-          pick(goNext);
-        });
-        $("btnNext").addEventListener("click", goNext);
+        $("btnNext").addEventListener("click", function () { haptic(); goNext(); });
       }
     };
   }
@@ -2087,19 +2114,31 @@ __BODY3D_JS__
     var vit = v.temp !== null && v.temp !== undefined ? "체온 " + v.temp + "℃" : v.hr ? "맥박 " + v.hr : v.spo2 ? "산소 " + v.spo2 + "%" : "측정 안 함";
     var cells = [["나이 · 성별", a.age && a.sex ? lab(KB.ages, a.age) + "·" + (a.sex === "f" ? "여" : "남") : "—"],
       ["아픈 곳", placeLabel(a, a.region) + (ptsOf(a).length > 1 ? " +" + (ptsOf(a).length - 1) : "")], ["시작", a.since ? lab(KB.since, a.since) : "—"], ["통증", (a.nrs || 0) + " / 10"]];
-    // 결과지: 맨 위 = 어떤 병인지, 그 아래 = 지금 할 일(언제 · 어디로), 그다음 문제 부위 영상. 나머지는 '자세히' · '설명'에서.
-    var lbl = t.unsure ? "비슷한 병 (참고)" : t.mild ? "가장 가까운 설명" : "가능성 높은 병";
+    // 결과지(진료 기록지 형식): 환자 정보 줄 → 추정 진단(코드 · 근거) → 권고 조치(응급도 단계 · 진료과 · 검사) → 문제 부위 영상 → 감별 진단 → 분석 근거
+    var lbl = t.unsure ? "비슷한 병 · 참고" : t.mild ? "가장 가까운 설명" : "추정 진단";
     var dept = t.unsure ? t.dept : c0 ? deptShort(c0.dept) : (t.dept || "가정의학과 · 내과");
+    var why = c0 ? (c0.reasons || []).filter(function (x) { return /^(증상|동반 위험 인자|아픈 곳|경과|통증 정도|체온|맥박|산소)/.test(x); })
+      .map(function (x) { var v = x.replace(/^[^:]+:\s*/, "").replace(/\s*\([^)]*\)/g, ""); return /^통증 정도/.test(x) ? "통증 " + v : v; }).filter(function (x, k, arr) { return arr.indexOf(x) === k; }).slice(0, 4) : [];
+    var kcd = c0 && c0.kcd && c0.kcd.length ? c0.kcd.slice(0, 3).join(" · ") : "";
+    var LV = [["emergency", "응급"], ["urgent", "오늘"], ["soon", "1~2주"], ["routine", "지켜보기"]];
     var html = '<div class="side">' +
-      '<div class="rh"><b>진료 결과</b><small>' + esc(r.created_at) + '</small></div>' +
-      (c0 ? '<button type="button" class="dx' + (t.mild ? " ok" : t.unsure ? " un" : "") + '" data-info="0" aria-label="' + esc(shortName(c0)) + ' 설명 보기">' +
-          '<small>' + lbl + '</small><h2 id="qTitle" tabindex="-1">' + esc(shortName(c0)) + '</h2>' +
-          '<span class="pc num">' + c0.pct + '%</span><span class="mo">설명 ›</span></button>'
-        : '<div class="dx none"><small>결과</small><h2 id="qTitle" tabindex="-1">병을 좁히기 어려워요</h2></div>') +
-      '<section class="tri act ' + t.level + (t.mild ? " mild" : "") + '" role="alert"><i class="led" aria-hidden="true"></i><div><small>지금 할 일</small><h2>' + esc(t.unsure ? (LEVEL_ACT[t.level] || t.title) : t.title) + '</h2>' +
-        '<p class="go">🏥 ' + esc(dept) + '</p>' + (t.level === "emergency" ? callButtons(r.red_flags) : "") + '</div></section>' +
-      (others.length ? '<div class="oth2 af"><b>다른 가능성</b>' + others.map(function (c, i) {
-          return '<button type="button" data-info="' + (i + 1) + '">' + esc(shortName(c)) + ' <em>' + c.pct + '%</em></button>'; }).join("") + '</div>' : "") +
+      '<div class="rh"><b>진료 결과지</b><small>' + esc(r.created_at) + '</small></div>' +
+      '<dl class="pi4 rp">' + cells.map(function (c) { return '<div><dt>' + c[0] + '</dt><dd>' + esc(c[1]) + '</dd></div>'; }).join("") + '</dl>' +
+      (c0 ? '<button type="button" class="dx' + (t.mild ? " ok" : t.unsure ? " un" : "") + '" data-info="0" aria-label="' + esc(c0.name) + ' 설명 보기">' +
+          '<small><span>' + lbl + '</span>' + (kcd ? '<code>KCD ' + esc(kcd) + '</code>' : "") + '</small>' +
+          '<h2 id="qTitle" tabindex="-1">' + esc(c0.name) + '</h2>' +
+          '<span class="pb"><i style="width:' + c0.pct + '%"></i></span><span class="pc num">가능성 ' + c0.pct + '%</span>' +
+          (why.length ? '<span class="why"><em>판단 근거</em>' + why.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join("") + '</span>' : "") +
+          '<span class="mo">설명 ›</span></button>'
+        : '<div class="dx none"><small><span>추정 진단</span></small><h2 id="qTitle" tabindex="-1">병을 좁히기 어려워요</h2></div>') +
+      '<section class="tri act ' + t.level + (t.mild ? " mild" : "") + '" role="alert"><div class="lvm" aria-hidden="true">' + LV.map(function (x) {
+          return '<span class="' + x[0] + (x[0] === t.level ? " on" : "") + '">' + x[1] + '</span>'; }).join("") + '</div>' +
+        '<small>권고 조치</small><h2>' + esc(t.unsure ? (LEVEL_ACT[t.level] || t.title) : t.title) + '</h2>' +
+        '<dl class="rx"><div><dt>진료과</dt><dd>' + esc(dept) + '</dd></div>' + (c0 && c0.tests && c0.tests.length && !t.mild ? '<div><dt>예상 검사</dt><dd>' + esc(c0.tests.slice(0, 2).join(" · ")) + '</dd></div>' : "") + '</dl>' +
+        (t.level === "emergency" ? callButtons(r.red_flags) : "") + '</section>' +
+      (others.length ? '<div class="ddx af"><div class="kh">감별 진단</div>' + others.map(function (c, i) {
+          return '<button type="button" data-info="' + (i + 1) + '"><span class="nm">' + esc(c.name) + '</span><span class="pb"><i style="width:' + c.pct + '%"></i></span><em>' + c.pct + '%</em></button>'; }).join("") + '</div>' : "") +
+      '<p class="src af">분석 · 증상 규칙 엔진 + 심평원 2025 진료 통계 · KB ' + esc(r.kb_version || KB.version || "") + '<br>진료 전 참고용이며, 최종 진단은 의료진이 합니다.</p>' +
       '<div class="acts af"><button class="btn" id="btnMore" type="button">자세히</button><button class="btn" id="btnNote" type="button">요약지</button><button class="btn primary" id="btnNew" type="button">다시 하기</button></div></div>' +
       stageHtml(annHtml(), "big", "문제 부위", a);
     var el = show(html, 1, "s-result");
