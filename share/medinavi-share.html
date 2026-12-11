@@ -3183,10 +3183,12 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
   }
   VIEWS.finding = function (a) {
     var v = singleList(a, "finding", KB.findings.filter(function (o) { return o.id !== "none"; }), "검진에서 폐 이상을 들은 적 있나요?", "X-선 · CT 결과에서 들은 말이 있으면 골라 주세요", ["🌫️", "⚪", "🫁"]);
-    v.html = '<div class="body mid af"><button type="button" class="nonet st" id="btnNone" aria-pressed="' + (a.finding === "none") + '"><span class="nck" aria-hidden="true">' + ICON.check + '</span><span>모르거나 이상 없어요</span></button>' +
-      '<div class="ordiv" aria-hidden="true"><span>이상이 있다고 들었다면</span></div>' + v.html.replace('<div class="body mid af">', "");
+    v.foot = '<button class="btn" id="btnNone" type="button"></button>';
     var bind = v.bind;
-    v.bind = function (el) { bind(el); $("btnNone").addEventListener("click", function () { a.finding = "none"; this.setAttribute("aria-pressed", "true"); haptic(); pick(goNext); }); };
+    v.bind = function (el) {
+      bind(el); noneBtn($("btnNone"), true, "모르거나 이상 없어요", "");
+      $("btnNone").addEventListener("click", function () { a.finding = "none"; qa(el, ".tile").forEach(function (t) { t.setAttribute("aria-pressed", "false"); }); haptic(); goNext(); });
+    };
     return v;
   };
   VIEWS.pregnancy = function (a) { return singleList(a, "pregnancy", KB.pregnancy, "임신 가능성이 있나요?", "검사와 약을 안전하게 고르려고 여쭤봐요", ["🤰", "🙅", "🤔"]); };
@@ -3205,7 +3207,7 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
   VIEWS.vitals = function (a) {
     return {
       title: "잰 것이 있나요?",
-      help: "없으면 넘어가도 돼요",
+      help: "",
       html: '<div class="body mid af"><div class="vrs st">' + ["temp", "hr", "spo2"].map(function (k, i) {
         var d = VDEF[k], v = a.vitals[k];
         return '<div class="vr' + (v !== null ? " on" : "") + '" data-k="' + k + '" style="--i:' + i + '">' +
@@ -3216,7 +3218,7 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
       }).join("") + '</div></div>',
       foot: '<button class="btn primary" id="btnNext" type="button"></button>',
       bind: function (el) {
-        function foot() { var any = ["temp", "hr", "spo2"].some(function (k) { return a.vitals[k] !== null; }); $("btnNext").textContent = any ? "다음" : "안 쟀어요 · 다음"; }
+        function foot() { var any = ["temp", "hr", "spo2"].some(function (k) { return a.vitals[k] !== null; }); noneBtn($("btnNext"), !any, "안 쟀어요", "다음"); }
         qa(el, ".vr").forEach(function (row) {
           var k = row.getAttribute("data-k"), d = VDEF[k], r = row.querySelector("input"), vv = row.querySelector(".vv"), vt = row.querySelector(".vt2"), vh = row.querySelector(".vh");
           function norm(x) { x = Math.max(d.min, Math.min(d.max, x)); return k === "temp" ? Math.round(x * 10) / 10 : Math.round(x); }
@@ -3244,6 +3246,12 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
     };
   };
 
+  // '없어요 · 건너뛰기 · 안 쟀어요'는 모두 맨 아래 같은 자리의 초록 버튼. 무언가 고르면 같은 버튼이 '다음'으로 바뀐다.
+  function noneBtn(b, on, label, nextLabel) {
+    b.innerHTML = on ? '<span class="nck" aria-hidden="true">' + ICON.check + '</span>' + esc(label) : esc(nextLabel);
+    b.classList.toggle("primary", !on); b.classList.toggle("none", on); b.classList.remove("alt");
+    b.hidden = false; if (b.parentNode) b.parentNode.classList.remove("empty");
+  }
   // 여러 개 고르기: 아무것도 안 고르면 맨 아래 큰 버튼이 '없어요', 고르면 'N개 골랐어요 · 다음'
   function multiList(a, key, list, title, help, noneText) {
     if (!a[key]) a[key] = [];
@@ -3255,9 +3263,8 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
       foot: '<button class="btn" id="btnNext" type="button"></button>',
       bind: function (el) {
         function foot() {
-          var n = a[key].length, b = $("btnNext");
-          b.innerHTML = n ? n + "개 골랐어요 · 다음" : '<span class="nck" aria-hidden="true">' + ICON.check + '</span>' + esc(noneText || "없어요");
-          b.classList.toggle("primary", !!n); b.classList.toggle("none", !n);
+          var n = a[key].length;
+          noneBtn($("btnNext"), !n, noneText || "없어요", n + "개 골랐어요 · 다음");
         }
         toggleMulti(el, a[key], foot); foot();
         $("btnNext").addEventListener("click", function () { haptic(); goNext(); });
@@ -3298,9 +3305,7 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
     return {
       title: "앓는 병이나 수술이 있나요?",
       help: "",
-      html: '<div class="body mid af"><button type="button" class="nonet st" id="btnNone" aria-pressed="' + (answered && !a._hxSel.length && !(a._hxText || "").trim()) + '">' +
-        '<span class="nck" aria-hidden="true">' + ICON.check + '</span><span>없어요</span></button>' +
-        '<div class="ordiv" aria-hidden="true"><span>있다면 고르거나 적어 주세요</span></div>' +
+      html: '<div class="body mid af">' +
         '<div class="grid st cmp" style="--cols:2">' + items.map(function (o, i) { return tileHtml(o, a._hxSel.indexOf(o.id) !== -1, { multi: true, icon: o.icon, i: i, cls: "row" }); }).join("") + '</div>' +
         '<textarea id="hxText" class="hxt" maxlength="300" rows="2" aria-label="다른 병 · 수술 · 먹는 약" placeholder="다른 병 · 수술 · 약 (예: 쓸개 수술, 갑상선약)"></textarea>' +
         '<div class="heard sm" aria-live="polite"><div class="hc" id="hxChips"></div></div></div>',
@@ -3324,19 +3329,12 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
           $("hxChips").innerHTML = ""; void chips;
           var heardIds = hx.chronics.concat(hx.surgeries);
           qa(el, ".tile[role=checkbox]").forEach(function (t) { t.classList.toggle("heard-on", heardIds.indexOf(t.dataset.id) !== -1 && a._hxSel.indexOf(t.dataset.id) === -1); });
-          var n = a.chronics.length + a.surgeries.length, b = $("btnNext"), has = n || a._hxText.trim();
-          b.hidden = !has; b.parentNode.classList.toggle("empty", !has);
-          b.textContent = n ? n + "개 알려 줬어요 · 다음" : "다음";
-          if (has) $("btnNone").setAttribute("aria-pressed", "false");
+          var n = a.chronics.length + a.surgeries.length, has = n || a._hxText.trim();
+          noneBtn($("btnNext"), !has, "없어요", n ? n + "개 알려 줬어요 · 다음" : "다음");
         }
         toggleMulti(el, a._hxSel, upd);
         ta.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(upd, 120); });
-        $("btnNone").addEventListener("click", function () {
-          a._hxSel.length = 0; ta.value = ""; upd();
-          qa(el, ".tile[role=checkbox]").forEach(function (b) { b.setAttribute("aria-checked", "false"); });
-          this.setAttribute("aria-pressed", "true"); haptic(); pick(goNext);
-        });
-        $("btnNext").addEventListener("click", function () { clearTimeout(timer); upd(); goNext(); });
+        $("btnNext").addEventListener("click", function () { clearTimeout(timer); upd(); haptic(); goNext(); });
         upd();
       }
     };
@@ -3393,13 +3391,13 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
   VIEWS.text = function (a) {
     return {
       title: "더 하실 말씀 있나요?",
-      help: "없으면 넘어가도 돼요",
+      help: "",
       html: '<div class="body mid af"><textarea id="freeText" maxlength="1000" rows="5" aria-label="더 하고 싶은 말" placeholder="예) 작년에 맹장 수술 받았어요."></textarea></div>',
       foot: '<button class="btn primary" id="btnSubmit" type="button"></button>',
       bind: function () {
         var ta = $("freeText");
         ta.value = a.text || "";
-        function upd() { a.text = ta.value.slice(0, 1000); $("btnSubmit").textContent = a.text.trim() ? "결과 보기" : "넘어가기"; }
+        function upd() { a.text = ta.value.slice(0, 1000); noneBtn($("btnSubmit"), !a.text.trim(), "없어요 · 결과 보기", "결과 보기"); }
         ta.addEventListener("input", upd); upd();
         $("btnSubmit").addEventListener("click", function () { upd(); startDeep(); });
       }
@@ -3458,8 +3456,7 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
         function upd(live) {
           var txt = ta.value.slice(0, 1000), s = ENGINE.story(txt), b = $("btnNext");
           last = { text: txt, s: s, n: storyChips(s).length };
-          b.textContent = txt.trim() ? "다음" : "건너뛰기";
-          b.classList.toggle("primary", !!txt.trim()); b.classList.toggle("alt", !txt.trim());
+          noneBtn(b, !txt.trim(), "건너뛰기", "다음");
           var k2 = s.spot + "|" + s.side, el = $("stage");
           if (live && k2 !== key && el && el._vis) { // 넓은 화면: 알아들은 곳을 인체에 바로 짚어 준다
             var tmp = storyAnswers(txt, s);
