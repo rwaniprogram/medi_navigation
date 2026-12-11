@@ -118,6 +118,7 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 .hxt:focus{outline:none;border-color:var(--teal)}
 .heard.sm{margin-top:6px;padding:0;border:0;background:none}.heard.sm .hc{min-height:0}
 .foot{flex:none;display:flex;gap:10px;padding-top:12px;margin-top:auto}.foot.empty{display:none}
+.foot .btn:only-child{flex:1}
 .btn{position:relative;overflow:hidden;min-height:50px;border:1px solid var(--line-2);background:linear-gradient(180deg,#112130,#0b1620);border-radius:12px;padding:10px 16px;font-weight:800;font-size:16px;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,border-color .2s,box-shadow .2s,opacity .2s}
 .btn:hover{border-color:var(--teal)}
 .btn:active{transform:scale(.97)}
@@ -201,11 +202,9 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 @media (max-height:680px){.tapcue{top:36%}.tapcue b{font-size:19px}.tapcue .hand{width:52px;height:52px}.tapcue .hand span{font-size:32px}}
 @media (prefers-reduced-motion:reduce){.tapcue .tc,.tapcue .hand span,.tapcue .hand i{animation:none}}
 .pbar.cards{display:block}
-.phint{margin:0 0 6px;text-align:center;font-size:12.5px;color:var(--muted)}
-.phint b{color:#cfe9ec}
-.pcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.pcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:62px;padding:7px 4px;border-radius:12px;border:1px solid var(--line-2);background:linear-gradient(180deg,rgba(46,230,214,.06),transparent 60%),var(--panel-2);color:var(--text);font:inherit;font-size:12.5px;font-weight:800;line-height:1.25;text-align:center;cursor:pointer;transition:transform .15s,border-color .2s,background .2s}
-.pcard i{font-style:normal;font-size:20px;line-height:1}
+.phint{margin:0 0 6px;text-align:left;font-size:13px;font-weight:700;color:var(--muted)}
+.pcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pcard{display:flex;align-items:center;justify-content:center;min-height:42px;padding:6px 8px;border-radius:12px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--text);font:inherit;font-size:15px;font-weight:800;line-height:1.2;text-align:center;cursor:pointer;transition:transform .15s,border-color .2s,background .2s}
 .pcard:active{transform:scale(.96)}
 .pcard[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-bg);color:#dffcf9;box-shadow:inset 0 0 0 1px var(--teal),0 0 14px rgba(46,230,214,.25)}
 .s-spot .vt{height:40px;padding:0 13px;font-size:13.5px}
@@ -214,7 +213,7 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 .fb .vt{border:0;border-radius:0;background:none;color:var(--muted)}
 .fb .vt[aria-pressed="true"]{background:var(--teal-bg);color:var(--teal);box-shadow:inset 0 0 0 1px rgba(46,230,214,.6)}
 .pbar .zc{height:44px}
-@media (max-height:680px){.pcard{min-height:54px;padding:5px 3px;font-size:12px}.pcard i{font-size:17px}.phint{margin-bottom:4px;font-size:12px}}
+@media (max-height:680px){.pcard{min-height:38px;padding:4px 6px;font-size:14px}.phint{margin-bottom:4px;font-size:12.5px}}
 .pbar{flex:none;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:nowrap;margin-top:8px}
 .pbar .zc{padding:0 12px;flex:none}
 .pbar .zc.add[aria-pressed="true"]{border-color:var(--orange,#ff8a5c);color:#ffd2c0;background:rgba(60,22,10,.6);box-shadow:inset 0 0 0 1px var(--orange,#ff8a5c)}
@@ -267,6 +266,7 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 @keyframes brandIn{from{opacity:0;transform:translateY(10px);letter-spacing:.02em}}
 .tagline{margin-top:10px !important;font-size:14px !important;line-height:1.55;color:var(--muted)}
 .tagline b{color:var(--text);font-weight:800}
+.btn.big1{min-height:58px;font-size:19px}
 .feats{flex:none;display:flex;justify-content:center;gap:6px;margin:12px 0 0;padding:0;list-style:none}
 .feats li{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;border:1px solid var(--line-2);background:var(--panel);font-size:12px;font-weight:800;color:#cfe3e6;white-space:nowrap}
 .feats i{font-style:normal;font-size:13px}
@@ -486,6 +486,28 @@ textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--
 .oth button::after{content:"›";color:var(--teal);font-weight:800}
 .rwhat{margin:0 0 6px;font-size:13.5px;line-height:1.5;color:#d6e3e8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rdept{display:block;font-size:12.5px;font-weight:700;color:var(--teal)}
+/* 결과: 병 이름 → 지금 할 일 → 문제 부위 영상 */
+.dx{flex:none;position:relative;display:block;width:100%;margin-top:4px;padding:14px 16px 14px;border-radius:14px;border:1px solid rgba(255,138,61,.55);background:linear-gradient(135deg,rgba(255,138,61,.14),transparent 65%),var(--panel);box-shadow:0 0 24px rgba(255,138,61,.14);font:inherit;color:inherit;text-align:left;cursor:pointer}
+.dx small{display:block;font-size:12.5px;font-weight:800;color:#ffb27a}
+.dx h2{margin:2px 0 0;padding-right:64px;font-size:26px;line-height:1.25;letter-spacing:-.03em}
+.dx .pc{position:absolute;top:14px;right:16px;font:800 15px var(--mono);color:#ffb27a}
+.dx .mo{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:999px;border:1px solid rgba(46,230,214,.45);background:var(--teal-bg);color:var(--teal);font-size:13px;font-weight:800}
+.dx.ok{border-color:rgba(61,220,132,.55);background:linear-gradient(135deg,rgba(61,220,132,.13),transparent 65%),var(--panel);box-shadow:0 0 22px rgba(61,220,132,.12)}
+.dx.ok small,.dx.ok .pc{color:var(--ok)}
+.dx.un{border-color:var(--line-2);box-shadow:none}.dx.un small,.dx.un .pc{color:var(--muted)}
+.dx.none{cursor:default;border-color:var(--line);box-shadow:none}.dx.none small{color:var(--muted)}
+.dx:active{transform:scale(.99)}
+.tri.act{margin-top:8px;padding:12px 14px}
+.tri.act small{display:block;font-size:12px;font-weight:800;color:var(--muted)}
+.tri.act h2{font-size:20px;margin-top:1px}
+.tri.act .go{margin:4px 0 0;font-size:15px;font-weight:800;opacity:1}
+.s-result .vp.big{flex:none;min-height:250px;margin-top:8px}
+.oth2{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.oth2 b{font-size:13px;color:var(--muted);margin-right:2px}
+.oth2 button{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.oth2 button em{font-style:normal;font:700 12px var(--mono);color:var(--teal)}
+.pi4.sh{grid-template-columns:repeat(auto-fit,minmax(70px,1fr));margin:0 0 6px}
+.pi4.sh dd{white-space:normal}
 .acts{flex:none;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px;margin-top:10px}
 .acts .btn{min-height:48px;font-size:15px;padding:8px 6px}
 /* 시트 · 대화상자 */
@@ -1008,7 +1030,7 @@ __BODY3D_JS__
   // need: 글로 말하기에서 이 답이 비어 있으면 꼭 묻는다 (글에서 알아들은 칸은 건너뛴다)
   function isLat(a) { var x = a && a.spot && spotById[a.spot]; return !!(x && x.lat); }
   var STEPS = [
-    { id: "story", stage: "reg", show: function () { return state.mode === "story"; } },
+    { id: "story", stage: "reg" }, // 첫 화면: 글로 적거나, 비워 두고 건너뛰면 하나씩 눌러서
     { id: "confirm", stage: "reg", show: function () { return state.mode === "story" && state.storyHeard > 0; } },
     { id: "basic", stage: "reg", need: function (a) { return !(a.age && a.sex); } },
     { id: "spot", stage: "sym", need: function (a) { return !a.spot; } },
@@ -1057,17 +1079,12 @@ __BODY3D_JS__
     }
     renderIntro(-1);
   }
-  function startWizard() {
-    state.mode = "full"; state.plan = null; state.fixQ = null; state.storyText = ""; state.storyHeard = 0; state.nrsKnown = false;
-    state.answers = freshAnswers(); state.trail = []; state.fuTrail = []; state.leaders = {}; state.flip = false;
-    state.cur = "basic"; renderStep(1);
-  }
   function startStory() { // 글로 말하기로 시작
     state.mode = "story"; state.plan = null; state.fixQ = null; state.storyText = ""; state.storyHeard = 0; state.nrsKnown = false;
     state.answers = freshAnswers(); state.trail = []; state.fuTrail = []; state.leaders = {}; state.flip = false;
     state.cur = "story"; renderStep(1);
   }
-  function startSame() { if (state.mode === "story") startStory(); else startWizard(); }
+  function startSame() { startStory(); }
   function restart() {
     var go = startSame;
     if (state.view === "result" || !state.answers || (!state.trail.length && state.view === "wizard")) { go(); return; }
@@ -1189,13 +1206,13 @@ __BODY3D_JS__
   VIEWS.spot = function (a) {
     return {
       title: "어디가 아파요?",
-      help: "아픈 곳을 눌러 주세요",
+      help: "몸을 눌러 주세요",
       stage: stageHtml('<div class="pins" id="pins"></div>' +
         '<div class="tapcue" id="tapCue" aria-hidden="true"><div class="hand"><i></i><i></i><span>👆</span></div>' +
-        '<div class="tc"><b>아픈 곳을 <em>몸에서</em><br>직접 눌러 주세요</b><small>손가락으로 콕! 누르면 돼요</small></div></div>' +
+        '<div class="tc"><b>아픈 곳을<br><em>몸에서</em> 눌러 주세요</b></div></div>' +
         '<p class="lnote" id="lnote" hidden><b>피부 · 근육 · 신경 · 장기</b> 중 어디 문제인지는<br>다음 질문으로 가려낼게요</p>' +
         '<div class="vtools"><button type="button" class="vt" id="btnFull" hidden>' + ICON.full + '<span>전체</span></button>' +
-        '<span class="zbx"><button type="button" class="vt ic" id="btnZout" aria-label="작게 보기">−</button><button type="button" class="vt ic" id="btnZin" aria-label="크게 보기">+</button></span>' +
+        '<span class="zbx"><button type="button" class="vt" id="btnZout" aria-label="작게 보기">− 작게</button><button type="button" class="vt" id="btnZin" aria-label="크게 보기">+ 크게</button></span>' +
         '<span class="sp"></span><span class="fb" role="group" aria-label="보는 방향"><button type="button" class="vt" id="btnVFront" aria-pressed="true">앞모습</button><button type="button" class="vt" id="btnVBack" aria-pressed="false">뒷모습</button></span></div>', "pick", "부위"),
       html: '<div class="pbar af" id="pbar" role="group" aria-label="아픈 곳 표시 도구"></div>',
       foot: '<button class="btn primary" id="btnNext" type="button" disabled>아픈 곳을 눌러 주세요</button>',
@@ -1262,9 +1279,9 @@ __BODY3D_JS__
         function texts() {
           var n = pts.length;
           hp.textContent = adding ? "함께 아픈 곳을 눌러 주세요" :
-            n ? (n >= MAX ? "핀을 한 번 더 누르면 지워져요" : "다시 누르면 핀이 옮겨져요 · 크게 보면 더 정확해요") :
-            a.vague && a.vague !== "whole" ? "대략 어디쯤인지 한 번 눌러 주세요" :
-            a.spot && NOPOINT[a.spot] ? "몸을 누르면 점으로 바꿔 표시할 수 있어요" : "아픈 곳을 몸에 콕 눌러 주세요 · 끌면 돌아가요";
+            n ? (n >= MAX ? "핀을 누르면 지워져요" : "다시 누르면 옮겨져요") :
+            a.vague && a.vague !== "whole" ? "대략 어디쯤인지 눌러 주세요" :
+            a.spot && NOPOINT[a.spot] ? "몸을 눌러도 돼요" : "몸을 눌러 주세요 · 끌면 돌아가요";
         }
         function paint() {
           var n = pts.length, chips;
@@ -1275,10 +1292,10 @@ __BODY3D_JS__
               }).join("") + '</span>' +
               '<button type="button" class="zc" id="btnVague" aria-pressed="' + !!(a.vague && a.vague !== "whole") + '">' + esc(VAGUE_SHORT[a.vague] || "애매해요") + '</button>';
           } else {
-            chips = '<p class="phint"><b>콕 집기 어려우면</b> 아래에서 골라 주세요</p><div class="pcards">' +
-              [["whole", "🧍", "온몸이", "아파요"], ["skin", "🔸", "피부가", "이상해요"], ["mind", "🌙", "잠 · 기분", "피로감"]].map(function (x) {
-              return '<button type="button" class="pcard" data-spot="' + x[0] + '" aria-pressed="' + (a.spot === x[0]) + '"><i aria-hidden="true">' + x[1] + '</i><span>' + x[2] + '<br>' + x[3] + '</span></button>';
-            }).join("") + '<button type="button" class="pcard" id="btnVague" aria-pressed="' + !!(a.vague && a.vague !== "whole") + '"><i aria-hidden="true">☁️</i><span>' + (a.vague && VAGUE_SHORT[a.vague] ? esc(VAGUE_SHORT[a.vague]) + '<br>(바꾸기)' : '어딘지<br>애매해요') + '</span></button></div>';
+            chips = '<p class="phint">몸에서 짚기 어렵다면</p><div class="pcards">' +
+              [["whole", "온몸이 아파요"], ["skin", "피부 문제"], ["mind", "잠 · 기분 · 피로"]].map(function (x) {
+              return '<button type="button" class="pcard" data-spot="' + x[0] + '" aria-pressed="' + (a.spot === x[0]) + '">' + x[1] + '</button>';
+            }).join("") + '<button type="button" class="pcard" id="btnVague" aria-pressed="' + !!(a.vague && a.vague !== "whole") + '">' + (a.vague && VAGUE_SHORT[a.vague] ? esc(VAGUE_SHORT[a.vague]) + ' ›' : '잘 모르겠어요 ›') + '</button></div>';
           }
           bar.innerHTML = chips; bar.classList.toggle("cards", !n);
           qa(bar, "[data-spot]").forEach(function (c) { c.addEventListener("click", function () { special(c.getAttribute("data-spot")); }); });
@@ -1425,7 +1442,7 @@ __BODY3D_JS__
       title: "언제부터 아팠어요?",
       help: "",
       html: '<div class="body mid af"><div class="grid st" style="--cols:2" role="radiogroup">' + KB.since.map(function (x, i) {
-        return '<button type="button" class="tile sv" data-id="' + x.id + '" aria-pressed="' + (a.since === x.id) + '" style="--i:' + i + '"><b>' + esc(x.label) + '</b><small>' + esc(x.desc) + '</small>' +
+        return '<button type="button" class="tile sv" data-id="' + x.id + '" aria-pressed="' + (a.since === x.id) + '" style="--i:' + i + '"><b>' + esc(x.label) + '</b>' +
           '<span class="tlb" aria-hidden="true"><i style="--w:' + W[i] + '%"></i></span></button>';
       }).join("") + '</div></div>',
       bind: function (el) {
@@ -1446,7 +1463,7 @@ __BODY3D_JS__
       help: "비슷한 그림을 골라 주세요",
       html: '<div class="body mid af"><div class="grid st" style="--cols:2" role="radiogroup">' + KB.onsets.map(function (o, i) {
         return '<button type="button" class="tile gc" data-id="' + o.id + '" aria-pressed="' + (a.onset === o.id) + '" aria-label="' + esc(o.short + " — " + o.desc) + '" style="--i:' + i + '">' +
-          graphSvg(o.id, "", ONSET_X[o.id] + " →") + '<b>' + esc(o.short) + '</b><small>' + esc(o.desc) + '</small></button>';
+          graphSvg(o.id, "", ONSET_X[o.id] + " →") + '<b>' + esc(o.short) + '</b></button>';
       }).join("") + '</div></div>',
       bind: function (el) { bindSingle(el, ".gc", function (id) { a.onset = id; }); }
     };
@@ -1478,7 +1495,7 @@ __BODY3D_JS__
   }
   VIEWS.finding = function (a) {
     var v = singleList(a, "finding", KB.findings.filter(function (o) { return o.id !== "none"; }), "검진에서 폐 이상을 들은 적 있나요?", "X-선 · CT 결과에서 들은 말이 있으면 골라 주세요", ["🌫️", "⚪", "🫁"]);
-    v.html = '<div class="body mid af"><button type="button" class="nonet st" id="btnNone" aria-pressed="' + (a.finding === "none") + '"><span class="nck" aria-hidden="true">' + ICON.check + '</span><span>이상 없다고 들었어요<small>모르면 이걸 눌러요</small></span></button>' +
+    v.html = '<div class="body mid af"><button type="button" class="nonet st" id="btnNone" aria-pressed="' + (a.finding === "none") + '"><span class="nck" aria-hidden="true">' + ICON.check + '</span><span>모르거나 이상 없어요</span></button>' +
       '<div class="ordiv" aria-hidden="true"><span>이상이 있다고 들었다면</span></div>' + v.html.replace('<div class="body mid af">', "");
     var bind = v.bind;
     v.bind = function (el) { bind(el); $("btnNone").addEventListener("click", function () { a.finding = "none"; this.setAttribute("aria-pressed", "true"); haptic(); pick(goNext); }); };
@@ -1487,9 +1504,9 @@ __BODY3D_JS__
   VIEWS.pregnancy = function (a) { return singleList(a, "pregnancy", KB.pregnancy, "임신 가능성이 있나요?", "검사와 약을 안전하게 고르려고 여쭤봐요", ["🤰", "🙅", "🤔"]); };
 
   var VDEF = {
-    temp: { ico: "🌡️", label: "체온", sub: "체온계로 잰 값", unit: "℃", min: 34, max: 42, step: 0.1, def: 36.5 },
-    hr: { ico: "💓", label: "맥박", sub: "가만히 있을 때 · 스마트워치 OK", unit: "회/분", min: 30, max: 200, step: 1, def: 80 },
-    spo2: { ico: "🫧", label: "산소포화도", sub: "손가락 측정기가 있을 때만", unit: "%", min: 70, max: 100, step: 1, def: 98 }
+    temp: { ico: "🌡️", label: "체온", sub: "", unit: "℃", min: 34, max: 42, step: 0.1, def: 36.5 },
+    hr: { ico: "💓", label: "맥박", sub: "", unit: "회/분", min: 30, max: 200, step: 1, def: 80 },
+    spo2: { ico: "🫧", label: "산소포화도", sub: "", unit: "%", min: 70, max: 100, step: 1, def: 98 }
   };
   function vClass(k, v) {
     if (v === null) return "";
@@ -1504,7 +1521,7 @@ __BODY3D_JS__
       html: '<div class="body mid af"><div class="vrs st">' + ["temp", "hr", "spo2"].map(function (k, i) {
         var d = VDEF[k], v = a.vitals[k];
         return '<div class="vr' + (v !== null ? " on" : "") + '" data-k="' + k + '" style="--i:' + i + '">' +
-          '<button type="button" class="vh" aria-expanded="' + (v !== null) + '"><span class="vi" aria-hidden="true">' + d.ico + '</span><span class="vl">' + d.label + '<small>' + d.sub + '</small></span><span class="vv"></span><span class="vt2"></span></button>' +
+          '<button type="button" class="vh" aria-expanded="' + (v !== null) + '"><span class="vi" aria-hidden="true">' + d.ico + '</span><span class="vl">' + d.label + (d.sub ? '<small>' + d.sub + '</small>' : '') + '</span><span class="vv"></span><span class="vt2"></span></button>' +
           '<div class="vc"><button type="button" class="stp" data-d="-1" aria-label="' + d.label + ' 낮추기">−</button>' +
           '<input type="range" min="' + d.min + '" max="' + d.max + '" step="' + d.step + '" value="' + (v !== null ? v : d.def) + '" aria-label="' + d.label + '">' +
           '<button type="button" class="stp" data-d="1" aria-label="' + d.label + ' 올리기">+</button></div></div>';
@@ -1598,7 +1615,7 @@ __BODY3D_JS__
       title: "앓는 병이나 수술이 있나요?",
       help: "",
       html: '<div class="body mid af"><button type="button" class="nonet st" id="btnNone" aria-pressed="' + (answered && !a._hxSel.length && !(a._hxText || "").trim()) + '">' +
-        '<span class="nck" aria-hidden="true">' + ICON.check + '</span><span>없어요 · 건강한 편이에요<small>먹는 약도 없어요</small></span></button>' +
+        '<span class="nck" aria-hidden="true">' + ICON.check + '</span><span>없어요</span></button>' +
         '<div class="ordiv" aria-hidden="true"><span>있다면 고르거나 적어 주세요</span></div>' +
         '<div class="grid st cmp" style="--cols:2">' + items.map(function (o, i) { return tileHtml(o, a._hxSel.indexOf(o.id) !== -1, { multi: true, icon: o.icon, i: i, cls: "row" }); }).join("") + '</div>' +
         '<textarea id="hxText" class="hxt" maxlength="300" rows="2" aria-label="다른 병 · 수술 · 먹는 약" placeholder="다른 병 · 수술 · 약 (예: 쓸개 수술, 갑상선약)"></textarea>' +
@@ -1749,16 +1766,16 @@ __BODY3D_JS__
     return {
       title: "어디가 어떻게 아파요?",
       help: "",
-      html: '<div class="body mid af"><textarea id="storyText" maxlength="1000" rows="6" aria-label="아픈 곳과 증상" placeholder="예) 어제부터 오른쪽 눈이 빨개요. 아프진 않아요. 70대 여자예요."></textarea></div>',
-      foot: '<button class="btn primary" id="btnNext" type="button" disabled></button>',
+      html: '<div class="body mid af"><textarea id="storyText" maxlength="1000" rows="6" aria-label="아픈 곳과 증상" placeholder="예) 이틀 전부터 머리가 아프고 열이 나요.&#10;예) 어제부터 배가 아파요. 60대 남자예요."></textarea></div>',
+      foot: '<button class="btn primary" id="btnNext" type="button"></button>',
       bind: function () {
         var ta = $("storyText"), timer = 0, last = null, key = null;
         ta.value = state.storyText || a.text || "";
         function upd(live) {
           var txt = ta.value.slice(0, 1000), s = ENGINE.story(txt), b = $("btnNext");
           last = { text: txt, s: s, n: storyChips(s).length };
-          b.disabled = !txt.trim();
-          b.textContent = txt.trim() ? "다음" : "적어 주세요";
+          b.textContent = txt.trim() ? "다음" : "건너뛰기";
+          b.classList.toggle("primary", !!txt.trim()); b.classList.toggle("alt", !txt.trim());
           var k2 = s.spot + "|" + s.side, el = $("stage");
           if (live && k2 !== key && el && el._vis) { // 넓은 화면: 알아들은 곳을 인체에 바로 짚어 준다
             var tmp = storyAnswers(txt, s);
@@ -1771,7 +1788,11 @@ __BODY3D_JS__
         upd(false);
         $("btnNext").addEventListener("click", function () {
           clearTimeout(timer); upd(false);
-          if (!last.text.trim()) return;
+          if (!last.text.trim()) { // 쓸 말이 없으면: 하나씩 눌러서 고르기
+            state.mode = "full"; state.plan = null; state.fixQ = null; state.storyText = ""; state.storyHeard = 0; state.nrsKnown = false;
+            state.answers = freshAnswers(); state.trail = ["story"]; state.cur = "basic"; haptic(); renderStep(1); return;
+          }
+          state.mode = "story";
           var flags = [];
           if (last.text !== state.storyText || !state.plan) { // 글이 바뀌었을 때만 새로 채운다 (그대로면 이어서 한 답을 지키기)
             state.answers = storyAnswers(last.text, last.s);
@@ -1848,15 +1869,12 @@ __BODY3D_JS__
     state.view = "intro";
     show('<div class="side"><div class="hero"><span class="tag"><i></i>AI 문진 · 3D 인체 판독</span>' +
       '<h1 id="qTitle" tabindex="-1" class="brandT" aria-label="메디내비"><span>메디내비</span><small aria-hidden="true">MEDI NAVI</small></h1>' +
-      '<p class="tagline">어디가 · 어떻게 아픈지 정확하게 짚어 주는<br><b>스마트 의료 진단 서비스</b></p></div>' +
-      '<ul class="feats af" aria-label="이렇게 진료해요">' + [["📍", "몸에서 아픈 곳 콕"], ["🩺", "맞춤 문진"], ["📋", "결과지 · 진료과"]].map(function (t) { return '<li><i aria-hidden="true">' + t[0] + '</i>' + t[1] + '</li>'; }).join("") + '</ul>' +
-      '<div class="foot af"><button class="btn alt two" id="btnStory" type="button"><b>✍️ 글로 말하기</b><small>문장으로 한 번에</small></button>' +
-      '<button class="btn primary two" id="btnStart" type="button"><b>진료 시작하기</b><small>하나씩 눌러서</small></button></div>' +
-      '<p class="fine af">약 3분 · 진단이 아닌 진료 전 참고용이에요 · 응급이면 <a href="tel:119">119</a></p></div>' +
+      '<p class="tagline">어디가 어떻게 아픈지 알려 주면<br><b>무슨 병인지 · 어느 병원에 갈지</b> 알려 드려요</p></div>' +
+      '<div class="foot af"><button class="btn primary big1" id="btnStart" type="button">진료 시작하기</button></div>' +
+      '<p class="fine af">약 3분 · 진료 전 참고용 · 응급이면 <a href="tel:119">119</a></p></div>' +
       stageHtml("", "intro", "인체 스캔", {}), dir || 1, "s-intro");
     use3d(introOpts({ spin: true, scan: true }), null);
-    $("btnStart").addEventListener("click", startWizard);
-    $("btnStory").addEventListener("click", startStory);
+    $("btnStart").addEventListener("click", startStory);
     focusTitle();
   }
 
@@ -2069,28 +2087,29 @@ __BODY3D_JS__
     var vit = v.temp !== null && v.temp !== undefined ? "체온 " + v.temp + "℃" : v.hr ? "맥박 " + v.hr : v.spo2 ? "산소 " + v.spo2 + "%" : "측정 안 함";
     var cells = [["나이 · 성별", a.age && a.sex ? lab(KB.ages, a.age) + "·" + (a.sex === "f" ? "여" : "남") : "—"],
       ["아픈 곳", placeLabel(a, a.region) + (ptsOf(a).length > 1 ? " +" + (ptsOf(a).length - 1) : "")], ["시작", a.since ? lab(KB.since, a.since) : "—"], ["통증", (a.nrs || 0) + " / 10"]];
+    // 결과지: 맨 위 = 어떤 병인지, 그 아래 = 지금 할 일(언제 · 어디로), 그다음 문제 부위 영상. 나머지는 '자세히' · '설명'에서.
+    var lbl = t.unsure ? "비슷한 병 (참고)" : t.mild ? "가장 가까운 설명" : "가능성 높은 병";
+    var dept = t.unsure ? t.dept : c0 ? deptShort(c0.dept) : (t.dept || "가정의학과 · 내과");
     var html = '<div class="side">' +
-      '<div class="rh"><b id="qTitle" tabindex="-1">진료 결과지</b><small>' + esc(r.created_at) + '</small></div>' +
-      '<section class="tri ' + t.level + (t.mild ? " mild" : "") + '" role="alert"><i class="led" aria-hidden="true"></i><div><h2>' + esc(t.title) + '</h2><p>' + esc(t.message) + '</p>' +
-      (t.level === "emergency" ? callButtons(r.red_flags) : "") + '</div></section>' +
-      '<dl class="pi4 af" aria-label="환자 정보">' + cells.map(function (c) { return '<div><dt>' + c[0] + '</dt><dd>' + esc(c[1]) + '</dd></div>'; }).join("") + '</dl>' +
-      '<ol class="rflow af" aria-label="판독 흐름"><li><b>증상</b><span>' + esc(s0 ? (s0.short || s0.label) + (nsym > 1 ? " 외 " + (nsym - 1) + "개" : "") : "—") + '</span></li>' +
-      '<li><b>측정</b><span>' + esc(vit) + '</span></li><li><b>문진</b><span>' + (nfu ? "맞춤 질문 " + nfu + "개" : "기본 문진") + '</span></li></ol>' +
-      (c0 ? '<button type="button" class="rc af' + (t.mild ? " ok" : "") + '" data-info="0" aria-label="' + esc(shortName(c0)) + ' 설명 보기"><div class="ring" style="--p:' + (REDUCED ? c0.pct : 0) + '" aria-label="후보 중 비율 ' + c0.pct + '%"><b class="num">' + (REDUCED ? c0.pct : 0) + '%</b></div>' +
-        '<div class="rt"><small>' + (t.mild ? "가장 가까운 설명" : t.unsure ? "가장 비슷한 병(참고)" : "가능성 1순위") + '</small><h3>' + esc(shortName(c0)) + '</h3>' +
-        (whatShort(c0) ? '<p class="rwhat">' + esc(whatShort(c0)) + '</p>' : "") + '<span class="rdept">🏥 ' + esc(deptShort(c0.dept)) + '</span></div>' +
-        '<span class="chev" aria-hidden="true"><i>›</i>설명</span></button>' + todoHtml(c0) + layHtml(r.candidates, sel) +
-        (others.length ? '<div class="oth af"><div class="oh"><b>다른 후보</b><em>%는 후보끼리 비교한 값</em></div>' + others.map(function (c, i) {
-          return '<button type="button" data-info="' + (i + 1) + '"><span class="on">' + (i + 2) + '</span><span class="nm">' + esc(shortName(c)) + '</span><span class="bar"><i style="width:' + Math.max(4, Math.round(c.pct / Math.max(1, c0.pct) * 100)) + '%"></i></span><b>' + c.pct + '%</b></button>'; }).join("") + '</div>' : "")
-        : '<div class="rc none af">입력한 내용만으로는 질환을 좁히기 어려워요. ' + esc(t.dept || "가정의학과 · 내과") + ' 진찰을 받아 보세요.</div>') +
-      '<div class="acts af"><button class="btn" id="btnNote" type="button">요약지</button><button class="btn" id="btnMore" type="button">자세히</button><button class="btn primary" id="btnNew" type="button">새로 접수</button></div></div>' +
-      stageHtml(annHtml(), "sm", "판독 영상", a);
+      '<div class="rh"><b>진료 결과</b><small>' + esc(r.created_at) + '</small></div>' +
+      (c0 ? '<button type="button" class="dx' + (t.mild ? " ok" : t.unsure ? " un" : "") + '" data-info="0" aria-label="' + esc(shortName(c0)) + ' 설명 보기">' +
+          '<small>' + lbl + '</small><h2 id="qTitle" tabindex="-1">' + esc(shortName(c0)) + '</h2>' +
+          '<span class="pc num">' + c0.pct + '%</span><span class="mo">설명 ›</span></button>'
+        : '<div class="dx none"><small>결과</small><h2 id="qTitle" tabindex="-1">병을 좁히기 어려워요</h2></div>') +
+      '<section class="tri act ' + t.level + (t.mild ? " mild" : "") + '" role="alert"><i class="led" aria-hidden="true"></i><div><small>지금 할 일</small><h2>' + esc(t.unsure ? (LEVEL_ACT[t.level] || t.title) : t.title) + '</h2>' +
+        '<p class="go">🏥 ' + esc(dept) + '</p>' + (t.level === "emergency" ? callButtons(r.red_flags) : "") + '</div></section>' +
+      (others.length ? '<div class="oth2 af"><b>다른 가능성</b>' + others.map(function (c, i) {
+          return '<button type="button" data-info="' + (i + 1) + '">' + esc(shortName(c)) + ' <em>' + c.pct + '%</em></button>'; }).join("") + '</div>' : "") +
+      '<div class="acts af"><button class="btn" id="btnMore" type="button">자세히</button><button class="btn" id="btnNote" type="button">요약지</button><button class="btn primary" id="btnNew" type="button">다시 하기</button></div></div>' +
+      stageHtml(annHtml(), "big", "문제 부위", a);
     var el = show(html, 1, "s-result");
     // 1순위가 근육 · 신경 · 피부 쪽이면 장기를 칠하지 않고 누른 자리의 그 층을 보여 준다
     var lay = c0 ? layerOf(c0.id) : null, show3 = lay === "muscle" || lay === "nerve" || lay === "skin" ? lay : null;
     if (show3 && sel) org = "spot"; else show3 = null;
     state.coOrgan = org; state.coTag = "가능성 높은 곳"; state.coSel = sel; state.coLayer = show3;
-    use3d(org || sel ? xrayOpts(a, org, 0.65, show3) : introOpts({ sway: 0.3 }), organHook);
+    var o3 = org || sel ? xrayOpts(a, org, 0.95, show3) : introOpts({ sway: 0.3 });
+    if (org || sel) { o3.dmul = (o3.dmul || 1.2) * 0.62; o3.sway = 0.18; } // 문제 부위를 크게 · 밝게
+    use3d(o3, organHook);
     qa(el, ".ring").forEach(function (ring) {
       if (REDUCED) return;
       var to = c0.pct, b = ring.querySelector("b");
@@ -2122,6 +2141,12 @@ __BODY3D_JS__
   function openDetails(rec) {
     var r = rec.result, s = r.summary;
     var html = '<h2 id="sheetTitle">자세히 보기<button class="ib" type="button" data-close aria-label="닫기">' + ICON.close + '</button></h2>';
+    var a = rec.answers || {}, c0 = r.candidates[0] || null, v = a.vitals || {};
+    var cells = [["나이 · 성별", a.age && a.sex ? lab(KB.ages, a.age) + " · " + (a.sex === "f" ? "여" : "남") : "—"], ["아픈 곳", placeLabel(a, a.region)],
+      ["시작", a.since ? lab(KB.since, a.since) : "—"], ["통증", (a.nrs || 0) + " / 10"]];
+    if (v.temp !== null && v.temp !== undefined) cells.push(["체온", v.temp + "℃"]);
+    html += '<dl class="pi4 sh">' + cells.map(function (c) { return '<div><dt>' + c[0] + '</dt><dd>' + esc(c[1]) + '</dd></div>'; }).join("") + '</dl>';
+    if (c0) html += '<div class="kvl">할 일 · 치료</div>' + todoHtml(c0) + layHtml(r.candidates, selOf(a));
     // 몸에 찍은 점을 안에서 나눈 결과 (고를 때는 보여 주지 않았던 분류)
     var locs = (s.points || []).slice(), extra = [s.spread, s.pattern].filter(Boolean);
     if (!locs.length && s.spot) locs.push(s.spot);
@@ -2148,6 +2173,7 @@ __BODY3D_JS__
       '<p class="disc">3D 인체 모형 출처: BodyParts3D © The Database Center for Life Science (CC BY 4.0) · 여성 장기 HuBMAP Human Reference Atlas (CC BY 4.0) · 여성 몸 MakeHuman (CC0) · open-anatomy-3d 를 거쳐 메디내비에 맞게 줄이고 다듬음 (CC BY 4.0)</p>';
     openSheet(html, function (box) {
       qa(box, "[data-ci]").forEach(function (b) { b.addEventListener("click", function () { openInfo(r.candidates[+b.getAttribute("data-ci")], rec); }); });
+      qa(box, ".todo[data-info]").forEach(function (b) { b.addEventListener("click", function () { openInfo(r.candidates[0], rec); }); });
     });
   }
   function infoOf(c) { var k = c && condById[c.id]; return k && k.info ? k.info : null; }
@@ -2233,6 +2259,7 @@ __BODY3D_JS__
   }
 
   // ---------------- 기록함 ----------------
+  var LEVEL_ACT = { emergency: "지금 바로 119 · 응급실", urgent: "오늘 병원에 가세요", soon: "1~2주 안에 병원에 가세요", routine: "지켜봐도 괜찮아요" };
   var LEVEL_KO = { emergency: "응급", urgent: "오늘 진료", soon: "1~2주 안 진료", routine: "지켜보기" };
   function placeLabel(a, region) {
     if (a && a.spot && spotById[a.spot]) return spotShort(a.spot, a.side);
