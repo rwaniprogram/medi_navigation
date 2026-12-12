@@ -86,6 +86,7 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 .q.c{text-align:center}
 .body{flex:none}
 .mid{margin-top:auto;margin-bottom:auto;padding:4px 0}
+.mid+.foot{margin-top:14px;margin-bottom:auto;padding-top:0}.mid:has(+.foot){margin-bottom:0}
 .gl{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:var(--muted);margin:4px 2px 8px;letter-spacing:.04em}
 .gl::before,.ph i{content:"";width:6px;height:6px;background:var(--teal);box-shadow:0 0 6px var(--teal);flex:none}
 .gl+.grid{margin-bottom:16px}
@@ -1928,13 +1929,13 @@ __BODY3D_JS__
   var introTimer = 0;
   function renderIntro(dir) {
     state.view = "intro";
-    var nC = (KB.conditions || []).length, nS = (function (x) { if (Array.isArray(x)) return x.length; var n = 0; for (var k in x) n += (x[k] || []).length || 0; return n; })(KB.symptoms || []), nQ = (KB.followups || []).length;
+    var nC = (KB.conditions || []).length, nK = (function () { var o = {}; (KB.conditions || []).forEach(function (c) { (c.kcd || []).forEach(function (k) { o[k] = 1; }); }); return Object.keys(o).length; })(), pd = KB.publicData || {}, nS = (function (x) { if (Array.isArray(x)) return x.length; var n = 0; for (var k in x) n += (x[k] || []).length || 0; return n; })(KB.symptoms || []), nQ = (KB.followups || []).length;
     show('<div class="side"><div class="hero"><span class="tag"><i></i>AI 문진 · 3D 인체 판독</span>' +
       '<h1 id="qTitle" tabindex="-1" class="brandT" aria-label="메디내비"><span>메디내비</span><small aria-hidden="true">MEDI NAVI</small></h1>' +
       '<p class="tagline">말하거나 아픈 부위를 선택해 주세요<br><b>무슨 병인지 · 어느 병원에 갈지</b> 알려 드려요</p></div>' +
-      '<div class="istat af" aria-label="메디내비가 살피는 범위">' + [[nC, "가지 질환"], [nS, "가지 증상"], [nQ, "개 맞춤 질문"]].map(function (x, k) {
+      '<div class="istat af" aria-label="메디내비가 살피는 범위">' + [[nC, "가지 질환"], [nK, "개 질병 코드"], [nS, "가지 증상"]].map(function (x, k) {
         return '<div style="--i:' + k + '"><b class="num" data-n="' + x[0] + '">' + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join("") + '</div>' +
-      '<p class="isrc af">건강보험심사평가원 2025 진료 통계 반영 · 질병 코드(KCD) 연결</p>' +
+      '<p class="isrc af">건강보험심사평가원 ' + esc(pd.year || "2025") + ' 진료 통계 · 질병 코드 ' + (pd.codesInFile ? pd.codesInFile.toLocaleString("ko-KR") + "개 " : "") + '분석 · 맞춤 질문 ' + nQ + '개</p>' +
       '<ol class="isteps af" aria-label="이렇게 진료해요">' + [["✍️", "말하거나<br>아픈 부위 선택"], ["💬", "질문 몇 개에<br>답해요"], ["📋", "병과 진료과를<br>알려 드려요"]].map(function (x, k) {
         return '<li style="--i:' + k + '"><i aria-hidden="true">' + x[0] + '</i><span>' + x[1] + '</span></li>'; }).join("") + '</ol>' +
       '<div class="foot af"><button class="btn primary big1" id="btnStart" type="button">진료 시작하기</button></div>' +

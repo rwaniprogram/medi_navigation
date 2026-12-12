@@ -1625,6 +1625,7 @@ if _stats:
         "reason": {"hi": "{group}에게 흔한 병", "lo": "{group}에게 드문 병", "cut": 0.5},
         "kcdNames": {k: _KCD_NAMES[k] for v in _KCD.values() for k in v},
         "mapped": len(_P), "unmapped": _UNMAPPED,
+        "codesInFile": _src.get("codesInFile"),
     }
     # 응급도: 1순위 질환의 '적합도'(증상 근거 + 나이 · 성별 차이, 흔한 정도는 뺌)가 이 값 이상이면 그 질환의 진료 시기를 따른다.
     # 흔한 정도(priorBase)를 빼면 점수 크기가 예전보다 조금 작아져서, 모의 환자 비교(tools/eval/simulate.py)로 60 → 50 으로 다시 맞췄다.
