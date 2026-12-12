@@ -901,7 +901,7 @@ __BODY3D_JS__
   }
 
   function freshAnswers() {
-    return { age: null, sex: null, zone: null, spot: null, side: null, region: null, points: [], spread: null, vague: null, symptoms: [], since: null, onset: null, duration: null, course: null, finding: null,
+    return { age: null, ageD: null, sex: null, zone: null, spot: null, side: null, region: null, points: [], spread: null, vague: null, symptoms: [], since: null, onset: null, duration: null, course: null, finding: null,
       vitals: { temp: null, hr: null, spo2: null }, risks: [], chronics: [], surgeries: [], pregnancy: null, nrs: 0, text: "", followups: {} };
   }
   function needsFinding(a) { return a.region === "resp" || a.symptoms.indexOf("cough") !== -1 || a.symptoms.indexOf("hemoptysis") !== -1; }
@@ -910,7 +910,16 @@ __BODY3D_JS__
   // ---------------- 3D 판독 화면 ----------------
   var frameHook = null, stageOpts = null, FLAT = { vb: [0, 0, 120, 220], back: false };
   function has3d() { return !!(B3D && B3D.supported); }
-  function ptag(a) { a = a || state.answers; return a && a.age && a.sex ? lab(KB.ages, a.age) + " · " + (a.sex === "f" ? "여" : "남") : "접수 전"; }
+  // 나이: 화면에서는 10살 단위(ageD)를 보여 주고, 엔진은 네 나이대(age)로 계산한다
+  function ageBand(d) { var o = byId(KB.ageDecades || [], d); return o ? o.band : null; }
+  function ageLab(a) { var o = a && a.ageD && byId(KB.ageDecades || [], a.ageD); return o && o.band === a.age ? o.label : lab(KB.ages, a && a.age); }
+  function decadeOf(w, band) { // 글에서 알아들은 나이 낱말 → 10살 단위
+    var m = /(\d{1,3})\s*(살|세)|(\d)0\s*대/.exec(w || ""), n = m ? (m[1] ? +m[1] : +m[3] * 10) : null, d = null;
+    if (n !== null) d = "d" + Math.max(10, Math.min(80, Math.floor(n / 10) * 10));
+    else if (KB.story && KB.story.ageDecade) d = KB.story.ageDecade[w] || null;
+    return d && ageBand(d) === band ? d : null;
+  }
+  function ptag(a) { a = a || state.answers; return a && a.age && a.sex ? ageLab(a) + " · " + (a.sex === "f" ? "여" : "남") : "접수 전"; }
   function stageHtml(inner, cls, name, a) {
     return '<div class="vp' + (cls ? " " + cls : "") + '" id="stage">' +
       '<div class="vch" aria-hidden="true"><i class="tk"></i><i class="tk"></i><span class="c tl"><b>3D</b> ' + esc(name || "인체") + ' · <span class="zm"></span></span>' +
@@ -1166,7 +1175,7 @@ __BODY3D_JS__
     return ""; // 설문 중 환자 정보표는 화면만 차지해서 뺐다 (결과지에는 그대로 나온다)
     if (!a) return "";
     var nsym = a.symptoms.length, s0 = nsym ? findSym(a.symptoms[0]) : null;
-    var rows = [["나이 · 성별", a.age && a.sex ? lab(KB.ages, a.age) + " · " + lab(KB.sexes, a.sex) : null],
+    var rows = [["나이 · 성별", a.age && a.sex ? ageLab(a) + " · " + lab(KB.sexes, a.sex) : null],
       ["아픈 곳", markedLabel(a)],
       ["증상", s0 ? (s0.short || s0.label) + (nsym > 1 ? " 외 " + (nsym - 1) + "개" : "") : null],
       ["시작", a.since ? lab(KB.since, a.since) : null],
@@ -1242,13 +1251,14 @@ __BODY3D_JS__
     return {
       title: "나이와 성별을 골라 주세요",
       help: "",
-      html: '<div class="body mid af"><div class="gl">나이대</div>' + row("age", KB.ages, 2, 0) + '<div class="gl">성별</div>' + row("sex", KB.sexes, 2, 4, ["♂", "♀"]) + '</div>',
+      html: '<div class="body mid af"><div class="gl">나이</div>' + row("ageD", KB.ageDecades, 4, 0) + '<div class="gl">성별</div>' + row("sex", KB.sexes, 2, 8, ["♂", "♀"]) + '</div>',
       foot: '<button class="btn primary" id="btnNext" type="button"' + (a.age && a.sex ? "" : " disabled") + '>다음</button>',
       bind: function (el) {
         qa(el, ".tile").forEach(function (b) {
           b.addEventListener("click", function () {
             var k = b.getAttribute("data-k"), had = !!(a.age && a.sex);
             a[k] = b.getAttribute("data-id");
+            if (k === "ageD") a.age = ageBand(a.ageD);
             if (!needsPreg(a)) a.pregnancy = null;
             if (k === "sex") a.symptoms = a.symptoms.filter(function (id) { return sexOk(id, a.sex); });
             qa(el, '.tile[data-k="' + k + '"]').forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
@@ -1787,6 +1797,7 @@ __BODY3D_JS__
     var a = freshAnswers(), lim = KB.vitalLimits && KB.vitalLimits.temp;
     a.text = text;
     ["age", "sex", "spot", "side", "zone", "region", "vague", "since", "duration", "onset", "course", "pregnancy"].forEach(function (k) { if (s[k] !== null && s[k] !== undefined) a[k] = s[k]; });
+    s.heard.forEach(function (h) { if (h.k === "age") a.ageD = decadeOf(h.w, h.id); });
     a.symptoms = s.symptoms.slice();
     if (s.nrs !== null) a.nrs = s.nrs;
     if (s.temp !== null && (!lim || (s.temp >= lim[0] && s.temp <= lim[1]))) a.vitals.temp = s.temp;
@@ -1798,7 +1809,7 @@ __BODY3D_JS__
     var out = [];
     s.heard.forEach(function (h) {
       var txt = null, k = h.k;
-      if (k === "age") txt = lab(KB.ages, h.id);
+      if (k === "age") { var dd = decadeOf(h.w, h.id); txt = dd ? lab(KB.ageDecades, dd) : lab(KB.ages, h.id); }
       else if (k === "sex") txt = lab(KB.sexes, h.id);
       else if (k === "spot") txt = spotShort(h.id, s.side);
       else if (k === "sym") { var sy = findSym(h.id); txt = sy ? shortTxt(sy.short || sy.label) : null; }
@@ -1873,7 +1884,7 @@ __BODY3D_JS__
     (a.surgeries || []).forEach(function (id) { ex.push(lab(KB.surgeries, id)); });
     if (a.pregnancy) ex.push(PREG_SHORT[a.pregnancy]);
     var rows = [
-      { k: "나이 · 성별", v: a.age && a.sex ? lab(KB.ages, a.age) + " · " + lab(KB.sexes, a.sex) : a.age ? lab(KB.ages, a.age) : a.sex ? lab(KB.sexes, a.sex) : null, go: ["basic"] },
+      { k: "나이 · 성별", v: a.age && a.sex ? ageLab(a) + " · " + lab(KB.sexes, a.sex) : a.age ? ageLab(a) : a.sex ? lab(KB.sexes, a.sex) : null, go: ["basic"] },
       { k: "아픈 곳", v: sp ? spotName(a.spot, a.side) + "" : null, go: ["spot", "side"] },
       { k: "증상", v: syms.length ? syms.slice(0, 3).join(" · ") + (syms.length > 3 ? " 외 " + (syms.length - 3) + "개" : "") : null, go: ["symptoms"] },
       { k: "언제부터", v: a.since ? lab(KB.since, a.since) : null, go: ["since"] },
@@ -2174,7 +2185,7 @@ __BODY3D_JS__
     if (org === "spot" && !sel) org = null;
     var nsym = (a.symptoms || []).length, s0 = nsym ? findSym(a.symptoms[0]) : null, v = a.vitals || {}, nfu = Object.keys(a.followups || {}).length;
     var vit = v.temp !== null && v.temp !== undefined ? "체온 " + v.temp + "℃" : v.hr ? "맥박 " + v.hr : v.spo2 ? "산소 " + v.spo2 + "%" : "측정 안 함";
-    var cells = [["나이 · 성별", a.age && a.sex ? lab(KB.ages, a.age) + "·" + (a.sex === "f" ? "여" : "남") : "—"],
+    var cells = [["나이 · 성별", a.age && a.sex ? ageLab(a) + "·" + (a.sex === "f" ? "여" : "남") : "—"],
       ["아픈 곳", placeLabel(a, a.region) + (ptsOf(a).length > 1 ? " +" + (ptsOf(a).length - 1) : "")], ["시작", a.since ? lab(KB.since, a.since) : "—"], ["통증", (a.nrs || 0) + " / 10"]];
     // 결과지(진료 기록지 형식): 환자 정보 줄 → 추정 진단(코드 · 근거) → 권고 조치(응급도 단계 · 진료과 · 검사) → 문제 부위 영상 → 감별 진단 → 분석 근거
     var lbl = t.unsure ? "비슷한 병 · 참고" : t.mild ? "가장 가까운 설명" : "추정 진단";
@@ -2241,7 +2252,7 @@ __BODY3D_JS__
     var r = rec.result, s = r.summary;
     var html = '<h2 id="sheetTitle">자세히 보기<button class="ib" type="button" data-close aria-label="닫기">' + ICON.close + '</button></h2>';
     var a = rec.answers || {}, c0 = r.candidates[0] || null, v = a.vitals || {};
-    var cells = [["나이 · 성별", a.age && a.sex ? lab(KB.ages, a.age) + " · " + (a.sex === "f" ? "여" : "남") : "—"], ["아픈 곳", placeLabel(a, a.region)],
+    var cells = [["나이 · 성별", a.age && a.sex ? ageLab(a) + " · " + (a.sex === "f" ? "여" : "남") : "—"], ["아픈 곳", placeLabel(a, a.region)],
       ["시작", a.since ? lab(KB.since, a.since) : "—"], ["통증", (a.nrs || 0) + " / 10"]];
     if (v.temp !== null && v.temp !== undefined) cells.push(["체온", v.temp + "℃"]);
     html += '<dl class="pi4 sh">' + cells.map(function (c) { return '<div><dt>' + c[0] + '</dt><dd>' + esc(c[1]) + '</dd></div>'; }).join("") + '</dl>';
