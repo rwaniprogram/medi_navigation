@@ -3596,11 +3596,11 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
     var nC = (KB.conditions || []).length, nS = (function (x) { if (Array.isArray(x)) return x.length; var n = 0; for (var k in x) n += (x[k] || []).length || 0; return n; })(KB.symptoms || []), nQ = (KB.followups || []).length;
     show('<div class="side"><div class="hero"><span class="tag"><i></i>AI 문진 · 3D 인체 판독</span>' +
       '<h1 id="qTitle" tabindex="-1" class="brandT" aria-label="메디내비"><span>메디내비</span><small aria-hidden="true">MEDI NAVI</small></h1>' +
-      '<p class="tagline">말하듯 적거나 몸을 눌러 주세요<br><b>무슨 병인지 · 어느 병원에 갈지</b> 알려 드려요</p></div>' +
+      '<p class="tagline">말하거나 아픈 부위를 선택해 주세요<br><b>무슨 병인지 · 어느 병원에 갈지</b> 알려 드려요</p></div>' +
       '<div class="istat af" aria-label="메디내비가 살피는 범위">' + [[nC, "가지 질환"], [nS, "가지 증상"], [nQ, "개 맞춤 질문"]].map(function (x, k) {
         return '<div style="--i:' + k + '"><b class="num" data-n="' + x[0] + '">' + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join("") + '</div>' +
       '<p class="isrc af">건강보험심사평가원 2025 진료 통계 반영 · 질병 코드(KCD) 연결</p>' +
-      '<ol class="isteps af" aria-label="이렇게 진료해요">' + [["✍️", "말하거나<br>몸을 눌러요"], ["💬", "질문 몇 개에<br>답해요"], ["📋", "병과 진료과를<br>알려 드려요"]].map(function (x, k) {
+      '<ol class="isteps af" aria-label="이렇게 진료해요">' + [["✍️", "말하거나<br>아픈 부위 선택"], ["💬", "질문 몇 개에<br>답해요"], ["📋", "병과 진료과를<br>알려 드려요"]].map(function (x, k) {
         return '<li style="--i:' + k + '"><i aria-hidden="true">' + x[0] + '</i><span>' + x[1] + '</span></li>'; }).join("") + '</ol>' +
       '<div class="foot af"><button class="btn primary big1" id="btnStart" type="button">진료 시작하기</button></div>' +
       '<p class="fine af">약 3분 · 진료 전 참고용 · 응급이면 <a href="tel:119">119</a></p></div>' +
