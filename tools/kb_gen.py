@@ -1,7 +1,7 @@
 # Authoring helper: builds the MediNavi knowledge base JSON that is embedded in Newdiagnosis.html.
 import json, sys
 
-KB = {"version": "2026.12-4", "fitTriage": 60}  # fitTriage: 응급도를 1순위 질환에 맞출 적합도 기준 (공공 데이터를 쓰면 아래에서 다시 정함)
+KB = {"version": "2026.12-5", "fitTriage": 60}  # fitTriage: 응급도를 1순위 질환에 맞출 적합도 기준 (공공 데이터를 쓰면 아래에서 다시 정함)
 
 KB["ages"] = [
     {"id": "u20", "label": "20대 이하"},
@@ -271,7 +271,7 @@ KB["keywords"] = [
     kw(["콧물", "코막힘", "코가 막", "재채기", "비염", "코감기", "감기 기운", "감기에 걸", "감기 걸", "감기인 것", "감기 같"], "sym", "nasal"),
     kw(["누런 콧물", "축농증", "누런 코", "광대가 아", "얼굴이 욱신"], "sym", "sinus_pain"),
     kw(["귀가 아", "귀 아프", "귀 아파", "귀가 먹먹", "귀통증", "귀에서 진물", "중이염"], "sym", "ear_pain"),
-    kw(["귀가 안 들", "귀가 잘 안 들", "안 들려", "청력", "이명", "삐 소리"], "sym", "hearing"),
+    kw(["귀가 안 들", "귀가 잘 안 들", "안 들려", "청력"], "sym", "hearing"),
     kw(["눈이 빨", "눈 충혈", "충혈", "눈곱", "결막염", "눈이 벌"], "sym", "eye_red"),
     kw(["눈이 가려", "눈 가려", "눈이 간지", "눈물이 나"], "sym", "eye_itch"),
     kw(["눈이 아파", "눈이 아프", "눈 아파", "눈 통증", "시야가 흐", "빛 번짐", "빛이 번"], "sym", "eye_pain_vision"),

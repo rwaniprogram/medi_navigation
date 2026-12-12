@@ -259,6 +259,30 @@ class EngineTests(unittest.TestCase):
                 self.assertEqual(self.dx(**kw)["candidates"][0]["id"], cid)
         self.assertEqual(self.dx(**cases[8][1])["triage"]["level"], "urgent")  # 고환이 갑자기 아프면 당일
 
+    def test_expanded_conditions_2(self):  # 2026-12-12 질환 넓히기 2차: 새 병은 대표 증상(필요하면 한 문장)을 말하면 3순위 안에 나온다
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import kb_more2
+        spots = {s["id"]: s for s in self.e.kb["spots"]}
+        text = {"eardrum": "면봉으로 귀를 파다가 고막이 아파요", "thrush": "입안에 하얀 막이 껴요", "keloid": "수술 흉터가 튀어나와요",
+                "drug_rash": "항생제 먹고 발진이 났어요", "rotator": "밤에 어깨가 아프고 팔을 들 때 힘이 빠져요"}
+        top1 = 0
+        for r in kb_more2.CONDITIONS:
+            c = r["args"]
+            with self.subTest(cid=c["id"]):
+                sp = max((r["spot"] or {"whole": 1}).items(), key=lambda x: x[1])[0]
+                syms = [k for k, v in sorted(c["sym"].items(), key=lambda x: -x[1]) if v > 0][:3]
+                age = max(c["age"].items(), key=lambda x: x[1])[0] if c.get("age") else "50_60"
+                sex = c.get("sexOnly") or ("f" if (c.get("sex") or {}).get("f", 0) > 0 else "m")
+                d = "chronic" if (c.get("dur") or {}).get("chronic", 0) > 0 else "acute"
+                a = answers(age=age, sex=sex, region=spots[sp]["region"], zone=spots[sp]["zone"], spot=sp, symptoms=syms,
+                            since={"chronic": "m2p", "acute": "d1_2"}[d], duration=d, onset="gradual" if d == "chronic" else "sudden",
+                            course="same", nrs=3, risks=["fever"] if (c.get("risk") or {}).get("fever", 0) >= 1.5 else [],
+                            text=text.get(c["id"], ""))
+                ids = [x["id"] for x in self.e.diagnose(a, "test")["candidates"]]
+                self.assertIn(c["id"], ids[:3])
+                top1 += ids[0] == c["id"]
+        self.assertGreaterEqual(top1, 70)
+
     def test_expanded_conditions(self):  # 2026-12 질환 넓히기: 환자 수가 많던 34개 병이 대표 증상에서 1순위로 나온다
         spot_region = {x["id"]: x["region"] for x in self.e.kb["spots"]}
         cases = [

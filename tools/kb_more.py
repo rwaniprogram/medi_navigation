@@ -593,3 +593,25 @@ FU_PATCH = {
     "s_heavy_period": {"aub": 3, "fibroid": 2.5},  # 생리 양 질문은 하나만 묻는다(빈혈 질문과 같은 질문)
     "g_period_late": {"amenorrhea": 2},
 }
+
+
+# ---------------- 2차 묶음 (2026-12-12, tools/kb_more2.py) 합치기 ----------------
+import kb_more2 as _M2  # noqa: E402
+
+for _r, _items in _M2.SYMPTOMS.items():
+    SYMPTOMS.setdefault(_r, []).extend(_items)
+SYM_UI.update(_M2.SYM_UI)
+SEX_ONLY.update(_M2.SEX_ONLY)
+for _s, _adds in _M2.SPOT_ADDS.items():
+    SPOT_ADDS.setdefault(_s, [])
+    SPOT_ADDS[_s] += [x for x in _adds if x not in SPOT_ADDS[_s]]
+SITE_ONLY.update(_M2.SITE_ONLY)
+for _cid, _m in _M2.COND_SYM_ADD.items():
+    COND_SYM_ADD.setdefault(_cid, {}).update(_m)
+for _s, _d in _M2.SPOT_DROP.items():
+    SPOT_DROP.setdefault(_s, []).extend(_d)
+KEYWORDS += _M2.KEYWORDS
+CONDITIONS += _M2.CONDITIONS
+FOLLOWUPS += _M2.FOLLOWUPS
+for _q, _m in _M2.FU_PATCH.items():
+    FU_PATCH.setdefault(_q, {}).update(_m)
