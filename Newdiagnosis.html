@@ -276,6 +276,32 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 .flow li:nth-child(1) span{border-color:rgba(46,230,214,.55);color:var(--teal)}
 .flow li:last-child span{border-color:rgba(255,138,61,.6);color:var(--orange)}
 .flow li+li::before{content:"";width:12px;height:1px;background:var(--line-2)}
+.istat{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.istat div{padding:7px 4px 6px;text-align:center;border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,rgba(46,230,214,.07),transparent 70%),var(--panel);animation:rise .5s calc(var(--i)*.08s + .2s) both}
+.istat b{display:block;font:900 21px/1.1 var(--mono);color:var(--teal);text-shadow:0 0 14px rgba(46,230,214,.45)}
+.istat small{font-size:11px;font-weight:700;color:var(--muted)}
+.isrc{flex:none;margin:6px 0 0;text-align:center;font-size:11px;color:var(--muted)}
+.isteps{flex:none;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 0;padding:0}
+.isteps li{position:relative;padding:7px 4px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:800;line-height:1.3;text-align:center;color:#cfe3e6;transition:border-color .35s,background .35s,box-shadow .35s,transform .35s}
+.isteps li i{display:block;font-style:normal;font-size:18px;margin-bottom:2px;transition:transform .35s}
+.isteps li.on{border-color:var(--teal);background:var(--teal-bg);box-shadow:0 0 16px rgba(46,230,214,.3);color:#e9fffc;transform:translateY(-2px)}
+.isteps li.on i{transform:scale(1.18)}
+.isteps li+li::before{content:"›";position:absolute;left:-7px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--teal);opacity:.7}
+.ihud{position:absolute;left:10px;bottom:28px;z-index:3;min-width:158px;max-width:62%;padding:8px 11px 9px;border-radius:10px;background:rgba(6,14,20,.8);border:1px solid rgba(46,230,214,.38);box-shadow:0 0 18px rgba(46,230,214,.18);pointer-events:none}
+.ihud b{display:flex;align-items:center;gap:6px;font:800 10px/1 var(--mono);letter-spacing:.14em;color:var(--teal);margin-bottom:5px}
+.ihud b i{width:6px;height:6px;border-radius:50%;background:#ff5a5a;box-shadow:0 0 8px #ff5a5a;animation:breathe 1.2s ease-in-out infinite}
+.ihud .ia{display:block;font-size:14px;font-weight:900;color:#eafffd}
+.ihud .id{display:block;margin-top:1px;font-size:12px;font-weight:700;color:#ffcf9a}
+.ihud.in .ia,.ihud.in .id{animation:hudIn .45s ease both}.ihud.in .id{animation-delay:.12s}
+.ihud .ibar{display:block;height:3px;margin-top:7px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.ihud .ibar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--teal),#6fd8ff);transform-origin:left;animation:hudBar 2.8s linear both}
+.iscan{position:absolute;left:0;right:0;top:0;height:30%;z-index:2;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(46,230,214,.08) 85%,rgba(46,230,214,.45) 100%);border-bottom:1px solid rgba(46,230,214,.6);animation:iscan 3.6s ease-in-out infinite}
+@keyframes hudIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@keyframes hudBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes iscan{0%{transform:translateY(-100%)}60%,100%{transform:translateY(240%)}}
+@media (max-width:999px){.ihud{left:10px;right:10px;bottom:24px;max-width:none;min-width:0;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:6px 10px}.ihud b{grid-row:span 2;margin:0;flex-direction:column;gap:3px;font-size:9px}.ihud .ia{font-size:13px}.ihud .id{font-size:11.5px}.ihud .ibar{grid-column:1/-1;margin-top:5px}}
+@media (max-height:700px){.s-intro .tag{display:none}.istat b{font-size:18px}.isteps li{padding:5px 3px;font-size:11.5px}.isteps li i{font-size:16px}.isrc{display:none}}
+@media (prefers-reduced-motion:reduce){.iscan,.ihud .ibar i{animation:none}}
 .fine{flex:none;text-align:center;font-size:12px;color:var(--muted);margin:10px 0 0}
 .fine a{color:var(--em);font-weight:800;text-decoration:none}
 /* 환자 정보 패널 */
@@ -718,6 +744,10 @@ details ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
   .feats li{font-size:13px;padding:8px 13px}
   .flow{justify-content:flex-start;margin-top:18px}
   .fine{text-align:left;margin-bottom:auto}
+  .isrc{text-align:left}
+  .istat{margin-top:22px}.istat b{font-size:28px}.istat small{font-size:12.5px}
+  .isteps{margin-top:14px}.isteps li{padding:12px 6px;font-size:13.5px}.isteps li i{font-size:22px}
+  .ihud{left:18px;bottom:40px;min-width:220px;padding:12px 14px}.ihud .ia{font-size:18px}.ihud .id{font-size:14px}
   .s-intro .foot{margin-top:18px}
   .s-scan .q{margin-top:auto}
   .s-scan .slist{margin:6px 0 auto}
@@ -2887,8 +2917,7 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
             if (k === "sex") a.symptoms = a.symptoms.filter(function (id) { return sexOk(id, a.sex); });
             qa(el, '.tile[data-k="' + k + '"]').forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
             $("btnNext").disabled = !(a.age && a.sex);
-            haptic();
-            if (a.age && a.sex && !had) pick(goNext);
+            haptic(); void had; // 골라도 바로 넘어가지 않고 아래 '다음'을 눌러 넘어간다
           });
         });
         $("btnNext").addEventListener("click", goNext);
@@ -3554,16 +3583,51 @@ window.MEDINAVI_MESH={"m":{"hdr":{"sex":"m","box":{"min":[-0.6,-0.01,-0.25],"siz
   };
 
   // ---------------- 시작 화면 ----------------
+  // 시작 화면 데모: 몸의 한 곳에 핀이 꽂히고 → 그 자리에서 검토하는 병이 바뀌어 가며 보인다
+  var INTRO_DEMO = [
+    { spot: "head_front", side: null, at: "머리 · 이마", dx: "긴장성 두통 · 편두통" },
+    { spot: "chest_c", side: null, at: "가슴 한가운데", dx: "협심증 · 역류성 식도염" },
+    { spot: "rlq", side: null, at: "오른쪽 아랫배", dx: "충수염(맹장염) · 장염" },
+    { spot: "knee", side: "right", at: "오른쪽 무릎", dx: "무릎 관절염 · 인대 손상" }
+  ];
+  var introTimer = 0;
   function renderIntro(dir) {
     state.view = "intro";
+    var nC = (KB.conditions || []).length, nS = (function (x) { if (Array.isArray(x)) return x.length; var n = 0; for (var k in x) n += (x[k] || []).length || 0; return n; })(KB.symptoms || []), nQ = (KB.followups || []).length;
     show('<div class="side"><div class="hero"><span class="tag"><i></i>AI 문진 · 3D 인체 판독</span>' +
       '<h1 id="qTitle" tabindex="-1" class="brandT" aria-label="메디내비"><span>메디내비</span><small aria-hidden="true">MEDI NAVI</small></h1>' +
-      '<p class="tagline">어디가 어떻게 아픈지 알려 주면<br><b>무슨 병인지 · 어느 병원에 갈지</b> 알려 드려요</p></div>' +
+      '<p class="tagline">말하듯 적거나 몸을 눌러 주세요<br><b>무슨 병인지 · 어느 병원에 갈지</b> 알려 드려요</p></div>' +
+      '<div class="istat af" aria-label="메디내비가 살피는 범위">' + [[nC, "가지 질환"], [nS, "가지 증상"], [nQ, "개 맞춤 질문"]].map(function (x, k) {
+        return '<div style="--i:' + k + '"><b class="num" data-n="' + x[0] + '">' + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join("") + '</div>' +
+      '<p class="isrc af">건강보험심사평가원 2025 진료 통계 반영 · 질병 코드(KCD) 연결</p>' +
+      '<ol class="isteps af" aria-label="이렇게 진료해요">' + [["✍️", "말하거나<br>몸을 눌러요"], ["💬", "질문 몇 개에<br>답해요"], ["📋", "병과 진료과를<br>알려 드려요"]].map(function (x, k) {
+        return '<li style="--i:' + k + '"><i aria-hidden="true">' + x[0] + '</i><span>' + x[1] + '</span></li>'; }).join("") + '</ol>' +
       '<div class="foot af"><button class="btn primary big1" id="btnStart" type="button">진료 시작하기</button></div>' +
       '<p class="fine af">약 3분 · 진료 전 참고용 · 응급이면 <a href="tel:119">119</a></p></div>' +
-      stageHtml("", "intro", "인체 스캔", {}), dir || 1, "s-intro");
+      stageHtml('<div class="ihud" aria-hidden="true"><b><i></i>LIVE SCAN</b><span class="ia" id="iAt">전신 스캔 중</span><span class="id" id="iDx">' + nC + '가지 질환과 비교해요</span><i class="ibar"><i id="iBar"></i></i></div>' +
+        '<div class="iscan" aria-hidden="true"></div>', "intro", "인체 스캔", {}), dir || 1, "s-intro");
     use3d(introOpts({ spin: true, scan: true }), null);
     $("btnStart").addEventListener("click", startStory);
+    // 숫자가 0에서 올라간다
+    if (!REDUCED) qa($("app").lastChild, ".istat b").forEach(function (b, k) {
+      var to = +b.getAttribute("data-n"), t0 = null; b.textContent = "0";
+      setTimeout(function () { (function step(ts) { if (t0 === null) t0 = ts; var q = Math.min(1, (ts - t0) / 1100); b.textContent = Math.round(to * (1 - Math.pow(1 - q, 3))); if (q < 1) requestAnimationFrame(step); })(performance.now()); }, 350 + k * 150);
+    });
+    // 사용법 3단계가 차례로 켜지고, 인체에는 데모 핀이 옮겨 다닌다
+    clearInterval(introTimer);
+    var k = -1, lis = qa($("app").lastChild, ".isteps li");
+    function tick() {
+      if (state.view !== "intro" || !$("iAt")) { clearInterval(introTimer); return; }
+      k++;
+      lis.forEach(function (li, n) { li.classList.toggle("on", n === k % lis.length); });
+      var d = INTRO_DEMO[k % INTRO_DEMO.length], at = $("iAt"), dx = $("iDx"), bar = $("iBar");
+      at.parentNode.classList.remove("in"); void at.offsetWidth;
+      at.textContent = d.at; dx.textContent = d.dx + " 검토"; at.parentNode.classList.add("in");
+      if (bar) { bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = ""; }
+      var fake = { spot: d.spot, side: d.side, points: [] };
+      setStage(introOpts({ spin: true, scan: true, pins: pinsOf(fake), heat: 0.75 }));
+    }
+    if (!REDUCED) { introTimer = setInterval(tick, 2800); setTimeout(tick, 1400); }
     focusTitle();
   }
 
